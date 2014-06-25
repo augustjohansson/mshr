@@ -1,3 +1,5 @@
+project(TETGEN)
+
 # Set  the minimum  required version  of cmake  for a  project.
 cmake_minimum_required(VERSION 2.6)
 
@@ -8,9 +10,6 @@ add_library(tet STATIC tetgen.cxx predicates.cxx)
 # We use this here to set -DTETLIBRARY for when compiling the
 # library
 set_target_properties(tet PROPERTIES "COMPILE_DEFINITIONS" TETLIBRARY)
-#set(TETGEN_INCLUDE_DIR ${CMAKE_CURRENT_LIST_DIR} PARENT_SCOPE)
-#set(TETGEN_LIB_DIR ${CMAKE_CURRENT_BINARY_DIR} PARENT_SCOPE)
-#set(TETGEN_DEFINITIONS "-DTETLIBRARY" PARENT_SCOPE)
 
 install(TARGETS tet 
   RUNTIME DESTINATION bin
@@ -18,3 +17,13 @@ install(TARGETS tet
   ARCHIVE DESTINATION lib)
 
 install(FILES tetgen.h DESTINATION include)
+
+# generate config file
+set(CONF_INCLUDE_DIRS "${CMAKE_INSTALL_PREFIX}/include")
+set(CONF_LIBRARIES_DIRS "${CMAKE_INSTALL_PREFIX}/lib")
+set(CONF_DEFINITIONS "-DTETLIBRARY")
+set(CONF_CXX_FLAGS "-fPIC")
+
+
+configure_file(tetgen-config.cmake.in "${PROJECT_BINARY_DIR}/tetgen-config.cmake" @ONLY)
+install(FILES "${PROJECT_BINARY_DIR}/tetgen-config.cmake" DESTINATION lib/tetgen/cmake)
