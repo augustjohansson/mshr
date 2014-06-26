@@ -210,8 +210,11 @@ void TetgenMeshGenerator3D::generate(dolfin::Mesh& mesh) const
   std::copy(str.begin(), str.end(), writable.get());
   writable.get()[str.size()] = '\0'; // terminating 0
 
+  tetgenbehavior tb;
+  tb.parse_commandline(writable.get());
+
   tetgenio out;
-  tetrahedralize(writable.get(), &in, &out);
+  tetrahedralize(&tb, &in, &out);
 
   build_dolfin_mesh(out, mesh);
 }
