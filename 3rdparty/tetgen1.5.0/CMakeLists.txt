@@ -1,4 +1,4 @@
-project(TETGEN)
+project(Tetgen)
 
 # Set  the minimum  required version  of cmake  for a  project.
 cmake_minimum_required(VERSION 2.6)
@@ -23,7 +23,5 @@ set(CONF_INCLUDE_DIRS "${CMAKE_INSTALL_PREFIX}/include")
 set(CONF_LIBRARIES_DIRS "${CMAKE_INSTALL_PREFIX}/lib")
 set(CONF_DEFINITIONS "-DTETLIBRARY")
 set(CONF_CXX_FLAGS "-fPIC")
-
-
 configure_file(tetgen-config.cmake.in "${PROJECT_BINARY_DIR}/tetgen-config.cmake" @ONLY)
-install(FILES "${PROJECT_BINARY_DIR}/tetgen-config.cmake" DESTINATION lib/tetgen/cmake)
+install(FILES "${PROJECT_BINARY_DIR}/tetgen-config.cmake" DESTINATION "lib/tetgen" COMPONENT dev)

@@ -2,42 +2,28 @@ project( MSHR_IMPL )
 
 cmake_minimum_required(VERSION 2.6.2)
 
-# Borrow some cmake modules from cgal
-set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL-4.4/cmake/modules")
-
-
 # Use C++11
 SET(CMAKE_CXX_FLAGS "-std=c++0x -Wall")
 
+message(STATUS "Prefix path: ${CMAKE_PREFIX_PATH}")
+
 # Boost
 find_package( Boost REQUIRED system filesystem program_options )
-
 if ( NOT Boost_FOUND )
   message(FATAL_ERROR "This project requires the Boost library, and will not be compiled.")
 endif()
 
-# Temporary: attempt to find linking problem
-find_package(MPI REQUIRED)
-
-#  GMP_INCLUDE_DIR       - the GMP include directory
-#  GMP_LIBRARIES_DIR     - directory where the GMP libraries are located
-#  GMP_LIBRARIES         - Link these to use GMP
-# find_package(GMP REQUIRED)
-
-# Try to find the MPFR libraries
-# MPFR_FOUND - system has MPFR lib
-# MPFR_INCLUDE_DIR - the MPFR include directory
-# MPFR_LIBRARIES_DIR - Directory where the MPFR libraries are located
-# MPFR_LIBRARIES - the MPFR libraries
-# MPFR_IN_CGAL_AUXILIARY - TRUE if the MPFR found is the one distributed with CGAL in the auxiliary folder
-# find_package(MPFR REQUIRED)
-
-#include_directories(BEFORE ${CGAL_INCLUDE_DIR})
-include_directories(BEFORE ${EXTERNAL_INCLUDE_DIRS})
-add_definitions("${EXTERNAL_DEFINITIONS}")
-
+# Dolfin
 find_package(DOLFIN REQUIRED)
 include(${DOLFIN_USE_FILE})
+
+# CGAL
+find_package(CGAL REQUIRED)
+include(${CGAL_USE_FILE})
+
+# Tetgen
+find_package(tetgen REQUIRED)
+
 
 # Set installation directories
 set(INSTALL_LIB_DIR lib CACHE PATH "Installation directory for libraries")
@@ -74,7 +60,7 @@ target_link_libraries( mshr ${CGAL_LIB_DIR}/libCGAL.a
 			    ${Boost_LIBRARIES}
                             ${GMP_LIBRARIES}
                             ${MPFR_LIBRARIES}
-			    tet
+			    ${TETGEN_LIBRARIES}
                             ${DOLFIN_LIBRARIES}
 			    ${DOLFIN_3RD_PARTY_LIBRARIES}
                      )
@@ -91,18 +77,18 @@ endif()
 export(PACKAGE mshr)
 
 add_executable( mshrable app/mshrable.cpp )
-target_link_libraries( mshrable mshr 
-                                ${DOLFIN_LIBRARIES}
-                                ${Boost_LIBRARIES}
-				${DOLFIN_3RD_PARTY_LIBRARIES})
+target_link_libraries( mshrable mshr
+                       ${DOLFIN_LIBRARIES}
+                       ${Boost_LIBRARIES}
+		       ${DOLFIN_3RD_PARTY_LIBRARIES})
 
 
 # install library and app
-install(TARGETS mshr mshrable
-  RUNTIME DESTINATION bin
-  LIBRARY DESTINATION lib
-  ARCHIVE DESTINATION lib
-)
+# install(TARGETS mshr mshrable
+#   RUNTIME DESTINATION bin
+#   LIBRARY DESTINATION lib
+#   ARCHIVE DESTINATION lib
+# )
 
 # install header files
 install(DIRECTORY include/ DESTINATION include)
