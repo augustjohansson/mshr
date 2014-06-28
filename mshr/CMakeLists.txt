@@ -45,6 +45,7 @@ foreach(p LIB BIN INCLUDE CMAKE)
   endif()
 endforeach()
 
+add_definitions("-frounding-math")
 
 # include for local header directory
 include_directories( BEFORE include )
@@ -55,11 +56,8 @@ add_library(mshr SHARED ${SOURCES})
 add_dependencies( mshr CGAL-4.4 )
 
 # Link the executable to (static) CGAL libraries
-target_link_libraries( mshr ${CGAL_LIB_DIR}/libCGAL.a
-                            ${CGAL_LIB_DIR}/libCGAL_Core.a
+target_link_libraries( mshr ${CGAL_LIBRABRIES}
 			    ${Boost_LIBRARIES}
-                            ${GMP_LIBRARIES}
-                            ${MPFR_LIBRARIES}
 			    ${TETGEN_LIBRARIES}
                             ${DOLFIN_LIBRARIES}
 			    ${DOLFIN_3RD_PARTY_LIBRARIES}
