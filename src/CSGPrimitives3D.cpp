@@ -19,7 +19,9 @@
 #include <mshr/CSGPrimitives3D.h>
 
 #include <dolfin/math/basic.h>
+#include <dolfin/log/log.h>
 #include <dolfin/log/LogStream.h>
+
 #include <sstream>
 
 namespace mshr
@@ -66,6 +68,12 @@ std::string Sphere::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool Sphere::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  return false;
+}
+
+//-----------------------------------------------------------------------------
 // Box
 //-----------------------------------------------------------------------------
 Box::Box(dolfin::Point a, dolfin::Point b)
@@ -99,6 +107,17 @@ std::string Box::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool Box::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+
+
+//-----------------------------------------------------------------------------
 // Cone
 //-----------------------------------------------------------------------------
 Cylinder::Cylinder(dolfin::Point top, 
@@ -119,8 +138,8 @@ Cylinder::Cylinder(dolfin::Point top,
   if (top.distance(bottom) < DOLFIN_EPS)
   {
     dolfin::dolfin_error("CSGPrimitives3D.cpp",
-		 "Create cylinder",
-		 "Cylinder with zero length");
+                         "Create cylinder",
+                         "Cylinder with zero length");
   }
 }
 //-----------------------------------------------------------------------------
@@ -141,6 +160,17 @@ std::string Cylinder::str(bool verbose) const
 
   return s.str();
 }
+//-----------------------------------------------------------------------------
+bool Cylinder::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+
+
 //-----------------------------------------------------------------------------
 Tetrahedron::Tetrahedron(dolfin::Point a,
                          dolfin::Point b, 
@@ -167,6 +197,17 @@ std::string Tetrahedron::str(bool verbose) const
   }
   return s.str();
 }
+//-----------------------------------------------------------------------------
+bool Tetrahedron::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+
+
 //-----------------------------------------------------------------------------
 Surface3D::Surface3D(std::string filename, double degenerate_tolerance) 
  : _filename(filename), degenerate_tolerance(degenerate_tolerance)

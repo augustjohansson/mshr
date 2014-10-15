@@ -27,6 +27,7 @@
 #include <list>
 
 #include <dolfin/common/Variable.h>
+#include <dolfin/geometry/Point.h>
 
 namespace mshr
 {
@@ -70,6 +71,9 @@ namespace mshr
 
     virtual Type getType() const = 0;
     virtual bool is_operator() const = 0;
+
+    /// @brief Check if a point is a sharp point on the surface
+    virtual bool is_sharp(dolfin::Point p, double angle_bound=120) const = 0;
 
    private :
     std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > > subdomains;

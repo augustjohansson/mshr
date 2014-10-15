@@ -81,6 +81,15 @@ std::string CSGUnion::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool CSGUnion::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+//-----------------------------------------------------------------------------
 // CSGDifference
 //-----------------------------------------------------------------------------
 CSGDifference::CSGDifference(std::shared_ptr<CSGGeometry> g0,
@@ -124,6 +133,15 @@ std::string CSGDifference::str(bool verbose) const
   }
 
   return s.str();
+}
+//-----------------------------------------------------------------------------
+bool CSGDifference::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
 }
 //-----------------------------------------------------------------------------
 // CSGIntersection
@@ -171,6 +189,16 @@ std::string CSGIntersection::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool CSGIntersection::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+
+//-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
 CSGTranslation::CSGTranslation(std::shared_ptr<CSGGeometry> g,
@@ -201,6 +229,15 @@ std::string CSGTranslation::str(bool verbose) const
   }
 
   return s.str();
+}
+//-----------------------------------------------------------------------------
+bool CSGTranslation::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
 }
 //-----------------------------------------------------------------------------
 // CSGScaling
@@ -250,6 +287,15 @@ std::string CSGScaling::str(bool verbose) const
   return ss.str();
 }
 //-----------------------------------------------------------------------------
+bool CSGScaling::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
+}
+//-----------------------------------------------------------------------------
 // CSGRotation
 //-----------------------------------------------------------------------------
 CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
@@ -297,8 +343,8 @@ CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
 
   if (dim_ < 3)
     dolfin::dolfin_error("CSGOperators.cpp",
-                 "Constructing CSG rotation",
-                 "Can't give rotation axis for dimension < 3");
+                         "Constructing CSG rotation",
+                         "Can't give rotation axis for dimension < 3");
 }
 //-----------------------------------------------------------------------------
 std::string CSGRotation::str(bool verbose) const
@@ -327,6 +373,15 @@ std::string CSGRotation::str(bool verbose) const
   }
 
   return ss.str();
+}
+//-----------------------------------------------------------------------------
+bool CSGRotation::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "testing if point is sharp",
+                       "not implemented");
+
+  return false;
 }
 //-----------------------------------------------------------------------------
 }

@@ -36,7 +36,6 @@ namespace mshr
   public:
     /// @return get dimension of geometry
     std::size_t dim() const { return 3; }
-
   };
 
   /// @brief A 3D sphere
@@ -58,6 +57,8 @@ namespace mshr
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Sphere; }
+
+    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
 
     const dolfin::Point c;
     const double r;
@@ -81,6 +82,8 @@ namespace mshr
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Box; }
+
+    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
 
     const dolfin::Point a, b;
   };
@@ -111,8 +114,9 @@ namespace mshr
     /// @return The description string
     std::string str(bool verbose) const;
 
-    Type getType() const
-    { return CSGGeometry::Cylinder; }
+    Type getType() const { return CSGGeometry::Cylinder; }
+
+    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
 
     const dolfin::Point _top, _bottom;
     const double _top_radius, _bottom_radius;
@@ -157,8 +161,9 @@ namespace mshr
     /// @return The description string
     std::string str(bool verbose) const;
 
-    Type getType() const
-    { return CSGGeometry::Tetrahedron; }
+    Type getType() const { return CSGGeometry::Tetrahedron; }
+
+    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
 
     const dolfin::Point a, b, c, d;
   };
@@ -175,8 +180,10 @@ namespace mshr
     /// @return The description string
     std::string str(bool verbose) const;
 
-    Type getType() const
-    { return CSGGeometry::Surface3D; }
+    Type getType() const { return CSGGeometry::Surface3D; }
+
+    bool is_sharp(dolfin::Point p, double angle_bound=120) const
+    { return false; }
 
     const std::string _filename;
     const double degenerate_tolerance;
