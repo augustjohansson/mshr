@@ -127,7 +127,8 @@ public:
   void detect_features(FT angle_in_degree, Polyhedron& p);
   void detect_features(FT angle_in_degree = FT(60)) { detect_features(angle_in_degree, polyhedron_); }
 
-  const Polyhedron& polyhedron() const { return polyhedron_; }
+  Polyhedron& polyhedron() { return polyhedron_; }
+  const Polyhedron& polyhedron() const { return polyhedron_;}
 
 private:
   Polyhedron polyhedron_;

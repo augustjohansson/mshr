@@ -85,7 +85,17 @@ class Polyhedral_multicomponent_mesh_domain_with_features_3
 {
  public:
   typedef typename CGAL::Polyhedral_mesh_domain_with_features_3< IGT_ > Base;
+
+  // Index types
+  typedef typename Base::Index                Index;
+  typedef typename Base::Corner_index         Corner_index;
+  typedef typename Base::Curve_segment_index  Curve_segment_index;
+  typedef typename Base::Surface_patch_index  Surface_patch_index;
+  typedef typename Base::Subdomain_index      Subdomain_index;
+
   typedef typename Base::Polyhedron Polyhedron;
+  typedef typename Base::Point_3   Point_3;
+  typedef typename Base::FT FT;
 
   // Passing the edge size with the constructor is a workaround. Ideally CGAL should pass it
   // when calling construct_initial_points
@@ -94,6 +104,37 @@ class Polyhedral_multicomponent_mesh_domain_with_features_3
   {}
 
   ~Polyhedral_multicomponent_mesh_domain_with_features_3(){}
+
+  void detect_features(FT angle_in_degree=FT(60))
+  {
+    std::cout << "Detecting features" << std::endl;
+    using namespace CGAL;
+
+    Polyhedron& p = this->polyhedron();
+
+    this->initialize_ts(p);
+
+    // Get sharp features
+    Mesh_3::detect_features(p,angle_in_degree);
+
+    // Get polylines
+    typedef std::vector<Point_3> Bare_polyline;
+    typedef Mesh_3::Polyline_with_context<Surface_patch_index, Curve_segment_index,
+      Bare_polyline > Polyline;
+
+    std::vector<Polyline> polylines;
+    typedef std::back_insert_iterator<std::vector<Polyline> > Output_iterator;
+
+    Mesh_3::detect_polylines<Polyhedron,Polyline,Output_iterator>(
+      &p, std::back_inserter(polylines));
+
+    // Insert polylines in domain
+    Mesh_3::Extract_bare_polyline<Polyline> extractor;
+
+    this->add_features(
+      boost::make_transform_iterator(polylines.begin(),extractor),
+      boost::make_transform_iterator(polylines.end(),extractor));
+  }
 
   struct Construct_initial_points
   {
