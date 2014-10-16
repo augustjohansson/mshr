@@ -76,9 +76,15 @@ void get_disconnected_components(const Polyhedron& p, OutputIterator it)
   }
 }
 //-----------------------------------------------------------------------------
-// This class reimplements Construct_initial_points (from Polyhedral_mesh_domain)
-// in order to make sure that all disconnected parts of the polyhedron are
-// sufficiently covered. Otherwise the meshing algorithm may miss them entirely.
+// This class modifies CGAL::Polyhedron_mesh_domain_with features in two ways:
+// * reimplements Construct_initial_points (from Polyhedral_mesh_domain)
+//   in order to make sure that all disconnected parts of the polyhedron are
+//   sufficiently covered. Otherwise the meshing algorithm may miss them entirely.
+// * reimplements detect_features() so that all features polylines are "approved"
+//   by an object (which type is templated). This is used to avoid that features 
+//   which are introduced as a result of triangulation is inserted into the mesh. 
+//   The approver is here the CSG geometry object.
+approver
 template< typename IGT_ >
 class Polyhedral_multicomponent_mesh_domain_with_features_3
   : public CGAL::Polyhedral_mesh_domain_with_features_3< IGT_ >
@@ -228,7 +234,7 @@ Construct_initial_points::operator()(OutputIterator pts, const int n) const
     }
   }
 
-  // Insert n suraface points from each disconnected component
+  // Insert n surface points from each disconnected component
   for (typename std::list<Vertex_const_handle>::iterator it = components.begin();
        it != components.end(); it++)
   {
