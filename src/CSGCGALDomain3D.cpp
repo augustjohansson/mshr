@@ -762,14 +762,14 @@ struct CSGCGALDomain3DImpl
 };
 
 
-CSGCGALDomain3D::CSGCGALDomain3D()
-: impl(new CSGCGALDomain3DImpl)
-{
-  parameters = default_parameters();
-}
+// CSGCGALDomain3D::CSGCGALDomain3D()
+// : impl(new CSGCGALDomain3DImpl)
+// {
+//   parameters = default_parameters();
+// }
 //-----------------------------------------------------------------------------
 CSGCGALDomain3D::CSGCGALDomain3D(const mshr::CSGGeometry &csg)
-: impl(new CSGCGALDomain3DImpl)
+: impl(new CSGCGALDomain3DImpl), geometry(csg)
 {
   parameters = default_parameters();
 

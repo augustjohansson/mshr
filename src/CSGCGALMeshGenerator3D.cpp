@@ -56,7 +56,7 @@ typedef K::Triangle_3 Triangle_3;
 #ifdef NO_MULTICOMPONENT_DOMAIN
 typedef CGAL::Polyhedral_mesh_domain_with_features_3<K> PolyhedralMeshDomain;
 #else
-typedef Polyhedral_multicomponent_mesh_domain_with_features_3<K> PolyhedralMeshDomain;
+typedef Polyhedral_multicomponent_mesh_domain_with_features_3<K, mshr::CSGCGALDomain3D> PolyhedralMeshDomain;
 #endif
 
 // Triangulation
@@ -285,7 +285,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
   #ifdef NO_MULTICOMPONENT_DOMAIN
   PolyhedralMeshDomain domain(p);
   #else
-  PolyhedralMeshDomain domain(p, edge_size);
+  PolyhedralMeshDomain domain(p, edge_size, *csgdomain);
   #endif
 
   if (parameters["detect_sharp_features"])

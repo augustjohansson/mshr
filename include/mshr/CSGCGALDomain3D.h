@@ -39,7 +39,7 @@ class CSGCGALDomain3D : public dolfin::Variable
 {
  public:
   /// @brief Create empty polyhedron
-  CSGCGALDomain3D();
+  //CSGCGALDomain3D();
 
   /// @brief Construct polyhedron from CSG geometry
   CSGCGALDomain3D(const mshr::CSGGeometry &csg);
@@ -107,6 +107,8 @@ class CSGCGALDomain3D : public dolfin::Variable
 
  private :
   std::unique_ptr<CSGCGALDomain3DImpl> impl;
+
+  const CSGGeometry& geometry;
 };
 
 }

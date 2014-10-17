@@ -84,8 +84,8 @@ void get_disconnected_components(const Polyhedron& p, OutputIterator it)
 //   by an object (which type is templated). This is used to avoid that features 
 //   which are introduced as a result of triangulation is inserted into the mesh. 
 //   The approver is here the CSG geometry object.
-approver
-template< typename IGT_ >
+
+template< typename IGT_, typename Geometry >
 class Polyhedral_multicomponent_mesh_domain_with_features_3
   : public CGAL::Polyhedral_mesh_domain_with_features_3< IGT_ >
 {
@@ -105,42 +105,13 @@ class Polyhedral_multicomponent_mesh_domain_with_features_3
 
   // Passing the edge size with the constructor is a workaround. Ideally CGAL should pass it
   // when calling construct_initial_points
-  Polyhedral_multicomponent_mesh_domain_with_features_3(const Polyhedron& p, double edge_size)
-   : Base(p), edge_size(edge_size)
+Polyhedral_multicomponent_mesh_domain_with_features_3(const Polyhedron& p, double edge_size, const Geometry& geometry)
+  : Base(p), edge_size(edge_size), geometry(geometry)
   {}
 
   ~Polyhedral_multicomponent_mesh_domain_with_features_3(){}
 
-  void detect_features(FT angle_in_degree=FT(60))
-  {
-    std::cout << "Detecting features" << std::endl;
-    using namespace CGAL;
-
-    Polyhedron& p = this->polyhedron();
-
-    this->initialize_ts(p);
-
-    // Get sharp features
-    Mesh_3::detect_features(p,angle_in_degree);
-
-    // Get polylines
-    typedef std::vector<Point_3> Bare_polyline;
-    typedef Mesh_3::Polyline_with_context<Surface_patch_index, Curve_segment_index,
-      Bare_polyline > Polyline;
-
-    std::vector<Polyline> polylines;
-    typedef std::back_insert_iterator<std::vector<Polyline> > Output_iterator;
-
-    Mesh_3::detect_polylines<Polyhedron,Polyline,Output_iterator>(
-      &p, std::back_inserter(polylines));
-
-    // Insert polylines in domain
-    Mesh_3::Extract_bare_polyline<Polyline> extractor;
-
-    this->add_features(
-      boost::make_transform_iterator(polylines.begin(),extractor),
-      boost::make_transform_iterator(polylines.end(),extractor));
-  }
+  void detect_features(FT angle_in_degree=FT(60));
 
   struct Construct_initial_points
   {
@@ -163,6 +134,7 @@ class Polyhedral_multicomponent_mesh_domain_with_features_3
 
  private :
   const double edge_size;
+  const Geometry& geometry;
 };
 //-----------------------------------------------------------------------------
 template<typename Set, typename Polyhedron>
@@ -195,10 +167,10 @@ template<typename Set, typename Polyhedron>
 }
 
 //-----------------------------------------------------------------------------
-template<typename IGT_>
+template<typename IGT_, typename Geometry>
 template<class OutputIterator>
 OutputIterator
-Polyhedral_multicomponent_mesh_domain_with_features_3<IGT_>::
+Polyhedral_multicomponent_mesh_domain_with_features_3<IGT_, Geometry>::
 Construct_initial_points::operator()(OutputIterator pts, const int n) const
 {
   typedef typename Polyhedral_multicomponent_mesh_domain_with_features_3::Polyhedron Polyhedron;
@@ -252,4 +224,37 @@ Construct_initial_points::operator()(OutputIterator pts, const int n) const
   return pts;
 }
 //-----------------------------------------------------------------------------
+template< typename IGT_, typename Geometry >
+void Polyhedral_multicomponent_mesh_domain_with_features_3<IGT_, Geometry>::
+  detect_features(FT angle_in_degree)
+  {
+    std::cout << "Detecting features" << std::endl;
+    using namespace CGAL;
+
+    Polyhedron& p = this->polyhedron();
+
+    this->initialize_ts(p);
+
+    // Get sharp features
+    Mesh_3::detect_features(p,angle_in_degree);
+
+    // Get polylines
+    typedef std::vector<Point_3> Bare_polyline;
+    typedef Mesh_3::Polyline_with_context<Surface_patch_index, Curve_segment_index,
+      Bare_polyline > Polyline;
+
+    std::vector<Polyline> polylines;
+    typedef std::back_insert_iterator<std::vector<Polyline> > Output_iterator;
+
+    Mesh_3::detect_polylines<Polyhedron,Polyline,Output_iterator>(
+      &p, std::back_inserter(polylines));
+
+    // Insert polylines in domain
+    Mesh_3::Extract_bare_polyline<Polyline> extractor;
+
+    this->add_features(
+      boost::make_transform_iterator(polylines.begin(),extractor),
+      boost::make_transform_iterator(polylines.end(),extractor));
+  }
+
 #endif
