@@ -29,6 +29,8 @@
 #include <dolfin/common/Variable.h>
 #include <dolfin/geometry/Point.h>
 
+#include <dolfin/log/LogStream.h>
+
 namespace mshr
 {
 
@@ -75,9 +77,43 @@ namespace mshr
     /// @brief Check if a point is a sharp point on the surface
     virtual bool is_sharp(dolfin::Point p, double angle_bound=120) const = 0;
 
+    template<typename Polyline>
+    void filter_sharp_polylines(const std::vector<Polyline>& polylines, std::vector<Polyline>& output) const
+    {
+      typedef typename Polyline::value_type Point_3;
+
+      std::cout << "Filtering polylines" << std::endl;
+
+      for (typename std::vector<Polyline>::const_iterator it = polylines.begin(); it != polylines.end(); it++)
+      {
+        Polyline p;
+        std::cout << "Approving polyline" << std::endl;
+        for (typename Polyline::const_iterator pit = it->begin(); pit != it->end(); pit++)
+        {
+          Point_3 p3 = *pit;
+          std::cout << "Point: " << p3 << std::endl;
+          dolfin::Point p3_dolfin(p3.x(), p3.y(), p3.z());
+          dolfin::cout << "Dolfin point: " << p3_dolfin << dolfin::endl;
+
+          if (is_sharp(p3_dolfin))
+          {
+            p.push_back(p3);
+          }
+        }
+
+        if (p.size() > 1)
+        {
+          output.push_back(p);
+        }
+      }
+
+    }
+
+
    private :
     std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > > subdomains;
   };
+
 }
 
 #endif

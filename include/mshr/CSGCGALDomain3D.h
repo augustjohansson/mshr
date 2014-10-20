@@ -105,6 +105,8 @@ class CSGCGALDomain3D : public dolfin::Variable
   /// @param verbose The verbosity level
   std::string str(bool verbose) const;
 
+  const CSGGeometry& get_geometry() const { return geometry; }
+
  private :
   std::unique_ptr<CSGCGALDomain3DImpl> impl;
 

@@ -56,7 +56,7 @@ typedef K::Triangle_3 Triangle_3;
 #ifdef NO_MULTICOMPONENT_DOMAIN
 typedef CGAL::Polyhedral_mesh_domain_with_features_3<K> PolyhedralMeshDomain;
 #else
-typedef Polyhedral_multicomponent_mesh_domain_with_features_3<K, mshr::CSGCGALDomain3D> PolyhedralMeshDomain;
+typedef Polyhedral_multicomponent_mesh_domain_with_features_3<K, mshr::CSGGeometry> PolyhedralMeshDomain;
 #endif
 
 // Triangulation
@@ -233,6 +233,8 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
   MeshPolyhedron_3 p;
   convert_to_inexact(*csgdomain, p, !csgdomain->is_insideout());
 
+  const CSGGeometry& geometry = csgdomain->get_geometry();
+
   // Reset the (memory consuming exact arithmetic) domain object
   // will be deleted if the pointer has been moved to the function
   csgdomain.reset();
@@ -285,7 +287,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
   #ifdef NO_MULTICOMPONENT_DOMAIN
   PolyhedralMeshDomain domain(p);
   #else
-  PolyhedralMeshDomain domain(p, edge_size, *csgdomain);
+  PolyhedralMeshDomain domain(p, edge_size, geometry);
   #endif
 
   if (parameters["detect_sharp_features"])
