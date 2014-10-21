@@ -41,7 +41,7 @@ namespace mshr
     /// @brief get the dimension of the geometry (2)
     std::size_t dim() const { return 2; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=120) const;
   };
 
   /// @brief A 2D circle

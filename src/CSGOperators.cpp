@@ -81,7 +81,8 @@ std::string CSGUnion::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGUnion::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGUnion::is_sharp(dolfin::Point /*a*/, dolfin::Point /*b*/, 
+                        double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",
@@ -135,7 +136,8 @@ std::string CSGDifference::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGDifference::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGDifference::is_sharp(dolfin::Point /* a */, dolfin::Point /*b*/,
+                             double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",
@@ -189,7 +191,8 @@ std::string CSGIntersection::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGIntersection::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGIntersection::is_sharp(dolfin::Point /* a */, dolfin::Point /*b*/,
+                               double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",
@@ -231,7 +234,8 @@ std::string CSGTranslation::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGTranslation::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGTranslation::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
+                              double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",
@@ -287,7 +291,8 @@ std::string CSGScaling::str(bool verbose) const
   return ss.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGScaling::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGScaling::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
+                          double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",
@@ -375,7 +380,8 @@ std::string CSGRotation::str(bool verbose) const
   return ss.str();
 }
 //-----------------------------------------------------------------------------
-bool CSGRotation::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool CSGRotation::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
+                           double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGOperators.cpp",
                        "testing if point is sharp",

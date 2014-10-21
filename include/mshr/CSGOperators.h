@@ -59,7 +59,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Union; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a,
+                  dolfin::Point b, double angle_bound=120) const;
 
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
@@ -79,7 +80,8 @@ namespace mshr
     /// @brief get informal string representation
     std::string str(bool verbose) const;
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     Type getType() const { return CSGGeometry::Difference; }
 
@@ -102,7 +104,8 @@ namespace mshr
     /// @brief get informal string representation
     std::string str(bool verbose) const;
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     Type getType() const { return CSGGeometry::Intersection; }
 
@@ -127,7 +130,8 @@ namespace mshr
     /// @brief get informal string representation
     std::string str(bool verbose) const;
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     Type getType() const { return CSGGeometry::Translation; }
 
@@ -156,7 +160,8 @@ namespace mshr
                dolfin::Point c,
                double scale_factor);
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     std::string str(bool verbose) const;
 
@@ -198,7 +203,8 @@ namespace mshr
                 dolfin::Point rot_center,
                 double theta);
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
     Type getType() const { return CSGGeometry::Rotation; }
     std::string str(bool verbose) const;
 

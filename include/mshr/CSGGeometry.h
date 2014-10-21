@@ -75,7 +75,7 @@ namespace mshr
     virtual bool is_operator() const = 0;
 
     /// @brief Check if a point is a sharp point on the surface
-    virtual bool is_sharp(dolfin::Point p, double angle_bound=120) const = 0;
+    virtual bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=120) const = 0;
 
     template<typename Polyline>
     void filter_sharp_polylines(const std::vector<Polyline>& polylines, std::vector<Polyline>& output) const
@@ -86,24 +86,33 @@ namespace mshr
 
       for (typename std::vector<Polyline>::const_iterator it = polylines.begin(); it != polylines.end(); it++)
       {
-        Polyline p;
+        Polyline polyline;
         std::cout << "Approving polyline" << std::endl;
-        for (typename Polyline::const_iterator pit = it->begin(); pit != it->end(); pit++)
-        {
-          Point_3 p3 = *pit;
-          std::cout << "Point: " << p3 << std::endl;
-          dolfin::Point p3_dolfin(p3.x(), p3.y(), p3.z());
-          dolfin::cout << "Dolfin point: " << p3_dolfin << dolfin::endl;
+        typename Polyline::const_iterator pit = it->begin();
 
-          if (is_sharp(p3_dolfin))
+        Point_3 p = *pit;
+        dolfin::Point p_dolfin( p[0], p[1], p[2] );
+        pit++;
+
+        polyline.push_back(p);
+
+        for ( ; pit != it->end(); pit++)
+        {
+          Point_3 q = *pit;
+          dolfin::Point q_dolfin( q[0], q[1], q[2]);
+          dolfin::cout << "Dolfin point: " << q_dolfin << dolfin::endl;
+
+          if (is_sharp(p_dolfin, q_dolfin))
           {
-            p.push_back(p3);
+            polyline.push_back(q);
           }
+
+          p = q;
         }
 
-        if (p.size() > 1)
+        if (polyline.size() > 1)
         {
-          output.push_back(p);
+          output.push_back(polyline);
         }
       }
 

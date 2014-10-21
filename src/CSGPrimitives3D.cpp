@@ -24,6 +24,8 @@
 
 #include <sstream>
 
+#include "Common.h"
+
 namespace mshr
 {
 //-----------------------------------------------------------------------------
@@ -68,7 +70,9 @@ std::string Sphere::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Sphere::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool Sphere::is_sharp(dolfin::Point /* a */,
+                      dolfin::Point /* b */,
+                      double /* angle_bound */) const
 {
   return false;
 }
@@ -107,16 +111,35 @@ std::string Box::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Box::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool Box::is_sharp(dolfin::Point p, dolfin::Point q, double angle_bound) const
 {
-  dolfin::dolfin_error("CSGPrimitives3D.cpp",
-                       "testing if point is sharp",
-                       "not implemented");
+  if ( angle_bound > 90 )
+    return false;
+
+  // Iterate through all vertices (except the last one)
+  for (uint i = 0; i < 7; i++)
+  {
+    const double x1 = (i%2 == 0 ? p[0] : q[0]);
+    const double y1 = ( (i/2)%2 == 0 ? p[1] : q[1] );
+    const double z1 = ( (i/4)%2 == 0 ? p[2] : q[2] );
+
+    dolfin::Point p1(x1, y1, z1);
+    for (uint j = i+1; j < 8; j++)
+    {
+      const double x2 = ( j    %2 == 0 ? p[0] : q[0] );
+      const double y2 = ( (j/2)%2 == 0 ? p[1] : q[1] );
+      const double z2 = ( (j/4)%2 == 0 ? p[2] : q[2] );
+
+      dolfin::Point p2(x2, y2, z2);
+
+      if( point_on_segment(p1, p2, p) &&
+          point_on_segment(p1, p2, q))
+        return true;
+    }
+  }
 
   return false;
 }
-
-
 //-----------------------------------------------------------------------------
 // Cone
 //-----------------------------------------------------------------------------
@@ -161,7 +184,8 @@ std::string Cylinder::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Cylinder::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool Cylinder::is_sharp(dolfin::Point /* p */, dolfin::Point /* b */,
+                        double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGPrimitives3D.cpp",
                        "testing if point is sharp",
@@ -198,7 +222,8 @@ std::string Tetrahedron::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Tetrahedron::is_sharp(dolfin::Point /* p */, double /* angle_bound */) const
+bool Tetrahedron::is_sharp(dolfin::Point /* p */, dolfin::Point /* b */,
+                           double /* angle_bound */) const
 {
   dolfin::dolfin_error("CSGPrimitives3D.cpp",
                        "testing if point is sharp",

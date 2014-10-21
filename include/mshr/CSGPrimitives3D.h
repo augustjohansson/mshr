@@ -58,7 +58,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Sphere; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     const dolfin::Point c;
     const double r;
@@ -83,7 +84,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Box; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     const dolfin::Point a, b;
   };
@@ -116,7 +118,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Cylinder; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     const dolfin::Point _top, _bottom;
     const double _top_radius, _bottom_radius;
@@ -163,7 +166,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Tetrahedron; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=120) const;
 
     const dolfin::Point a, b, c, d;
   };
@@ -182,7 +186,7 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Surface3D; }
 
-    bool is_sharp(dolfin::Point p, double angle_bound=120) const
+    bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=60) const
     { return false; }
 
     const std::string _filename;

@@ -34,7 +34,8 @@ namespace mshr
 CSGPrimitive2D::CSGPrimitive2D()
 {}
 //-----------------------------------------------------------------------------
-bool CSGPrimitive2D::is_sharp(dolfin::Point p, double angle_bound) const
+bool CSGPrimitive2D::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
+                              double angle_bound) const
 {
   dolfin::dolfin_error("CSGPrimitives2D.cpp",
                        "testing if point is sharp",
