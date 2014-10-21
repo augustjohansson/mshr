@@ -113,6 +113,9 @@ std::string Box::str(bool verbose) const
 //-----------------------------------------------------------------------------
 bool Box::is_sharp(dolfin::Point p, dolfin::Point q, double angle_bound) const
 {
+  dolfin::cout << "Testing sharp segment: " << p << ", " << q << dolfin::endl;
+  dolfin::cout << "Angle bound: " << angle_bound << dolfin::endl;
+
   if ( angle_bound > 90 )
     return false;
 
@@ -131,6 +134,9 @@ bool Box::is_sharp(dolfin::Point p, dolfin::Point q, double angle_bound) const
       const double z2 = ( (j/4)%2 == 0 ? p[2] : q[2] );
 
       dolfin::Point p2(x2, y2, z2);
+
+      dolfin::cout << "Testing if " << p << " is on (" << p1 << ", " << p2 << ")" << dolfin::endl;
+      dolfin::cout << "Testing if " << q << " is on (" << p1 << ", " << p2 << ")" << dolfin::endl;
 
       if( point_on_segment(p1, p2, p) &&
           point_on_segment(p1, p2, q))

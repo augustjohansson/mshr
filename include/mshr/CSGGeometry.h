@@ -75,7 +75,7 @@ namespace mshr
     virtual bool is_operator() const = 0;
 
     /// @brief Check if a point is a sharp point on the surface
-    virtual bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=120) const = 0;
+    virtual bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=60) const = 0;
 
     template<typename Polyline>
     void filter_sharp_polylines(const std::vector<Polyline>& polylines, std::vector<Polyline>& output) const
