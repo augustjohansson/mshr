@@ -190,17 +190,27 @@ std::string Cylinder::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Cylinder::is_sharp(dolfin::Point /* p */, dolfin::Point /* b */,
+bool Cylinder::is_sharp(dolfin::Point a , dolfin::Point b ,
                         double /* angle_bound */) const
 {
-  dolfin::dolfin_error("CSGPrimitives3D.cpp",
-                       "testing if point is sharp",
-                       "not implemented");
+  // Check is both points are in the top endcap plane
+  if (_top_radius > DOLFIN_EPS &&
+      dolfin::near( (a-_top).dot(_bottom-_top), 0 ) &&
+      dolfin::near( (b-_top).dot(_bottom-_top), 0 ) &&
+      dolfin::near( a.distance(_top), _top_radius) &&
+      dolfin::near( b.distance(_top), _top_radius) )
+    return true;
+
+  // and the bottom endcap plane
+  if ( _bottom_radius > DOLFIN_EPS &&
+       dolfin::near( (a-_bottom).dot(_bottom-_top), 0 ) &&
+       dolfin::near( (b-_bottom).dot(_bottom-_top), 0 ) &&
+       dolfin::near( a.distance(_bottom), _bottom_radius) &&
+       dolfin::near( b.distance(_bottom), _bottom_radius) )
+    return true;
 
   return false;
 }
-
-
 //-----------------------------------------------------------------------------
 Tetrahedron::Tetrahedron(dolfin::Point a,
                          dolfin::Point b, 
