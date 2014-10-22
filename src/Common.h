@@ -25,7 +25,7 @@ namespace mshr
   {
     const dolfin::Point n = b-a;
     
-    const double t = -a.dot(x)/n.dot(x);
+    const double t = (n.dot(x)-n.dot(a))/n.dot(n);
 
     if (t < -tolerance || t > 1.0+tolerance)
       return false;
