@@ -147,7 +147,7 @@ bool Box::is_sharp(dolfin::Point p, dolfin::Point q, double angle_bound) const
   return false;
 }
 //-----------------------------------------------------------------------------
-// Cone
+// Cylinder
 //-----------------------------------------------------------------------------
 Cylinder::Cylinder(dolfin::Point top, 
                    dolfin::Point bottom, 
@@ -228,17 +228,16 @@ std::string Tetrahedron::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Tetrahedron::is_sharp(dolfin::Point /* p */, dolfin::Point /* b */,
+bool Tetrahedron::is_sharp(dolfin::Point p, dolfin::Point q,
                            double /* angle_bound */) const
 {
-  dolfin::dolfin_error("CSGPrimitives3D.cpp",
-                       "testing if point is sharp",
-                       "not implemented");
-
-  return false;
+  return ( point_on_segment(a, b, p) && point_on_segment(a, b, q) ) ||
+         ( point_on_segment(a, c, p) && point_on_segment(a, c, q) ) ||
+         ( point_on_segment(a, d, p) && point_on_segment(a, d, q) ) ||
+         ( point_on_segment(b, c, p) && point_on_segment(b, c, q) ) ||
+         ( point_on_segment(b, d, p) && point_on_segment(b, d, q) ) ||
+         ( point_on_segment(c, d, p) && point_on_segment(c, d, q) );
 }
-
-
 //-----------------------------------------------------------------------------
 Surface3D::Surface3D(std::string filename, double degenerate_tolerance) 
  : _filename(filename), degenerate_tolerance(degenerate_tolerance)
