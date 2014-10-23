@@ -84,11 +84,25 @@ std::string CSGUnion::str(bool verbose) const
 bool CSGUnion::is_sharp(dolfin::Point /*a*/, dolfin::Point /*b*/, 
                         double /* angle_bound */) const
 {
-  dolfin::dolfin_error("CSGOperators.cpp",
-                       "testing if point is sharp",
-                       "not implemented");
+  if (dim() != 3)
+  {
+    std::ostringstream msg("not implemented in ");
+    msg << dim();
+    dolfin::dolfin_error("CSGOperators.cpp",
+                         "testing if segment is sharp",
+                         msg.str());
+  }
 
   return false;
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGUnion::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in union",
+                       "not implemented");
+
+  return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGDifference
@@ -146,6 +160,15 @@ bool CSGDifference::is_sharp(dolfin::Point /* a */, dolfin::Point /*b*/,
   return false;
 }
 //-----------------------------------------------------------------------------
+CSGGeometry::Location CSGDifference::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in difference",
+                       "not implemented");
+
+  return CSGGeometry::EXTERIOR;
+}
+//-----------------------------------------------------------------------------
 // CSGIntersection
 //-----------------------------------------------------------------------------
 CSGIntersection::CSGIntersection(std::shared_ptr<CSGGeometry> g0,
@@ -200,7 +223,15 @@ bool CSGIntersection::is_sharp(dolfin::Point /* a */, dolfin::Point /*b*/,
 
   return false;
 }
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGIntersection::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in intersection",
+                       "not implemented");
 
+  return CSGGeometry::EXTERIOR;
+}
 //-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
@@ -242,6 +273,15 @@ bool CSGTranslation::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
                        "not implemented");
 
   return false;
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGTranslation::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in translation",
+                       "not implemented");
+
+  return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGScaling
@@ -299,6 +339,15 @@ bool CSGScaling::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
                        "not implemented");
 
   return false;
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGScaling::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in scaling",
+                       "not implemented");
+
+  return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGRotation
@@ -388,6 +437,15 @@ bool CSGRotation::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
                        "not implemented");
 
   return false;
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGRotation::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGOperators.h",
+                       "locate point in rotation",
+                       "not implemented");
+
+  return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 }

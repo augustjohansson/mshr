@@ -76,12 +76,25 @@ bool Sphere::is_sharp(dolfin::Point /* a */,
 {
   return false;
 }
+//-----------------------------------------------------------------------------
+CSGGeometry::Location Sphere::locate(dolfin::Point a) const
+{
+  const double d = a.distance(c);
+
+  if (d < DOLFIN_EPS)
+    return BOUNDARY;
+  else if (d > 0)
+    return EXTERIOR;
+  else
+    return INTERIOR;
+}
 
 //-----------------------------------------------------------------------------
 // Box
 //-----------------------------------------------------------------------------
-Box::Box(dolfin::Point a, dolfin::Point b)
-  : a(a), b(b)
+Box::Box(dolfin::Point p1, dolfin::Point p2)
+  : a(dolfin::Point(std::min(p1.x(), p2.x()), std::min(p1.y(), p2.y()), std::min(p1.z(), p2.z()))),
+    b(dolfin::Point(std::max(p1.x(), p2.x()), std::max(p1.y(), p2.y()), std::max(p1.z(), p2.z())))
 {
   if (dolfin::near(a.x(), b.x()) || dolfin::near(a.y(), b.y()) || dolfin::near(a.z(), b.z()))
   {
@@ -147,6 +160,20 @@ bool Box::is_sharp(dolfin::Point p, dolfin::Point q, double angle_bound) const
   return false;
 }
 //-----------------------------------------------------------------------------
+CSGGeometry::Location Box::locate(dolfin::Point p) const
+{
+  if (p.x() < a.x()-DOLFIN_EPS || p.x() > b.x()+DOLFIN_EPS ||
+      p.y() < a.y()-DOLFIN_EPS || p.y() > b.y()+DOLFIN_EPS ||
+      p.z() < a.z()-DOLFIN_EPS || p.z() > b.z()+DOLFIN_EPS)
+    return EXTERIOR;
+  else if (p.x() > a.x()+DOLFIN_EPS && p.x() < b.x()-DOLFIN_EPS &&
+           p.y() > a.y()+DOLFIN_EPS && p.y() < b.y()-DOLFIN_EPS &&
+           p.z() > a.z()+DOLFIN_EPS && p.z() < b.z()-DOLFIN_EPS)
+    return INTERIOR;
+  else
+    return BOUNDARY;
+}
+//-----------------------------------------------------------------------------
 // Cylinder
 //-----------------------------------------------------------------------------
 Cylinder::Cylinder(dolfin::Point top, 
@@ -210,6 +237,30 @@ bool Cylinder::is_sharp(dolfin::Point a , dolfin::Point b ,
     return true;
 
   return false;
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::Location Cylinder::locate(dolfin::Point p) const
+{
+  const dolfin::Point c = _top-_bottom;
+  const double t = (_bottom.dot(c) - p.dot(c))/c.dot(c);
+
+  if (t < -DOLFIN_EPS || t > 1.0+DOLFIN_EPS)
+    return EXTERIOR;
+
+  const dolfin::Point center_projection = _bottom + t*c;
+  const double distance_to_center = p.distance(center_projection);
+  const double r_t = (center_projection.distance(_bottom)/_top.distance(_bottom))*(_top_radius-_bottom_radius);
+
+
+  if ( distance_to_center > r_t+DOLFIN_EPS )
+    return EXTERIOR;
+
+  else if (t > DOLFIN_EPS && t < 1.0-DOLFIN_EPS &&
+           distance_to_center < r_t-DOLFIN_EPS)
+    return INTERIOR;
+
+  else
+    return BOUNDARY;
 }
 //-----------------------------------------------------------------------------
 Tetrahedron::Tetrahedron(dolfin::Point a,

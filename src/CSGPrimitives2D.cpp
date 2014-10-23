@@ -43,7 +43,15 @@ bool CSGPrimitive2D::is_sharp(dolfin::Point /* a */, dolfin::Point /* b */,
 
   return false;
 }
+//-----------------------------------------------------------------------------
+CSGGeometry::Location CSGPrimitive2D::locate(dolfin::Point /* a */) const
+{
+  dolfin::dolfin_error("CSGPrimitives2D.cpp",
+                       "locating point",
+                       "locate not implemented in 2D");
 
+  return CSGGeometry::NA;
+}
 //-----------------------------------------------------------------------------
 // Circle
 //-----------------------------------------------------------------------------

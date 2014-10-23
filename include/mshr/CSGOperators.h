@@ -59,8 +59,10 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Union; }
 
-    bool is_sharp(dolfin::Point a,
-                  dolfin::Point b, double angle_bound=60) const;
+    bool is_sharp(dolfin::Point a, dolfin::Point b,
+                  double angle_bound=60) const;
+
+    Location locate(dolfin::Point a) const;
 
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
@@ -85,6 +87,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Difference; }
 
+    Location locate(dolfin::Point a) const;
+
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
   };
@@ -108,6 +112,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Type getType() const { return CSGGeometry::Intersection; }
+
+    Location locate(dolfin::Point a) const;
 
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
@@ -134,6 +140,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Type getType() const { return CSGGeometry::Translation; }
+
+    Location locate(dolfin::Point a) const;
 
     const std::shared_ptr<CSGGeometry> g;
     const dolfin::Point t;
@@ -166,6 +174,8 @@ namespace mshr
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Scaling; }
+
+    Location locate(dolfin::Point a) const;
 
     const std::shared_ptr<CSGGeometry> g;
     const dolfin::Point c;
@@ -207,6 +217,8 @@ namespace mshr
                   double angle_bound=60) const;
     Type getType() const { return CSGGeometry::Rotation; }
     std::string str(bool verbose) const;
+
+    Location locate(dolfin::Point a) const;
 
     const std::shared_ptr<CSGGeometry> g;
     const dolfin::Point rot_axis;

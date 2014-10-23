@@ -71,11 +71,14 @@ namespace mshr
 
     enum Type { Box, Sphere, Cylinder, Tetrahedron, Surface3D, Circle, Ellipse, Rectangle, Polygon, Union, Intersection, Difference, Translation, Scaling, Rotation };
 
+    enum Location { INTERIOR, BOUNDARY, EXTERIOR, NA };
+
     virtual Type getType() const = 0;
     virtual bool is_operator() const = 0;
 
     /// @brief Check if a point is a sharp point on the surface
     virtual bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=60) const = 0;
+    virtual Location locate(dolfin::Point a) const = 0;
 
     template<typename Polyline>
     void filter_sharp_polylines(const std::vector<Polyline>& polylines, std::vector<Polyline>& output) const

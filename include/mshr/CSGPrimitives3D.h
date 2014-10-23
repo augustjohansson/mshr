@@ -61,6 +61,8 @@ namespace mshr
     bool is_sharp(dolfin::Point a, dolfin::Point b,
                   double angle_bound=60) const;
 
+    Location locate(dolfin::Point x) const;
+
     const dolfin::Point c;
     const double r;
     const std::size_t _segments;
@@ -86,6 +88,8 @@ namespace mshr
 
     bool is_sharp(dolfin::Point a, dolfin::Point b,
                   double angle_bound=60) const;
+
+    Location locate(dolfin::Point x) const;
 
     const dolfin::Point a, b;
   };
@@ -120,6 +124,8 @@ namespace mshr
 
     bool is_sharp(dolfin::Point a, dolfin::Point b,
                   double angle_bound=60) const;
+
+    Location locate(dolfin::Point x) const;
 
     const dolfin::Point _top, _bottom;
     const double _top_radius, _bottom_radius;
@@ -169,6 +175,8 @@ namespace mshr
     bool is_sharp(dolfin::Point a, dolfin::Point b,
                   double angle_bound=60) const;
 
+    Location locate(dolfin::Point a) const;
+
     const dolfin::Point a, b, c, d;
   };
 
@@ -187,7 +195,11 @@ namespace mshr
     Type getType() const { return CSGGeometry::Surface3D; }
 
     bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=60) const
-    { return false; }
+    { return true; }
+
+    Location locate(dolfin::Point a) const
+    { return NA; }
+
 
     const std::string _filename;
     const double degenerate_tolerance;

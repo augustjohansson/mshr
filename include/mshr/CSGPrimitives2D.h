@@ -42,6 +42,7 @@ namespace mshr
     std::size_t dim() const { return 2; }
 
     bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=120) const;
+    Location locate(dolfin::Point a) const;
   };
 
   /// @brief A 2D circle
