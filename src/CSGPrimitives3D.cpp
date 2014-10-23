@@ -300,6 +300,58 @@ bool Tetrahedron::is_sharp(dolfin::Point p, dolfin::Point q,
          ( point_on_segment(c, d, p) && point_on_segment(c, d, q) );
 }
 //-----------------------------------------------------------------------------
+CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
+{
+  // Compute barycenter coordinates, by solving linear system
+  // with Cramers rule (gaussian eliminiation and LU gives numerical problems).
+  // Sympy code:
+  // x_a, x_b, x_c, x_d = sympy.symbols( "a[0] b[0] c[0] d[0]" )
+  // y_a, y_b, y_c, y_d = sympy.symbols( "a[1] b[1] c[1] d[1]" )
+  // z_a, z_b, z_c, z_d = sympy.symbols( "a[2] b[2] c[2] d[2]" )
+  // x_p, y_p, z_p = sympy.symbols( "p[0] p[1] p[2]" )
+
+  // A_columns = [(x_a-x_d, y_a-y_d, z_a-z_d),
+  //              (x_b-x_d, y_b-y_d, z_b-z_d),
+  //              (x_c-x_d, y_c-y_d, z_c-z_d)]
+
+  // rhs = (x_p-x_d, y_p-y_d, z_p-z_d)
+
+  // T = sympy.Matrix(A_columns).transpose()
+
+  // for i in range(3) :
+  //     A = A_columns[:]
+  //     A[i] = rhs
+
+  //     T = sympy.Matrix(A).transpose()
+  //     print T.det()
+
+  const double det = a[0]*b[1]*c[2] - a[0]*b[1]*d[2] - a[0]*b[2]*c[1] + a[0]*b[2]*d[1] + a[0]*c[1]*d[2] - a[0]*c[2]*d[1] - a[1]*b[0]*c[2] + a[1]*b[0]*d[2] + a[1]*b[2]*c[0] - a[1]*b[2]*d[0] - a[1]*c[0]*d[2] + a[1]*c[2]*d[0] + a[2]*b[0]*c[1] - a[2]*b[0]*d[1] - a[2]*b[1]*c[0] + a[2]*b[1]*d[0] + a[2]*c[0]*d[1] - a[2]*c[1]*d[0] - b[0]*c[1]*d[2] + b[0]*c[2]*d[1] + b[1]*c[0]*d[2] - b[1]*c[2]*d[0] - b[2]*c[0]*d[1] + b[2]*c[1]*d[0];
+
+  const double l1 = (-b[0]*c[1]*d[2] + b[0]*c[1]*p[2] + b[0]*c[2]*d[1] - b[0]*c[2]*p[1] - b[0]*d[1]*p[2] + b[0]*d[2]*p[1] + b[1]*c[0]*d[2] - b[1]*c[0]*p[2] - b[1]*c[2]*d[0] + b[1]*c[2]*p[0] + b[1]*d[0]*p[2] - b[1]*d[2]*p[0] - b[2]*c[0]*d[1] + b[2]*c[0]*p[1] + b[2]*c[1]*d[0] - b[2]*c[1]*p[0] - b[2]*d[0]*p[1] + b[2]*d[1]*p[0] + c[0]*d[1]*p[2] - c[0]*d[2]*p[1] - c[1]*d[0]*p[2] + c[1]*d[2]*p[0] + c[2]*d[0]*p[1] - c[2]*d[1]*p[0])/det;
+
+  const double l2 = (a[0]*c[1]*d[2] - a[0]*c[1]*p[2] - a[0]*c[2]*d[1] + a[0]*c[2]*p[1] + a[0]*d[1]*p[2] - a[0]*d[2]*p[1] - a[1]*c[0]*d[2] + a[1]*c[0]*p[2] + a[1]*c[2]*d[0] - a[1]*c[2]*p[0] - a[1]*d[0]*p[2] + a[1]*d[2]*p[0] + a[2]*c[0]*d[1] - a[2]*c[0]*p[1] - a[2]*c[1]*d[0] + a[2]*c[1]*p[0] + a[2]*d[0]*p[1] - a[2]*d[1]*p[0] - c[0]*d[1]*p[2] + c[0]*d[2]*p[1] + c[1]*d[0]*p[2] - c[1]*d[2]*p[0] - c[2]*d[0]*p[1] + c[2]*d[1]*p[0])/det;
+
+  const double l3 = (-a[0]*b[1]*d[2] + a[0]*b[1]*p[2] + a[0]*b[2]*d[1] - a[0]*b[2]*p[1] - a[0]*d[1]*p[2] + a[0]*d[2]*p[1] + a[1]*b[0]*d[2] - a[1]*b[0]*p[2] - a[1]*b[2]*d[0] + a[1]*b[2]*p[0] + a[1]*d[0]*p[2] - a[1]*d[2]*p[0] - a[2]*b[0]*d[1] + a[2]*b[0]*p[1] + a[2]*b[1]*d[0] - a[2]*b[1]*p[0] - a[2]*d[0]*p[1] + a[2]*d[1]*p[0] + b[0]*d[1]*p[2] - b[0]*d[2]*p[1] - b[1]*d[0]*p[2] + b[1]*d[2]*p[0] + b[2]*d[0]*p[1] - b[2]*d[1]*p[0])/det;
+
+  const double l4 = 1.0 - l1 - l2 - l3;
+
+  // std::cout << "Barycenter coordinates: (" <<  l1 <<  ", " << l2 << ", " << l3 << ", " << l4 << ")" << std::endl;
+
+  if (l1 > DOLFIN_EPS && l1 < 1.-DOLFIN_EPS &&
+      l2 > DOLFIN_EPS && l2 < 1.-DOLFIN_EPS &&
+      l3 > DOLFIN_EPS && l3 < 1.-DOLFIN_EPS &&
+      l4 > DOLFIN_EPS && l4 < 1.-DOLFIN_EPS)
+    return CSGGeometry::INTERIOR;
+
+  else if (l1 < -DOLFIN_EPS || l1 > 1+DOLFIN_EPS ||
+           l2 < -DOLFIN_EPS || l2 > 1+DOLFIN_EPS ||
+           l3 < -DOLFIN_EPS || l3 > 1+DOLFIN_EPS ||
+           l4 < -DOLFIN_EPS || l4 > 1+DOLFIN_EPS)
+    return CSGGeometry::EXTERIOR;
+
+  else return CSGGeometry::BOUNDARY;
+}
+//-----------------------------------------------------------------------------
 Surface3D::Surface3D(std::string filename, double degenerate_tolerance) 
  : _filename(filename), degenerate_tolerance(degenerate_tolerance)
 {
