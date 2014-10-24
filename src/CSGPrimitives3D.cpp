@@ -269,7 +269,12 @@ Tetrahedron::Tetrahedron(dolfin::Point a,
                          dolfin::Point d)
   : a(a), b(b), c(c), d(d)
 {
-  // TODO: Check validity of coordinates
+  if (dolfin::near(det(), 0.0))
+  {
+    dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                         "creating tetrahedron primitive",
+                         "tetrahedron is degenerate (points are coplanar)");
+  }
 }
 //-----------------------------------------------------------------------------
 /// Informal string representation
@@ -300,6 +305,14 @@ bool Tetrahedron::is_sharp(dolfin::Point p, dolfin::Point q,
          ( point_on_segment(c, d, p) && point_on_segment(c, d, q) );
 }
 //-----------------------------------------------------------------------------
+double Tetrahedron::det() const
+{
+  // compute determinant of linear system for transforming to barycentric coordinates.
+  // used when determining if tetrahedron is degenerate.
+  // see locate() for explanation
+  return a[0]*b[1]*c[2] - a[0]*b[1]*d[2] - a[0]*b[2]*c[1] + a[0]*b[2]*d[1] + a[0]*c[1]*d[2] - a[0]*c[2]*d[1] - a[1]*b[0]*c[2] + a[1]*b[0]*d[2] + a[1]*b[2]*c[0] - a[1]*b[2]*d[0] - a[1]*c[0]*d[2] + a[1]*c[2]*d[0] + a[2]*b[0]*c[1] - a[2]*b[0]*d[1] - a[2]*b[1]*c[0] + a[2]*b[1]*d[0] + a[2]*c[0]*d[1] - a[2]*c[1]*d[0] - b[0]*c[1]*d[2] + b[0]*c[2]*d[1] + b[1]*c[0]*d[2] - b[1]*c[2]*d[0] - b[2]*c[0]*d[1] + b[2]*c[1]*d[0];
+}
+//-----------------------------------------------------------------------------
 CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
 {
   // Compute barycenter coordinates, by solving linear system
@@ -325,13 +338,13 @@ CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
   //     T = sympy.Matrix(A).transpose()
   //     print T.det()
 
-  const double det = a[0]*b[1]*c[2] - a[0]*b[1]*d[2] - a[0]*b[2]*c[1] + a[0]*b[2]*d[1] + a[0]*c[1]*d[2] - a[0]*c[2]*d[1] - a[1]*b[0]*c[2] + a[1]*b[0]*d[2] + a[1]*b[2]*c[0] - a[1]*b[2]*d[0] - a[1]*c[0]*d[2] + a[1]*c[2]*d[0] + a[2]*b[0]*c[1] - a[2]*b[0]*d[1] - a[2]*b[1]*c[0] + a[2]*b[1]*d[0] + a[2]*c[0]*d[1] - a[2]*c[1]*d[0] - b[0]*c[1]*d[2] + b[0]*c[2]*d[1] + b[1]*c[0]*d[2] - b[1]*c[2]*d[0] - b[2]*c[0]*d[1] + b[2]*c[1]*d[0];
+  const double determinant = det();
 
-  const double l1 = (-b[0]*c[1]*d[2] + b[0]*c[1]*p[2] + b[0]*c[2]*d[1] - b[0]*c[2]*p[1] - b[0]*d[1]*p[2] + b[0]*d[2]*p[1] + b[1]*c[0]*d[2] - b[1]*c[0]*p[2] - b[1]*c[2]*d[0] + b[1]*c[2]*p[0] + b[1]*d[0]*p[2] - b[1]*d[2]*p[0] - b[2]*c[0]*d[1] + b[2]*c[0]*p[1] + b[2]*c[1]*d[0] - b[2]*c[1]*p[0] - b[2]*d[0]*p[1] + b[2]*d[1]*p[0] + c[0]*d[1]*p[2] - c[0]*d[2]*p[1] - c[1]*d[0]*p[2] + c[1]*d[2]*p[0] + c[2]*d[0]*p[1] - c[2]*d[1]*p[0])/det;
+  const double l1 = (-b[0]*c[1]*d[2] + b[0]*c[1]*p[2] + b[0]*c[2]*d[1] - b[0]*c[2]*p[1] - b[0]*d[1]*p[2] + b[0]*d[2]*p[1] + b[1]*c[0]*d[2] - b[1]*c[0]*p[2] - b[1]*c[2]*d[0] + b[1]*c[2]*p[0] + b[1]*d[0]*p[2] - b[1]*d[2]*p[0] - b[2]*c[0]*d[1] + b[2]*c[0]*p[1] + b[2]*c[1]*d[0] - b[2]*c[1]*p[0] - b[2]*d[0]*p[1] + b[2]*d[1]*p[0] + c[0]*d[1]*p[2] - c[0]*d[2]*p[1] - c[1]*d[0]*p[2] + c[1]*d[2]*p[0] + c[2]*d[0]*p[1] - c[2]*d[1]*p[0])/determinant;
 
-  const double l2 = (a[0]*c[1]*d[2] - a[0]*c[1]*p[2] - a[0]*c[2]*d[1] + a[0]*c[2]*p[1] + a[0]*d[1]*p[2] - a[0]*d[2]*p[1] - a[1]*c[0]*d[2] + a[1]*c[0]*p[2] + a[1]*c[2]*d[0] - a[1]*c[2]*p[0] - a[1]*d[0]*p[2] + a[1]*d[2]*p[0] + a[2]*c[0]*d[1] - a[2]*c[0]*p[1] - a[2]*c[1]*d[0] + a[2]*c[1]*p[0] + a[2]*d[0]*p[1] - a[2]*d[1]*p[0] - c[0]*d[1]*p[2] + c[0]*d[2]*p[1] + c[1]*d[0]*p[2] - c[1]*d[2]*p[0] - c[2]*d[0]*p[1] + c[2]*d[1]*p[0])/det;
+  const double l2 = (a[0]*c[1]*d[2] - a[0]*c[1]*p[2] - a[0]*c[2]*d[1] + a[0]*c[2]*p[1] + a[0]*d[1]*p[2] - a[0]*d[2]*p[1] - a[1]*c[0]*d[2] + a[1]*c[0]*p[2] + a[1]*c[2]*d[0] - a[1]*c[2]*p[0] - a[1]*d[0]*p[2] + a[1]*d[2]*p[0] + a[2]*c[0]*d[1] - a[2]*c[0]*p[1] - a[2]*c[1]*d[0] + a[2]*c[1]*p[0] + a[2]*d[0]*p[1] - a[2]*d[1]*p[0] - c[0]*d[1]*p[2] + c[0]*d[2]*p[1] + c[1]*d[0]*p[2] - c[1]*d[2]*p[0] - c[2]*d[0]*p[1] + c[2]*d[1]*p[0])/determinant;
 
-  const double l3 = (-a[0]*b[1]*d[2] + a[0]*b[1]*p[2] + a[0]*b[2]*d[1] - a[0]*b[2]*p[1] - a[0]*d[1]*p[2] + a[0]*d[2]*p[1] + a[1]*b[0]*d[2] - a[1]*b[0]*p[2] - a[1]*b[2]*d[0] + a[1]*b[2]*p[0] + a[1]*d[0]*p[2] - a[1]*d[2]*p[0] - a[2]*b[0]*d[1] + a[2]*b[0]*p[1] + a[2]*b[1]*d[0] - a[2]*b[1]*p[0] - a[2]*d[0]*p[1] + a[2]*d[1]*p[0] + b[0]*d[1]*p[2] - b[0]*d[2]*p[1] - b[1]*d[0]*p[2] + b[1]*d[2]*p[0] + b[2]*d[0]*p[1] - b[2]*d[1]*p[0])/det;
+  const double l3 = (-a[0]*b[1]*d[2] + a[0]*b[1]*p[2] + a[0]*b[2]*d[1] - a[0]*b[2]*p[1] - a[0]*d[1]*p[2] + a[0]*d[2]*p[1] + a[1]*b[0]*d[2] - a[1]*b[0]*p[2] - a[1]*b[2]*d[0] + a[1]*b[2]*p[0] + a[1]*d[0]*p[2] - a[1]*d[2]*p[0] - a[2]*b[0]*d[1] + a[2]*b[0]*p[1] + a[2]*b[1]*d[0] - a[2]*b[1]*p[0] - a[2]*d[0]*p[1] + a[2]*d[1]*p[0] + b[0]*d[1]*p[2] - b[0]*d[2]*p[1] - b[1]*d[0]*p[2] + b[1]*d[2]*p[0] + b[2]*d[0]*p[1] - b[2]*d[1]*p[0])/determinant;
 
   const double l4 = 1.0 - l1 - l2 - l3;
 

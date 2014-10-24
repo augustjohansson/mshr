@@ -178,6 +178,9 @@ namespace mshr
     Location locate(dolfin::Point a) const;
 
     const dolfin::Point a, b, c, d;
+
+  private:
+    double det() const;
   };
 
   /// @brief A triangular 3D surface read from file.
