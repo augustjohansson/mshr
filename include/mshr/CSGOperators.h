@@ -64,6 +64,8 @@ namespace mshr
 
     Location locate(dolfin::Point a) const;
 
+    virtual void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
+
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
   };
@@ -89,6 +91,8 @@ namespace mshr
 
     Location locate(dolfin::Point a) const;
 
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
+
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
   };
@@ -112,6 +116,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Type getType() const { return CSGGeometry::Intersection; }
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     Location locate(dolfin::Point a) const;
 
@@ -140,6 +146,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Type getType() const { return CSGGeometry::Translation; }
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     Location locate(dolfin::Point a) const;
 
@@ -174,6 +182,8 @@ namespace mshr
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Scaling; }
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     Location locate(dolfin::Point a) const;
 
@@ -219,6 +229,8 @@ namespace mshr
     std::string str(bool verbose) const;
 
     Location locate(dolfin::Point a) const;
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     const std::shared_ptr<CSGGeometry> g;
     const dolfin::Point rot_axis;

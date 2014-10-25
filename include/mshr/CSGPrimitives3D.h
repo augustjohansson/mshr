@@ -63,6 +63,8 @@ namespace mshr
 
     Location locate(dolfin::Point x) const;
 
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
+
     const dolfin::Point c;
     const double r;
     const std::size_t _segments;
@@ -90,6 +92,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Location locate(dolfin::Point x) const;
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     const dolfin::Point a, b;
   };
@@ -126,6 +130,8 @@ namespace mshr
                   double angle_bound=60) const;
 
     Location locate(dolfin::Point x) const;
+
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
     const dolfin::Point _top, _bottom;
     const double _top_radius, _bottom_radius;
@@ -177,6 +183,8 @@ namespace mshr
 
     Location locate(dolfin::Point a) const;
 
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
+
     const dolfin::Point a, b, c, d;
 
   private:
@@ -203,6 +211,7 @@ namespace mshr
     Location locate(dolfin::Point a) const
     { return NA; }
 
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const {}
 
     const std::string _filename;
     const double degenerate_tolerance;

@@ -43,6 +43,7 @@ namespace mshr
 
     bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=120) const;
     Location locate(dolfin::Point a) const;
+    void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
   };
 
   /// @brief A 2D circle

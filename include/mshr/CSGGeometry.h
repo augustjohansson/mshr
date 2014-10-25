@@ -80,6 +80,10 @@ namespace mshr
     virtual bool is_sharp(dolfin::Point a, dolfin::Point b, double angle_bound=60) const = 0;
     virtual Location locate(dolfin::Point a) const = 0;
 
+    /// @compute unit length normal vector(s)
+    /// If p is a sharp point return normal on both sides
+    virtual void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const = 0;
+
     template<typename Polyline>
     void filter_sharp_polylines(const std::vector<Polyline>& polylines, std::vector<Polyline>& output) const
     {

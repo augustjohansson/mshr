@@ -88,7 +88,13 @@ CSGGeometry::Location Sphere::locate(dolfin::Point a) const
   else
     return INTERIOR;
 }
-
+//-----------------------------------------------------------------------------
+void Sphere::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
+{
+  n.push_back(p-c);
+  n.back() /= n.back().norm();
+  dolfin_assert(dolfin::near(n.back().norm(), 1.0));
+}
 //-----------------------------------------------------------------------------
 // Box
 //-----------------------------------------------------------------------------
@@ -172,6 +178,24 @@ CSGGeometry::Location Box::locate(dolfin::Point p) const
     return INTERIOR;
   else
     return BOUNDARY;
+}
+//-----------------------------------------------------------------------------
+void Box::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
+{
+  if (dolfin::near(p.x(), a.x()))
+    n.push_back(dolfin::Point(-1,0,0));
+  if (dolfin::near(p.x(), b.x()))
+    n.push_back(dolfin::Point(1,0,0));
+
+  if (dolfin::near(p.y(), a.y()))
+    n.push_back(dolfin::Point(0,-1,0));
+  if (dolfin::near(p.y(), b.y()))
+    n.push_back(dolfin::Point(0,1,0));
+
+  if (dolfin::near(p.z(), a.z()))
+    n.push_back(dolfin::Point(0,0,-1));
+  if (dolfin::near(p.z(), b.z()))
+    n.push_back(dolfin::Point(0,0,1));
 }
 //-----------------------------------------------------------------------------
 // Cylinder
@@ -261,6 +285,57 @@ CSGGeometry::Location Cylinder::locate(dolfin::Point p) const
 
   else
     return BOUNDARY;
+}
+//-----------------------------------------------------------------------------
+void Cylinder::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
+{
+  if ((dolfin::near(_top_radius, 0.0) &&
+       dolfin::near(_top.x(), p.x()) &&
+       dolfin::near(_top.y(), p.y()) &&
+       dolfin::near(_top.z(), p.z())) ||
+      (dolfin::near(_top_radius, 0.0) &&
+       dolfin::near(_top.x(), p.x()) &&
+       dolfin::near(_top.y(), p.y()) &&
+       dolfin::near(_top.z(), p.z())))
+  {
+    std::ostringstream msg("Possible singular point at ");
+    msg << p.str();
+    dolfin::warning(msg.str());
+  }
+
+  // project p onto center line
+  const dolfin::Point c = _top-_bottom;
+  const double t = (c.dot(p)-c.dot(_bottom))/c.dot(c);
+  const dolfin::Point center_proj = _bottom + t*c;
+
+  // if point is at endcap, add up- or downwards normal
+  if (t < DOLFIN_EPS)
+  {
+    n.push_back(c/(-c.norm()));
+
+    if (!dolfin::near(p.distance(_bottom), _bottom_radius))
+      return;
+  }
+
+  if (dolfin::near(t, _top.distance(_bottom)))
+  {
+    n.push_back(c/c.norm());
+
+    if (!dolfin::near(p.distance(_top), _top_radius))
+      return;
+  }
+
+
+  const dolfin::Point center_direction = (p-center_proj)/p.distance(center_proj);
+
+  const bool upwards = t < .5;
+  const dolfin::Point periferi = (upwards ? _top : _bottom) + center_direction*(upwards ? _top_radius : _bottom_radius);
+
+  const dolfin::Point a = periferi-p;
+  const double t2 = (p.dot(a)-_bottom.dot(a))/c.dot(a);
+
+  const dolfin::Point normal = _bottom + c*t2;
+  n.push_back(normal/normal.norm());
 }
 //-----------------------------------------------------------------------------
 Tetrahedron::Tetrahedron(dolfin::Point a,
