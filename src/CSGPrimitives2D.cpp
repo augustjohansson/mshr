@@ -53,6 +53,13 @@ CSGGeometry::Location CSGPrimitive2D::locate(dolfin::Point /* a */) const
   return CSGGeometry::NA;
 }
 //-----------------------------------------------------------------------------
+void CSGPrimitive2D::normal(std::vector<dolfin::Point>& /* n*/, dolfin::Point /* p */) const
+{
+  dolfin::dolfin_error("CSGPrimitives2D.cpp",
+                       "computing normal of 2D csg primitive",
+                       "normal not implemented in 2D");
+}
+//-----------------------------------------------------------------------------
 // Circle
 //-----------------------------------------------------------------------------
 Circle::Circle(dolfin::Point(c), double r, std::size_t segments)
