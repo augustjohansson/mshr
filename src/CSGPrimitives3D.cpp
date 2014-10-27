@@ -463,6 +463,8 @@ CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
 //-----------------------------------------------------------------------------
 void Tetrahedron::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
 {
+  const dolfin::Point center = (vertices[0]+vertices[1]+vertices[2]+vertices[3])/4.0;
+
   // Loop over facets
   for (uint i = 0; i < 2; i++)
   {
@@ -474,7 +476,7 @@ void Tetrahedron::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
         const dolfin::Point& b = vertices[j];
         const dolfin::Point& c = vertices[k];
 
-        std::cout << a << ", " << b << ", " << c << std::endl;
+        // std::cout << a << ", " << b << ", " << c << std::endl;
 
         // Compute the cross product of the
         const dolfin::Point e1 = (b-a)/b.distance(a);
@@ -493,13 +495,14 @@ void Tetrahedron::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
             normal = candidate;
         }
 
-        // Solve n.dot(p - a*t*n) = 0
-        const double t = (normal.dot(p) - normal.dot(a))/normal.dot(normal);
+        // Solve n.dot(p - a*t*n) = 0 wrt. t
+        const double t = (p.dot(normal) - a.dot(normal))/normal.dot(normal);
 
         // Check if point is on this facet
         if (dolfin::near(t, 0.0))
         {
-          n.push_back(normal/normal.norm());
+          const double sign = ( (center.dot(normal) - a.dot(normal))/normal.dot(normal) ) > 0 ? -1 : 1;
+          n.push_back(normal/normal.norm()*sign);
         }
       }
     }
