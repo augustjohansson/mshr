@@ -185,7 +185,7 @@ namespace mshr
 
     void normal(std::vector<dolfin::Point>& n, dolfin::Point p) const;
 
-    const dolfin::Point a, b, c, d;
+    const std::array<dolfin::Point, 4> vertices;
 
   private:
     double det() const;

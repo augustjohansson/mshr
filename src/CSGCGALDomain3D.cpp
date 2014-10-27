@@ -248,10 +248,10 @@ void make_box(const Box* b, Exact_Polyhedron_3& P)
 //-----------------------------------------------------------------------------
 void make_tetrahedron(const Tetrahedron* b, Exact_Polyhedron_3& P)
 {
-  P.make_tetrahedron(Exact_Point_3(b->a.x(), b->a.y(), b->a.z()),
-                     Exact_Point_3(b->b.x(), b->b.y(), b->b.z()),
-                     Exact_Point_3(b->c.x(), b->c.y(), b->c.z()),
-                     Exact_Point_3(b->d.x(), b->d.y(), b->d.z()));
+  P.make_tetrahedron(Exact_Point_3(b->vertices[0].x(), b->vertices[0].y(), b->vertices[0].z()),
+                     Exact_Point_3(b->vertices[1].x(), b->vertices[1].y(), b->vertices[1].z()),
+                     Exact_Point_3(b->vertices[2].x(), b->vertices[2].y(), b->vertices[2].z()),
+                     Exact_Point_3(b->vertices[3].x(), b->vertices[3].y(), b->vertices[3].z()));
 }
 //-----------------------------------------------------------------------------
 // Return some vector orthogonal to a

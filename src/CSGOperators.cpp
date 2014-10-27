@@ -105,6 +105,13 @@ CSGGeometry::Location CSGUnion::locate(dolfin::Point /* a */) const
   return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
+void CSGUnion::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of union",
+                       "not implemented");
+}
+//-----------------------------------------------------------------------------
 // CSGDifference
 //-----------------------------------------------------------------------------
 CSGDifference::CSGDifference(std::shared_ptr<CSGGeometry> g0,
@@ -167,6 +174,13 @@ CSGGeometry::Location CSGDifference::locate(dolfin::Point /* a */) const
                        "not implemented");
 
   return CSGGeometry::EXTERIOR;
+}
+//-----------------------------------------------------------------------------
+void CSGDifference::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of difference",
+                       "not implemented");
 }
 //-----------------------------------------------------------------------------
 // CSGIntersection
@@ -233,6 +247,13 @@ CSGGeometry::Location CSGIntersection::locate(dolfin::Point /* a */) const
   return CSGGeometry::EXTERIOR;
 }
 //-----------------------------------------------------------------------------
+void CSGIntersection::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of intersection",
+                       "not implemented");
+}
+//-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
 CSGTranslation::CSGTranslation(std::shared_ptr<CSGGeometry> g,
@@ -282,6 +303,13 @@ CSGGeometry::Location CSGTranslation::locate(dolfin::Point /* a */) const
                        "not implemented");
 
   return CSGGeometry::EXTERIOR;
+}
+//-----------------------------------------------------------------------------
+void CSGTranslation::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of translation",
+                       "not implemented");
 }
 //-----------------------------------------------------------------------------
 // CSGScaling
@@ -348,6 +376,13 @@ CSGGeometry::Location CSGScaling::locate(dolfin::Point /* a */) const
                        "not implemented");
 
   return CSGGeometry::EXTERIOR;
+}
+//-----------------------------------------------------------------------------
+void CSGScaling::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of scaling",
+                       "not implemented");
 }
 //-----------------------------------------------------------------------------
 // CSGRotation
@@ -446,6 +481,13 @@ CSGGeometry::Location CSGRotation::locate(dolfin::Point /* a */) const
                        "not implemented");
 
   return CSGGeometry::EXTERIOR;
+}
+//-----------------------------------------------------------------------------
+void CSGRotation::normal(std::vector<dolfin::Point> &, dolfin::Point) const
+{
+  dolfin::dolfin_error("CSGOperators.cpp",
+                       "normal of rotation",
+                       "not implemented");
 }
 //-----------------------------------------------------------------------------
 }

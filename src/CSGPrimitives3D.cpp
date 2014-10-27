@@ -342,7 +342,7 @@ Tetrahedron::Tetrahedron(dolfin::Point a,
                          dolfin::Point b, 
                          dolfin::Point c, 
                          dolfin::Point d)
-  : a(a), b(b), c(c), d(d)
+  : vertices({a, b, c, d})
 {
   if (dolfin::near(det(), 0.0))
   {
@@ -355,6 +355,11 @@ Tetrahedron::Tetrahedron(dolfin::Point a,
 /// Informal string representation
 std::string Tetrahedron::str(bool verbose) const
 {
+  const dolfin::Point& a = vertices[0];
+  const dolfin::Point& b = vertices[1];
+  const dolfin::Point& c = vertices[2];
+  const dolfin::Point& d = vertices[3];
+
   std::stringstream s;
   if (verbose)
   {
@@ -372,6 +377,11 @@ std::string Tetrahedron::str(bool verbose) const
 bool Tetrahedron::is_sharp(dolfin::Point p, dolfin::Point q,
                            double /* angle_bound */) const
 {
+  const dolfin::Point& a = vertices[0];
+  const dolfin::Point& b = vertices[1];
+  const dolfin::Point& c = vertices[2];
+  const dolfin::Point& d = vertices[3];
+
   return ( point_on_segment(a, b, p) && point_on_segment(a, b, q) ) ||
          ( point_on_segment(a, c, p) && point_on_segment(a, c, q) ) ||
          ( point_on_segment(a, d, p) && point_on_segment(a, d, q) ) ||
@@ -385,6 +395,12 @@ double Tetrahedron::det() const
   // compute determinant of linear system for transforming to barycentric coordinates.
   // used when determining if tetrahedron is degenerate.
   // see locate() for explanation
+
+  const dolfin::Point& a = vertices[0];
+  const dolfin::Point& b = vertices[1];
+  const dolfin::Point& c = vertices[2];
+  const dolfin::Point& d = vertices[3];
+
   return a[0]*b[1]*c[2] - a[0]*b[1]*d[2] - a[0]*b[2]*c[1] + a[0]*b[2]*d[1] + a[0]*c[1]*d[2] - a[0]*c[2]*d[1] - a[1]*b[0]*c[2] + a[1]*b[0]*d[2] + a[1]*b[2]*c[0] - a[1]*b[2]*d[0] - a[1]*c[0]*d[2] + a[1]*c[2]*d[0] + a[2]*b[0]*c[1] - a[2]*b[0]*d[1] - a[2]*b[1]*c[0] + a[2]*b[1]*d[0] + a[2]*c[0]*d[1] - a[2]*c[1]*d[0] - b[0]*c[1]*d[2] + b[0]*c[2]*d[1] + b[1]*c[0]*d[2] - b[1]*c[2]*d[0] - b[2]*c[0]*d[1] + b[2]*c[1]*d[0];
 }
 //-----------------------------------------------------------------------------
@@ -415,6 +431,11 @@ CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
 
   const double determinant = det();
 
+  const dolfin::Point& a = vertices[0];
+  const dolfin::Point& b = vertices[1];
+  const dolfin::Point& c = vertices[2];
+  const dolfin::Point& d = vertices[3];
+
   const double l1 = (-b[0]*c[1]*d[2] + b[0]*c[1]*p[2] + b[0]*c[2]*d[1] - b[0]*c[2]*p[1] - b[0]*d[1]*p[2] + b[0]*d[2]*p[1] + b[1]*c[0]*d[2] - b[1]*c[0]*p[2] - b[1]*c[2]*d[0] + b[1]*c[2]*p[0] + b[1]*d[0]*p[2] - b[1]*d[2]*p[0] - b[2]*c[0]*d[1] + b[2]*c[0]*p[1] + b[2]*c[1]*d[0] - b[2]*c[1]*p[0] - b[2]*d[0]*p[1] + b[2]*d[1]*p[0] + c[0]*d[1]*p[2] - c[0]*d[2]*p[1] - c[1]*d[0]*p[2] + c[1]*d[2]*p[0] + c[2]*d[0]*p[1] - c[2]*d[1]*p[0])/determinant;
 
   const double l2 = (a[0]*c[1]*d[2] - a[0]*c[1]*p[2] - a[0]*c[2]*d[1] + a[0]*c[2]*p[1] + a[0]*d[1]*p[2] - a[0]*d[2]*p[1] - a[1]*c[0]*d[2] + a[1]*c[0]*p[2] + a[1]*c[2]*d[0] - a[1]*c[2]*p[0] - a[1]*d[0]*p[2] + a[1]*d[2]*p[0] + a[2]*c[0]*d[1] - a[2]*c[0]*p[1] - a[2]*c[1]*d[0] + a[2]*c[1]*p[0] + a[2]*d[0]*p[1] - a[2]*d[1]*p[0] - c[0]*d[1]*p[2] + c[0]*d[2]*p[1] + c[1]*d[0]*p[2] - c[1]*d[2]*p[0] - c[2]*d[0]*p[1] + c[2]*d[1]*p[0])/determinant;
@@ -438,6 +459,51 @@ CSGGeometry::Location Tetrahedron::locate(dolfin::Point p) const
     return CSGGeometry::EXTERIOR;
 
   else return CSGGeometry::BOUNDARY;
+}
+//-----------------------------------------------------------------------------
+void Tetrahedron::normal(std::vector<dolfin::Point>& n, dolfin::Point p) const
+{
+  // Loop over facets
+  for (uint i = 0; i < 2; i++)
+  {
+    for (uint j = i+1; j < 3; j++)
+    {
+      for (uint k = j+1; k < 4; k++)
+      {
+        const dolfin::Point& a = vertices[i];
+        const dolfin::Point& b = vertices[j];
+        const dolfin::Point& c = vertices[k];
+
+        std::cout << a << ", " << b << ", " << c << std::endl;
+
+        // Compute the cross product of the
+        const dolfin::Point e1 = (b-a)/b.distance(a);
+        const dolfin::Point e2 = (c-b)/c.distance(b);
+        const dolfin::Point e3 = (a-c)/a.distance(c);
+
+        // Compute the normal from the edge that are most orthogonal to
+        // each other
+        dolfin::Point normal = e1.cross(e2);
+        {
+          dolfin::Point candidate = e2.cross(e3);
+          if (candidate.norm() > normal.norm()) normal = candidate;
+
+          candidate = e3.cross(e1);
+          if (candidate.norm() > normal.norm())
+            normal = candidate;
+        }
+
+        // Solve n.dot(p - a*t*n) = 0
+        const double t = (normal.dot(p) - normal.dot(a))/normal.dot(normal);
+
+        // Check if point is on this facet
+        if (dolfin::near(t, 0.0))
+        {
+          n.push_back(normal/normal.norm());
+        }
+      }
+    }
+  }
 }
 //-----------------------------------------------------------------------------
 Surface3D::Surface3D(std::string filename, double degenerate_tolerance) 
