@@ -23,8 +23,6 @@
 #include <vector>
 #include <array>
 
-#include <boost/tuple/tuple.hpp>
-
 namespace mshr
 {
 

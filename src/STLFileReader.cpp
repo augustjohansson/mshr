@@ -72,7 +72,7 @@ void STLFileReader::read(const std::string filename,
   std::ifstream file(filename.c_str());
   if (!file.is_open())
   {
-    dolfin::dolfin_error("PolyhedronUtils.cpp",
+    dolfin::dolfin_error("STLFileReader.cpp",
                          "open .stl file to read 3D surface",
                          "Failed to open file");
   }

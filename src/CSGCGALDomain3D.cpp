@@ -21,6 +21,7 @@
 #include <mshr/CSGPrimitives3D.h>
 #include <mshr/STLFileReader.h>
 #include <mshr/VTPFileReader.h>
+#include <mshr/MeshFileReader.h>
 #include <mshr/SurfaceConsistency.h>
 
 #include "meshclean.h"
@@ -537,6 +538,10 @@ void make_surface3D(const Surface3D* s, Exact_Polyhedron_3& P)
     {
       // TODO: Only if vtk is installed
       VTPFileReader::read(s->_filename, vertices, facets);
+    }
+    else if (fpath.extension() == ".mesh")
+    {
+      MeshFileReader::read(s->_filename, vertices, facets);
     }
     else
     {
