@@ -123,10 +123,18 @@ void MeshFileReader::read(const std::string filename,
   {
     tokenizer tokens(line, sep);
     tokenizer::iterator tok_iter = tokens.begin();
+
+    dolfin_assert(*tok_iter == "Vertex");
+    tok_iter++;
+
+    dolfin_assert(strToUint(*tok_iter) == facets.size()+1);
+    tok_iter++;
     
-    const std::size_t v0 = strToUint(*tok_iter);
-    const std::size_t v1 = strToUint(*tok_iter);
-    const std::size_t v2 = strToUint(*tok_iter);
+    const std::size_t v0 = strToUint(*tok_iter)-1;
+    tok_iter++;
+    const std::size_t v1 = strToUint(*tok_iter)-1;
+    tok_iter++;
+    const std::size_t v2 = strToUint(*tok_iter)-1;
 
     std::vector<std::size_t> facet{{ v0, v1, v2}};
     facets.push_back(facet);
