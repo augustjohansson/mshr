@@ -1,4 +1,4 @@
-// Copyright (C) 2014 Benjamin Kehlet
+// Copyright (C) 2014-2015 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -29,7 +29,10 @@ namespace mshr
 class SurfaceConsistency
 {
  public:
-  static void checkConnectivity(const std::vector<std::vector<std::size_t> >& facets);
+  static void checkConnectivity(const std::vector<std::array<std::size_t, 3>>& facets);
+  static bool checkOrientation(const std::vector<std::array<std::size_t, 3>>& facets,
+                               const std::vector<std::vector<double>>& vertices);
+
 };
 
 }

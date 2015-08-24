@@ -61,8 +61,8 @@ namespace mshr
 {
 
 void STLFileReader::read(const std::string filename,
-                         std::vector<std::array<double, 3> >& vertices,
-                         std::vector<std::vector<std::size_t> >& facets)
+                         std::vector<std::array<double, 3>>& vertices,
+                         std::vector<std::array<std::size_t, 3>>& facets)
 {
 
   dolfin::log(dolfin:: TRACE, "Reading surface from %s ", filename.c_str());
@@ -156,7 +156,8 @@ void STLFileReader::read(const std::string filename,
                            "open .stl file to read 3D surface",
                            "Expected keyword 'outer loop' (line %u)", lineno);
 
-    std::vector<std::size_t> v_indices;
+    std::array<std::size_t, 3> v_indices;
+    std::size_t indices_counter = 0;
 
     get_next_line(file, line, lineno);
     boost::algorithm::trim(line);
@@ -176,6 +177,7 @@ void STLFileReader::read(const std::string filename,
     // Read lines with vertices
     do
     {
+      dolfin_assert(indices_counter < 3);
       // Advance to next
       ++tok_iter;
 
@@ -188,14 +190,15 @@ void STLFileReader::read(const std::string filename,
       // TODO: Use std::map::find()
       // (to avoid two queries)
       if (vertex_map.count(vertex) > 0)
-        v_indices.push_back(vertex_map[vertex]);
+        v_indices[indices_counter] = vertex_map[vertex];
       else
       {
         vertex_map[vertex] = num_vertices;
-        v_indices.push_back(num_vertices);
+        v_indices[indices_counter] = num_vertices;
         vertices.push_back(vertex);
         num_vertices++;
       }
+      indices_counter++;
 
       // Get next line
       get_next_line(file, line, lineno);
@@ -226,6 +229,7 @@ void STLFileReader::read(const std::string filename,
     }
 
     // Add facet to output
+    //facets.push_back(v_indices);
     facets.push_back(v_indices);
 
     // Get orientation right if normal is given

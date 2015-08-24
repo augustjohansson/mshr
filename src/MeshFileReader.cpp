@@ -69,8 +69,8 @@ namespace mshr
 {
 
 void MeshFileReader::read(const std::string filename,
-                         std::vector<std::array<double, 3> >& vertices,
-                         std::vector<std::vector<std::size_t> >& facets)
+                          std::vector<std::array<double, 3>>& vertices,
+                          std::vector<std::array<std::size_t, 3>>& facets)
 {
 
   dolfin::log(dolfin:: TRACE, "Reading surface from %s ", filename.c_str());
@@ -136,8 +136,8 @@ void MeshFileReader::read(const std::string filename,
     tok_iter++;
     const std::size_t v2 = strToUint(*tok_iter)-1;
 
-    std::vector<std::size_t> facet{{ v0, v1, v2}};
-    facets.push_back(facet);
+    //std::vector<std::size_t> facet{{ v0, v1, v2}};
+    facets.push_back(std::array<std::size_t, 3>{v0, v1, v2});
     
     // Get next line
     get_next_line(file, line, lineno);

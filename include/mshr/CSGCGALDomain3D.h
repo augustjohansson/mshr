@@ -50,6 +50,8 @@ class CSGCGALDomain3D : public dolfin::Variable
  public:
   /// @brief Create empty polyhedron
   CSGCGALDomain3D();
+  CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
+                  const std::vector<std::array<std::size_t, 3>>& facets);
 
   /// @brief Construct polyhedron from CSG geometry
   CSGCGALDomain3D(const mshr::CSGGeometry &csg);

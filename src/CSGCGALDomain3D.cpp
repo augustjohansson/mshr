@@ -88,19 +88,19 @@ typedef CGAL::AABB_face_graph_triangle_primitive<Exact_Polyhedron_3> Primitive;
 typedef CGAL::AABB_traits<Exact_Kernel, Primitive> Traits;
 typedef CGAL::AABB_tree<Traits> AABB_Tree;
 
-double get_polyline_squared_length(const std::vector<Exact_Point_3>& polyline)
+double get_polyline_max_squared_length(const std::vector<Exact_Point_3>& polyline)
 {
-  double length = 0;
+  Exact_Kernel::FT max_sq_length = 0;
   std::vector<Exact_Point_3>::const_iterator it = polyline.begin();
   Exact_Point_3 prev = *it;
   it++;
   for (;it != polyline.end(); it++)
   {
-    length += CGAL::to_double((*it-prev).squared_length());
+    max_sq_length = CGAL::max(max_sq_length, (*it-prev).squared_length());
   }
-  length += CGAL::to_double((polyline.back()-polyline.front()).squared_length());
+  max_sq_length = CGAL::max(max_sq_length, (polyline.back()-polyline.front()).squared_length());
 
-  return length;
+  return CGAL::to_double(max_sq_length);
 }
 //-----------------------------------------------------------------------------
 // Convenience routine to make debugging easier. Remove before releasing.
@@ -481,7 +481,7 @@ class BuildFromFacetList : public CGAL::Modifier_base<HDS>
 {
 public:
   BuildFromFacetList(const std::vector<std::array<double, 3> >& vertices,
-                     const std::vector<std::vector<std::size_t> >& facets)
+                     const std::vector<std::array<std::size_t, 3>>& facets)
     : vertices(vertices), facets(facets){}
   void operator()(HDS& hds)
   {
@@ -489,27 +489,27 @@ public:
 
     builder.begin_surface(vertices.size(), facets.size());
     
-    for (std::vector<std::array<double, 3> >::const_iterator it = vertices.begin();
+    for (std::vector<std::array<double, 3>>::const_iterator it = vertices.begin();
          it != vertices.end(); ++it)
       builder.add_vertex(Exact_Point_3( (*it)[0], (*it)[1], (*it)[2]));
 
-    for (std::vector<std::vector<std::size_t> >::const_iterator it = facets.begin();
+    for (std::vector<std::array<std::size_t, 3>>::const_iterator it = facets.begin();
          it != facets.end(); ++it)
       builder.add_facet(it->begin(), it->end());
 
     builder.end_surface();
 
   }
-  const std::vector<std::array<double, 3> > vertices;
-  const std::vector<std::vector<std::size_t> > facets;
+  const std::vector<std::array<double, 3>>& vertices;
+  const std::vector<std::array<std::size_t, 3>>& facets;
 };
 //-----------------------------------------------------------------------------
 void make_surface3D(const Surface3D* s, Exact_Polyhedron_3& P)
 {
   dolfin_assert(s);
 
-  std::vector<std::array<double, 3> > vertices;
-  std::vector<std::vector<std::size_t> > facets;
+  std::vector<std::array<double, 3>> vertices;
+  std::vector<std::array<std::size_t, 3>> facets;
 
   boost::filesystem::path fpath(s->_filename);
   if (fpath.extension() == ".off")
@@ -678,7 +678,7 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       for (std::list<std::vector<Exact_Point_3> >::iterator it=intersection_polylines.begin();
            it != intersection_polylines.end(); it++)
       {
-	if (get_polyline_squared_length(*it) < DOLFIN_EPS)
+	if (get_polyline_max_squared_length(*it) < DOLFIN_EPS)
 	{
 	  dolfin::dolfin_error("CSGCGALDomain3D.cpp",
 			       "union of csg geometries",
@@ -703,7 +703,7 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       for (std::list<std::vector<Exact_Point_3> >::iterator it=intersection_polylines.begin();
            it != intersection_polylines.end(); it++)
       {
-	if (get_polyline_squared_length(*it) < DOLFIN_EPS)
+	if (get_polyline_max_squared_length(*it) < DOLFIN_EPS)
 	{
 	  dolfin::dolfin_error("CSGCGALDomain3D.cpp",
 			       "intersection of csg geometries",
@@ -729,7 +729,7 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       for (std::list<std::vector<Exact_Point_3> >::iterator it=intersection_polylines.begin();
            it != intersection_polylines.end(); it++)
       {
-	if (get_polyline_squared_length(*it) < DOLFIN_EPS)
+	if (get_polyline_max_squared_length(*it) < DOLFIN_EPS)
 	{
 	  dolfin::dolfin_error("CSGCGALDomain3D.cpp",
 			       "difference of csg geometries",
@@ -1061,6 +1061,30 @@ CSGCGALDomain3D::CSGCGALDomain3D()
 : impl(new CSGCGALDomain3DImpl)
 {
   parameters = default_parameters();
+}
+//-----------------------------------------------------------------------------
+CSGCGALDomain3D::CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
+                                 const std::vector<std::array<std::size_t, 3>>& facets)
+: impl(new CSGCGALDomain3DImpl)
+{
+  parameters = default_parameters();
+
+  // Create the polyhedron
+  BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets);
+  impl->p.delegate(builder);
+
+  if (!impl->p.is_valid())
+    dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                         "Creating polyhedral domain",
+                         "Polyhedron is not valid");
+
+  // TODO: Remove this test when hole closing functionality is available
+  if (!impl->p.is_closed())
+    dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                         "Creating polyhedral domain",
+                         "Polyhedron is not closed");
+
+
 }
 //-----------------------------------------------------------------------------
 CSGCGALDomain3D::CSGCGALDomain3D(const mshr::CSGGeometry &csg)
