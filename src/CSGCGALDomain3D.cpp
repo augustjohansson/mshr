@@ -1175,7 +1175,7 @@ void CSGCGALDomain3D::get_points_in_holes(std::vector<dolfin::Point>& holes,
                                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q) const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
-  get_disconnected_components(impl->p,std::back_inserter(parts));
+  scan_for_disconnected_components(impl->p, std::back_inserter(parts));
 
   for (std::vector<typename Exact_Polyhedron_3::Vertex_const_handle>::const_iterator it = parts.begin();
        it != parts.end(); it++)
@@ -1318,6 +1318,49 @@ bool CSGCGALDomain3D::is_insideout() const
 bool CSGCGALDomain3D::is_selfintersecting() const
 {
   return CGAL::self_intersect<Exact_Kernel, Exact_Polyhedron_3>(impl->p);
+}
+//-----------------------------------------------------------------------------
+std::size_t CSGCGALDomain3D::num_disconnected_components() const
+{
+  std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
+  scan_for_disconnected_components(impl->p,std::back_inserter(parts));
+  return parts.size();
+}
+//-----------------------------------------------------------------------------
+class CopyComponent : public CGAL::Modifier_base<Exact_HalfedgeDS>
+{
+ public:
+  CopyComponent(typename Exact_Polyhedron_3::Vertex_const_handle v) : v(v) {}
+
+  void operator()( Exact_HalfedgeDS& hds )
+  {
+    CGAL::Polyhedron_incremental_builder_3<Exact_HalfedgeDS> builder(hds, true);
+
+    std::cout << "Copying part!!" << std::endl;
+
+    
+    //builder.begin_surface(8, 12);
+
+  }
+  typename Exact_Polyhedron_3::Vertex_const_handle v;
+};
+
+std::vector<std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::get_disconnected_components() const
+{
+  std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
+  scan_for_disconnected_components(impl->p,std::back_inserter(parts));
+
+  std::vector<std::shared_ptr<CSGCGALDomain3D>> res;
+  for (Exact_Polyhedron_3::Vertex_const_handle v : parts)
+  {
+    std::cout << "Copying part" << std::endl;
+    std::shared_ptr<CSGCGALDomain3D> component(new CSGCGALDomain3D());
+    CopyComponent copier(v);
+    component->impl->p.delegate(copier);
+    res.push_back(component);
+  }
+
+  return std::move(res);
 }
 //-----------------------------------------------------------------------------
 std::size_t CSGCGALDomain3D::num_degenerate_facets(double threshold) const
