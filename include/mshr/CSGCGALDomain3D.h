@@ -87,8 +87,8 @@ class CSGCGALDomain3D : public dolfin::Variable
   std::size_t num_disconnected_components() const;
 
   /// @brief Get each disconnected component as a (copied) CSGCGALDomain3D object
-  /// Note that every not strictly connected is considered a component,
-  /// so a hole inside is returned as a separate component.
+  /// Note that this function consider topologically disconnected components,
+  /// so eg a hole inside is returned as a separate component.
   std::vector<std::shared_ptr<CSGCGALDomain3D>> get_disconnected_components() const;
 
   /// @brief Save polyhedron to off file

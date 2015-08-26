@@ -1334,17 +1334,90 @@ class CopyComponent : public CGAL::Modifier_base<Exact_HalfedgeDS>
 
   void operator()( Exact_HalfedgeDS& hds )
   {
+    typedef typename Exact_Polyhedron_3::Vertex_const_handle Vertex_const_handle;
+    typedef typename Exact_Polyhedron_3::Facet_const_handle Facet_const_handle;
+    typedef typename Exact_Polyhedron_3::Halfedge_const_handle Halfedge_const_handle;
+    typedef typename Exact_Polyhedron_3::Halfedge_around_vertex_const_circulator HV_const_circulator;
+
     CGAL::Polyhedron_incremental_builder_3<Exact_HalfedgeDS> builder(hds, true);
 
-    std::cout << "Copying part!!" << std::endl;
+    std::map<Vertex_const_handle, std::size_t> vertex_map;
 
-    
-    //builder.begin_surface(8, 12);
+    // The polyhedron handles support insertion, so we don't need to count the
+    // vertices and facets in advance
+    builder.begin_surface(0,0);
+    {
+      std::set<Vertex_const_handle> visited;
+      std::deque<Vertex_const_handle> queue;
+      queue.push_back(v);
 
+      while (!queue.empty())
+      {
+        Vertex_const_handle current = queue.front();
+        queue.pop_front();
+
+        if (visited.count(current) > 0)
+          continue;
+
+        visited.insert(current);
+        const std::size_t i = vertex_map.size();
+        vertex_map[current] = i;
+        builder.add_vertex(current->point());
+
+        const HV_const_circulator start = current->vertex_begin();
+        HV_const_circulator current_edge = start;
+        do
+        {
+          Vertex_const_handle neighbor_vertex = current_edge->opposite()->vertex();
+          assert(neighbor_vertex != current);
+          if (visited.count(neighbor_vertex) == 0)
+          {
+            queue.push_back(neighbor_vertex);
+          }
+          current++;
+        } while (current_edge != start);
+      }
+    }
+
+    {
+      // Then add the facets
+      std::set<Facet_const_handle> visited;
+      std::deque<Facet_const_handle> queue;
+      queue.push_back(v->halfedge()->facet());
+
+      while (!queue.empty())
+      {
+        Facet_const_handle current = queue.front();
+        queue.pop_front();
+
+        if (visited.count(current) > 0)
+          continue;
+
+        visited.insert(current);
+
+        Halfedge_const_handle h = current->halfedge();
+
+        builder.begin_facet();
+        builder.add_vertex_to_facet(vertex_map[h->vertex()]);
+        builder.add_vertex_to_facet(vertex_map[h->next()->vertex()]);
+        builder.add_vertex_to_facet(vertex_map[h->next()->next()->vertex()]);
+        builder.end_facet();
+
+        if (visited.count(h->opposite()->facet()) == 0)
+          queue.push_back(h->opposite()->facet());
+
+        if (visited.count(h->next()->opposite()->facet()) == 0)
+          queue.push_back(h->next()->opposite()->facet());
+
+        if (visited.count(h->next()->next()->opposite()->facet()) == 0)
+          queue.push_back(h->next()->next()->opposite()->facet());
+      }
+    }
+    builder.end_surface();
   }
   typename Exact_Polyhedron_3::Vertex_const_handle v;
 };
-
+// ----
 std::vector<std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::get_disconnected_components() const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
