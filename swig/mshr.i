@@ -28,6 +28,36 @@
   import_array();
 %}
 
+//-----------------------------------------------------------------------------
+// Out typemap of std::vector<std::shared_ptr<CSGCGALDomain3D>>
+//-----------------------------------------------------------------------------
+%typemap (out) std::vector<std::shared_ptr<mshr::CSGCGALDomain3D> > (
+  std::shared_ptr<mshr::CSGCGALDomain3D> tempshared,
+PyObject* ret_list,
+PyObject* list_item)
+{
+  // OUT_TYPEMAP_STD_VECTOR_OF_POINTERS(TYPE, CONST, CONST_VECTOR), shared_ptr version
+  int size = (&$1)->size();
+  ret_list = PyList_New(size);
+
+  // Iterate over the vector and fill list
+  for (int i=0; i<size; i++)
+  {
+    // Grab the item
+    tempshared = (&$1)->operator[](i);
+
+    // Create a new ptr while increasing the reference.
+    std::shared_ptr<mshr::CSGCGALDomain3D>* smartresult = tempshared ? new std::shared_ptr<mshr::CSGCGALDomain3D>(tempshared) : 0;
+    list_item = SWIG_NewPointerObj(SWIG_as_voidptr(smartresult), $descriptor(std::shared_ptr<mshr::CSGCGALDomain3D> *), SWIG_POINTER_OWN);
+    PyList_SET_ITEM(ret_list, i, list_item);
+  }
+
+  // Assign the result
+  $result = ret_list;
+}
+
+
+
 // Global typemaps and forward declarations
 %include "dolfin/swig/typemaps/includes.i"
 %include "dolfin/swig/forwarddeclarations.i"
