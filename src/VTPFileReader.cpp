@@ -61,7 +61,6 @@ void VTPFileReader::read(const std::string filename,
   while(TriangleCells->GetNextCell(npts, pts))
   {
     dolfin_assert(npts == 3);
-    facets[facet_counter].resize(3);
     for (int i = 0; i < 3; i++)
       (facets[facet_counter])[i] = pts[i];
 
