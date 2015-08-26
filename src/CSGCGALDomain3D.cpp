@@ -1374,7 +1374,7 @@ class CopyComponent : public CGAL::Modifier_base<Exact_HalfedgeDS>
           {
             queue.push_back(neighbor_vertex);
           }
-          current++;
+          current_edge++;
         } while (current_edge != start);
       }
     }
@@ -1417,7 +1417,7 @@ class CopyComponent : public CGAL::Modifier_base<Exact_HalfedgeDS>
   }
   typename Exact_Polyhedron_3::Vertex_const_handle v;
 };
-// ----
+//-----------------------------------------------------------------------------
 std::vector<std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::get_disconnected_components() const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
@@ -1426,7 +1426,6 @@ std::vector<std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::get_disconnected_
   std::vector<std::shared_ptr<CSGCGALDomain3D>> res;
   for (Exact_Polyhedron_3::Vertex_const_handle v : parts)
   {
-    std::cout << "Copying part" << std::endl;
     std::shared_ptr<CSGCGALDomain3D> component(new CSGCGALDomain3D());
     CopyComponent copier(v);
     component->impl->p.delegate(copier);
