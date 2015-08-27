@@ -27,6 +27,7 @@
 #include <dolfin/mesh/MeshPartitioning.h>
 
 #include <memory>
+#include <limits>
 
 #define CGAL_NO_DEPRECATED_CODE
 #define CGAL_MESH_3_VERBOSE
@@ -70,6 +71,8 @@ typedef CGAL::Mesh_complex_3_in_triangulation_3<Tr> C3t3;
 
 // Criteria
 typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
+
+typedef typename Tr::Vertex_handle Tr_vertex_handle;
 
 namespace
 {
@@ -347,6 +350,155 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
 
   // Distribute the mesh (if in parallel)
   dolfin::MeshPartitioning::build_distributed_mesh(mesh);
+}
+//-----------------------------------------------------------------------------
+// This is a minor modification of this file:
+// http://cgal-discuss.949826.n4.nabble.com/attachment/4503168/0/Boundary_of_Subdomain_of_Complex_3_in_triangulation_3_to_off.h
+template <class Vertex_handle>
+std::size_t get_vertex_index(Vertex_handle v,std::map<Vertex_handle, std::size_t>& V,std::size_t& inum)
+{
+  std::pair<typename std::map<Vertex_handle, std::size_t>::iterator, bool> res=
+    V.insert(std::make_pair(v,inum));
+  if (res.second)
+  {
+    ++inum;
+    //vertex_buffer <<   res.first->first->point().point() <<"\n"; //point is weighted!
+  }
+  return res.first->second;
+}
+
+std::shared_ptr<CSGCGALDomain3D>
+  CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csgdomain) const
+{
+  // Create CGAL mesh domain
+  MeshPolyhedron_3 p;
+  convert_to_inexact(*csgdomain, p, !csgdomain->is_insideout());
+
+  // Workaround, cgal segfaulted when assigning new mesh criterias
+  // within the if-else blocks.
+  std::unique_ptr<Mesh_criteria> criteria;
+  double edge_size;
+
+  const bool criteria_changed = parameters["edge_size"].change_count() > 0
+    || parameters["facet_angle"].change_count() > 0
+    || parameters["facet_size"].change_count() > 0
+    || parameters["facet_distance"].change_count() > 0
+    || parameters["cell_radius_edge_ratio"].change_count() > 0
+    || parameters["cell_size"].change_count() > 0;
+
+  if (parameters["mesh_resolution"].change_count() > 0 && criteria_changed)
+    dolfin::warning("Attempt to set both mesh_resolution and other meshing criterias which are mutually exclusive");
+
+  if (criteria_changed)
+  {
+    log(dolfin::TRACE, "Using user specified meshing criterias");
+
+    // Mesh criteria
+    criteria.reset(new Mesh_criteria(CGAL::parameters::edge_size = parameters["edge_size"],
+                                     CGAL::parameters::facet_angle = parameters["facet_angle"],
+                                     CGAL::parameters::facet_size = parameters["facet_size"],
+                                     CGAL::parameters::facet_distance = parameters["facet_distance"],
+                                     CGAL::parameters::cell_radius_edge_ratio = std::numeric_limits<double>::max(),
+                                     CGAL::parameters::cell_size = std::numeric_limits<double>::max()));
+    edge_size = parameters["edge_size"];
+  }
+  else
+  {
+    // Try to compute reasonable parameters
+    const double mesh_resolution = parameters["mesh_resolution"];
+    const double r = get_bounding_sphere_radius(p);
+    const double cell_size = r/mesh_resolution*2.0;
+    log(dolfin::TRACE, "Computing meshing criterias. Chose cell size %f", cell_size);
+
+    criteria.reset(new Mesh_criteria(CGAL::parameters::edge_size = cell_size,
+                                     CGAL::parameters::facet_angle = 30.0,
+                                     CGAL::parameters::facet_size = cell_size,
+                                     CGAL::parameters::facet_distance = cell_size/10.0,
+                                     CGAL::parameters::cell_radius_edge_ratio = std::numeric_limits<double>::max(),
+                                     CGAL::parameters::cell_size = std::numeric_limits<double>::max()));
+    edge_size = cell_size;
+  }
+
+  #ifdef NO_MULTICOMPONENT_DOMAIN
+  PolyhedralMeshDomain domain(p);
+  #else
+  PolyhedralMeshDomain domain(p, edge_size);
+  #endif
+
+  if (parameters["detect_sharp_features"])
+  {
+    log(dolfin::TRACE, "Detecting sharp features");
+
+    //const int feature_threshold = parameters["feature_threshold"];
+    domain.detect_features();
+  }
+
+  // Mesh generation
+  log(dolfin::TRACE, "Generating mesh");
+  C3t3 c3t3;
+  make_multicomponent_mesh_3_impl<C3t3>(c3t3,
+                                        domain,
+                                        *criteria,
+                                        CGAL::parameters::no_exude(),
+                                        CGAL::parameters::no_perturb(),
+                                        CGAL::parameters::no_odt(),
+                                        CGAL::parameters::no_lloyd(),
+                                        true);
+
+  // copy the surface to the polyhedron
+  typedef C3t3::Triangulation Triangulation;
+  typedef Triangulation::Vertex_handle Vertex_handle;
+
+  std::shared_ptr<CSGCGALDomain3D> new_polyhedron;
+
+  // Collect the vertices that are part of the complex
+  std::map<Vertex_handle, std::size_t> vertex_id_map;
+  for(C3t3::Cells_in_complex_iterator cit = c3t3.cells_in_complex_begin();
+      cit != c3t3.cells_in_complex_end();
+      ++cit)
+  {
+    for (std::size_t i = 0; i < 4; i++)
+    {
+      if (!vertex_id_map.count(cit->vertex(i)))
+      {
+        const std::size_t vertex_index = vertex_id_map.size();
+        vertex_id_map[cit->vertex(i)] = vertex_index;
+      }
+    }
+  }
+
+  std::map<Tr_vertex_handle, std::size_t> V;
+
+  std::size_t inum = 0;
+  std::size_t nfacets = 0;
+  std::array<std::size_t,3> indices={{0,0,0}};
+  //std::stringstream facet_buffer, vertex_buffer;
+
+  for(typename C3t3::Facets_in_complex_iterator fit = c3t3.facets_in_complex_begin(),
+        end = c3t3.facets_in_complex_end();
+      fit != end; ++fit)
+  {
+    ++nfacets;
+
+    int j=-1;
+
+    for (int i = 0; i < 4; ++i)
+    {
+      if (i != fit->second)
+        indices[++j] = get_vertex_index((*fit).first->vertex(i), V, inum);
+    }
+
+    // if ( (cell_sd==sd_index) == (fit->second%2 == 1) )
+    //   std::swap(indices[0],indices[1]);
+
+    // facet_buffer << "3" << " " << indices[0] << " " << indices[1] << " " << indices[2] << "\n";
+  }
+
+  // output << "OFF " << inum << " " << nfacets << " 0\n";
+  // output << vertex_buffer.str();
+  // output << facet_buffer.str();
+
+  return new_polyhedron;
 }
 //-----------------------------------------------------------------------------
 void CSGCGALMeshGenerator3D::generate(const CSGGeometry& geometry,
