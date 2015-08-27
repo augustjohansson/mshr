@@ -20,30 +20,6 @@
 #define POLYHEDRON_UTILS_H__
 
 
-
-/* template<typename Polyhedron> */
-/* void recursive_remove(std::set<typename Polyhedron::Vertex_const_handle>& s, */
-/*                       typename Polyhedron::Vertex_const_handle h) */
-/* { */
-/*   typedef typename Polyhedron::Halfedge_around_vertex_const_circulator HV_const_circulator; */
-/*   typedef typename Polyhedron::Vertex_const_handle Vertex_const_handle; */
-/*   typedef Polyhedron Polyhedron_type; */
-
-/*   const HV_const_circulator start = h->vertex_begin(); */
-/*   HV_const_circulator current = start; */
-/*   do */
-/*   { */
-/*     Vertex_const_handle current_vertex = current->opposite()->vertex(); */
-/*     assert(current_vertex != h); */
-/*     if (s.count(current_vertex)) */
-/*     { */
-/*       s.erase(current_vertex); */
-/*       recursive_remove<Polyhedron_type>(s, current_vertex); */
-/*     } */
-/*     current++; */
-/*   } while (current != start); */
-/* } */
-//-----------------------------------------------------------------------------
 // Scans the vertices of the polyhedron the polyhedron and returns a
 // Polyhedron::Vertex_const_handle for each disconnected component.
 template <typename Polyhedron, typename OutputIterator>
