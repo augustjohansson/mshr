@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Johannes Ring, 2012-2014 Benjamin Kehlet
+// Copyright (C) 2012 Johannes Ring, 2012-2015 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -311,9 +311,6 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
               std::vector<std::pair<std::size_t, std::size_t>>> pslg =
       CSGCGALDomain2D::compute_pslg(subdomain_geometries,
                                     truncate_tolerance < 0 ? cell_size/200 : truncate_tolerance);
-    // PSLG pslg(subdomain_geometries,
-    //           pixel_size,
-    //           truncate_tolerance < 0 ? cell_size/200 : truncate_tolerance);
 
     // Create empty CGAL triangulation and copy data from the PSLG
     CDT cdt;

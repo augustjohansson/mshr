@@ -75,6 +75,11 @@ std::string Circle::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool Circle::point_in_domain(dolfin::Point p) const
+{
+  return (p-c).norm() < _r;
+}
+//-----------------------------------------------------------------------------
 // Ellipse
 //-----------------------------------------------------------------------------
 Ellipse::Ellipse(dolfin::Point c, double a, double b,
@@ -115,6 +120,13 @@ std::string Ellipse::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+bool Ellipse::point_in_domain(dolfin::Point p) const
+{
+  const double i = (p.x()-c.x())/a();
+  const double j = (p.y()-c.y())/b();
+  return i*i+j*j < 1;
+}
+//-----------------------------------------------------------------------------
 // Rectangle
 //-----------------------------------------------------------------------------
 Rectangle::Rectangle(dolfin::Point a, dolfin::Point b)
@@ -145,6 +157,12 @@ std::string Rectangle::str(bool verbose) const
   }
 
   return s.str();
+}
+//-----------------------------------------------------------------------------
+bool Rectangle::point_in_domain(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
 }
 //-----------------------------------------------------------------------------
 // Polygon
@@ -213,4 +231,10 @@ bool Polygon::ccw() const
 
   return signed_area > 0;
 }
+//-----------------------------------------------------------------------------
+// bool Polygon::point_in_domain(dolfin::Point p) const
+// {
+//   dolfin_not_implemented();
+//   return false;
+// }
 }

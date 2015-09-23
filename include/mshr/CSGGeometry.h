@@ -26,6 +26,7 @@
 #include <vector>
 #include <list>
 
+#include <dolfin/geometry/Point.h>
 #include <dolfin/common/Variable.h>
 
 namespace mshr
@@ -62,6 +63,13 @@ namespace mshr
 
     /// @brief Has subdomains been set
     bool has_subdomains() const;
+
+    virtual bool point_in_domain(dolfin::Point p) const;
+
+    // return an axis aligned bounding box.
+    // Note that the AABB may be far from minimal (but is guaranteed to bound
+    // the geometry)
+    virtual std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
 
     /// @brief Return const list of subdomain geometries
     const std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > >& get_subdomains() const { return subdomains; }
