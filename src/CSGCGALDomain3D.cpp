@@ -23,9 +23,10 @@
 #include <mshr/VTPFileReader.h>
 #include <mshr/MeshFileReader.h>
 #include <mshr/SurfaceConsistency.h>
+#include <mshr/CSGCGALDomain2D.h>
+#include <mshr/CSGCGALMeshGenerator2D.h>
 
 #include "meshclean.h"
-#include "triangulate_polyhedron.h"
 #include "triangulation_refinement.h"
 #include "Polyhedron_utils.h"
 
@@ -33,24 +34,29 @@
 #include <dolfin/math/basic.h>
 #include <dolfin/log/log.h>
 #include <dolfin/log/LogStream.h>
+#include <dolfin/mesh/BoundaryMesh.h>
+#include <dolfin/mesh/Vertex.h>
+#include <dolfin/mesh/Cell.h>
 
 #include <CGAL/basic.h>
 #include <CGAL/Exact_predicates_exact_constructions_kernel.h>
 #include <CGAL/Polyhedron_incremental_builder_3.h>
 #ifndef MSHR_ENABLE_EXPERIMENTAL
-  #include <CGAL/Nef_polyhedron_3.h>
+#include <CGAL/Nef_polyhedron_3.h>
 #else
-  #include <CGAL/corefinement_operations.h>
+#include <CGAL/corefinement_operations.h>
 #endif
 #include <CGAL/IO/Polyhedron_iostream.h>
 #include <CGAL/Origin.h>
 #include <CGAL/Self_intersection_polyhedron_3.h>
+
 
 #include <CGAL/AABB_tree.h>
 #include <CGAL/AABB_traits.h>
 #include <CGAL/boost/graph/graph_traits_Polyhedron_3.h>
 #include <CGAL/AABB_face_graph_triangle_primitive.h>
 
+#include <CGAL/convex_hull_3.h>
 
 #define BOOST_FILESYSTEM_NO_DEPRECATED
 #include <boost/filesystem.hpp>
@@ -63,18 +69,18 @@
 #include <cmath>
 #include <memory>
 
-using namespace mshr;
-
 namespace
 {
 
 // Exact polyhedron
 typedef CGAL::Exact_predicates_exact_constructions_kernel Exact_Kernel;
 typedef Exact_Kernel::Triangle_3                          Exact_Triangle_3;
+typedef Exact_Kernel::Triangle_2                          Exact_Triangle_2;
 typedef Exact_Kernel::Vector_3                            Exact_Vector_3;
 typedef CGAL::Polyhedron_3<Exact_Kernel>                  Exact_Polyhedron_3;
 typedef Exact_Polyhedron_3::HalfedgeDS                    Exact_HalfedgeDS;
 typedef Exact_Kernel::Point_3                             Exact_Point_3;
+typedef Exact_Kernel::Point_2                             Exact_Point_2;
 typedef Exact_Kernel::Vector_3                            Vector_3;
 typedef Exact_Kernel::Ray_3                               Ray_3;
 typedef Exact_Kernel::Aff_transformation_3                Aff_transformation_3;
@@ -87,6 +93,18 @@ typedef CGAL::Nef_polyhedron_3<Exact_Kernel>              Nef_polyhedron_3;
 typedef CGAL::AABB_face_graph_triangle_primitive<Exact_Polyhedron_3> Primitive;
 typedef CGAL::AABB_traits<Exact_Kernel, Primitive> Traits;
 typedef CGAL::AABB_tree<Traits> AABB_Tree;
+}
+
+namespace mshr
+{
+struct CSGCGALDomain3DImpl
+{
+  Exact_Polyhedron_3 p;
+};
+}
+
+namespace
+{
 
 double get_polyline_max_squared_length(const std::vector<Exact_Point_3>& polyline)
 {
@@ -117,7 +135,7 @@ inline void add_triangular_facet(Builder& builder,
 //-----------------------------------------------------------------------------
 template<typename Builder>
 inline void add_vertex(Builder& builder,
-                const Exact_Point_3& point)
+                       const Exact_Point_3& point)
 {
   builder.add_vertex(point);
 }
@@ -128,7 +146,7 @@ inline void add_vertex(Builder& builder,
 class Build_sphere : public CGAL::Modifier_base<Exact_HalfedgeDS>
 {
  public:
-  Build_sphere(const Sphere& sphere) : _sphere(sphere) {}
+  Build_sphere(const mshr::Sphere& sphere) : _sphere(sphere) {}
 
   void operator()( Exact_HalfedgeDS& hds )
   {
@@ -190,10 +208,10 @@ class Build_sphere : public CGAL::Modifier_base<Exact_HalfedgeDS>
   }
 
   private:
-  const Sphere& _sphere;
+  const mshr::Sphere& _sphere;
 };
 //-----------------------------------------------------------------------------
-void make_sphere(const Sphere* s, Exact_Polyhedron_3& P)
+void make_sphere(const mshr::Sphere* s, Exact_Polyhedron_3& P)
 {
   Build_sphere builder(*s);
   P.delegate(builder);
@@ -204,7 +222,7 @@ void make_sphere(const Sphere* s, Exact_Polyhedron_3& P)
 class Build_box : public CGAL::Modifier_base<Exact_HalfedgeDS>
 {
  public:
-  Build_box(const Box* box) : _box(box) {}
+  Build_box(const mshr::Box* box) : _box(box) {}
 
   void operator()( Exact_HalfedgeDS& hds )
   {
@@ -247,10 +265,10 @@ class Build_box : public CGAL::Modifier_base<Exact_HalfedgeDS>
     builder.end_surface();
   }
 
-  const Box* _box;
+  const mshr::Box* _box;
 };
 //-----------------------------------------------------------------------------
-void make_box(const Box* b, Exact_Polyhedron_3& P)
+void make_box(const mshr::Box* b, Exact_Polyhedron_3& P)
 {
   Build_box builder(b);
   P.delegate(builder);
@@ -258,7 +276,7 @@ void make_box(const Box* b, Exact_Polyhedron_3& P)
   dolfin_assert(P.is_valid());
 }
 //-----------------------------------------------------------------------------
-void make_tetrahedron(const Tetrahedron* b, Exact_Polyhedron_3& P)
+void make_tetrahedron(const mshr::Tetrahedron* b, Exact_Polyhedron_3& P)
 {
   P.make_tetrahedron(Exact_Point_3(b->a.x(), b->a.y(), b->a.z()),
                      Exact_Point_3(b->b.x(), b->b.y(), b->b.z()),
@@ -281,7 +299,7 @@ dolfin::Point generate_orthogonal(const dolfin::Point& a)
 class Build_cylinder : public CGAL::Modifier_base<Exact_HalfedgeDS>
 {
  public:
-  Build_cylinder(const Cylinder* cylinder) : _cylinder(cylinder) {}
+  Build_cylinder(const mshr::Cylinder* cylinder) : _cylinder(cylinder) {}
 
   void operator()(Exact_HalfedgeDS& hds)
   {
@@ -386,10 +404,10 @@ class Build_cylinder : public CGAL::Modifier_base<Exact_HalfedgeDS>
     builder.end_surface();
   }
 private:
-  const Cylinder* _cylinder;
+  const mshr::Cylinder* _cylinder;
 };
 //-----------------------------------------------------------------------------
- void make_cylinder(const Cylinder* c, Exact_Polyhedron_3& P)
+void make_cylinder(const mshr::Cylinder* c, Exact_Polyhedron_3& P)
 {
   Build_cylinder builder(c);
   P.delegate(builder);
@@ -400,7 +418,7 @@ private:
 class Build_ellipsoid : public CGAL::Modifier_base<Exact_HalfedgeDS>
 {
  public:
-  Build_ellipsoid(const Ellipsoid& ellipsoid) : _ellipsoid(ellipsoid) {}
+  Build_ellipsoid(const mshr::Ellipsoid& ellipsoid) : _ellipsoid(ellipsoid) {}
 
   void operator()(Exact_HalfedgeDS& hds)
   {
@@ -464,10 +482,10 @@ class Build_ellipsoid : public CGAL::Modifier_base<Exact_HalfedgeDS>
     builder.end_surface();
   }
 
-  const Ellipsoid& _ellipsoid;
+  const mshr::Ellipsoid& _ellipsoid;
 };
 //-----------------------------------------------------------------------------
-void make_ellipsoid(const Ellipsoid* e, Exact_Polyhedron_3& P)
+void make_ellipsoid(const mshr::Ellipsoid* e, Exact_Polyhedron_3& P)
 {
   Build_ellipsoid builder(*e);
   P.delegate(builder);
@@ -481,81 +499,210 @@ class BuildFromFacetList : public CGAL::Modifier_base<HDS>
 {
 public:
   BuildFromFacetList(const std::vector<std::array<double, 3> >& vertices,
-                     const std::vector<std::array<std::size_t, 3>>& facets)
-    : vertices(vertices), facets(facets){}
+                     const std::vector<std::array<std::size_t, 3> >& facets,
+                     const std::set<std::size_t>& facets_to_be_skipped)
+    : vertices(vertices), facets(facets), facets_to_be_skipped(facets_to_be_skipped)
+  {}
+
   void operator()(HDS& hds)
   {
+    std::set<std::size_t> isolated_vertices;
+    if (facets_to_be_skipped.size() > 0)
+    {
+      for (std::size_t i = 0; i < vertices.size(); i++)
+        isolated_vertices.insert(i);
+
+      for (std::size_t j = 0; j < facets.size(); j++)
+      {
+        if (facets_to_be_skipped.count(j) == 0)
+        {
+          for (auto it2 = facets[j].begin(); it2 != facets[j].end(); it2++)
+            isolated_vertices.erase(*it2);
+        }
+      }
+    }
+
+    // std::cout << "Isolated vertices: " << isolated_vertices.size() << std::endl;
+
     CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
 
     builder.begin_surface(vertices.size(), facets.size());
     
-    for (std::vector<std::array<double, 3>>::const_iterator it = vertices.begin();
-         it != vertices.end(); ++it)
-      builder.add_vertex(Exact_Point_3( (*it)[0], (*it)[1], (*it)[2]));
+    for (std::size_t i = 0; i < vertices.size(); i++)
+    {
+      if (isolated_vertices.count(i) == 0)
+        builder.add_vertex(Exact_Point_3( vertices[i][0], vertices[i][1], vertices[i][2]) );
+    }
 
-    for (std::vector<std::array<std::size_t, 3>>::const_iterator it = facets.begin();
-         it != facets.end(); ++it)
-      builder.add_facet(it->begin(), it->end());
+    const bool has_isolated_vertices = isolated_vertices.size() > 0;
+    std::vector<std::size_t> iv(isolated_vertices.begin(), isolated_vertices.end());
+    std::sort(iv.begin(), iv.end());
+    for (std::size_t i = 0; i < facets.size(); i++)
+    {
+      if (facets_to_be_skipped.count(i) == 0)
+      {
+        if (has_isolated_vertices)
+        {
+          std::vector<std::size_t> f;
+          f.reserve(facets[i].size());
+          for (auto it = facets[i].begin(); it != facets[i].end(); it++)
+          {
+            f.push_back(*it - std::distance(iv.begin(), std::lower_bound(iv.begin(), iv.end(), *it)));
+          }
+          builder.add_facet(f.begin(), f.end());
+        }
+        else
+          builder.add_facet(facets[i].begin(), facets[i].end());
+
+        if (builder.error())
+          dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                               "read surface from file",
+                               "error in polyhedron builder");
+      }
+      else
+      {
+        // std::cout << "Skipping" << std::endl;
+      }
+    }
 
     builder.end_surface();
 
   }
-  const std::vector<std::array<double, 3>>& vertices;
-  const std::vector<std::array<std::size_t, 3>>& facets;
+  const std::vector<std::array<double, 3> >& vertices;
+  const std::vector<std::array<std::size_t, 3> >& facets;
+  const std::set<std::size_t>& facets_to_be_skipped;
 };
 //-----------------------------------------------------------------------------
-void make_surface3D(const Surface3D* s, Exact_Polyhedron_3& P)
+void make_surface3D(const mshr::Surface3D* s, Exact_Polyhedron_3& P)
 {
   dolfin_assert(s);
 
-  std::vector<std::array<double, 3>> vertices;
-  std::vector<std::array<std::size_t, 3>> facets;
+  std::vector<std::array<double, 3> > vertices;
+  std::vector<std::array<std::size_t, 3> > facets;
+  std::set<std::size_t> skip;
 
-  boost::filesystem::path fpath(s->_filename);
-  if (fpath.extension() == ".off")
+  if (s->_filename == "")
   {
-    std::ifstream infile(s->_filename);
-    infile >> P;
-    infile.close();
+    dolfin_assert(s->mesh);
 
-    if (P.size_of_vertices() == 0 || P.size_of_facets() == 0)
+    // Extract global boundary of mesh, order with outward pointing normals
+    dolfin::BoundaryMesh b(*(s->mesh), "exterior", false);
+
+
+    for (dolfin::VertexIterator v(b); !v.end(); ++v)
     {
-      std::stringstream ss;
-      ss << "File '" << s->_filename << "' was empty or contained syntactical errors";
-      dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                           "read surface from off file",
-                           ss.str());
+      const dolfin::Point& p = v->point();
+      vertices.push_back({p[0], p[1], p[2]});
+    }
+
+    for (dolfin::CellIterator c(b); !c.end(); ++c)
+    {
+      const unsigned int* vertices = c->entities(0);
+      facets.push_back({vertices[0], vertices[1], vertices[2]});
     }
   }
   else
   {
+    boost::filesystem::path fpath(s->_filename);
+    if (fpath.extension() == ".off")
+    {
+      std::ifstream infile(s->_filename);
+      infile >> P;
+      infile.close();
 
-    if (fpath.extension() == ".stl")
-    {
-      STLFileReader::read(s->_filename, vertices, facets);
-    }
-    else if (fpath.extension() == ".vtp")
-    {
-      // TODO: Only if vtk is installed
-      VTPFileReader::read(s->_filename, vertices, facets);
-    }
-    else if (fpath.extension() == ".mesh")
-    {
-      MeshFileReader::read(s->_filename, vertices, facets);
+      if (infile.bad())
+      {
+        std::stringstream ss;
+        ss << "Could not read polyhedral surface from '" << s->_filename << "'";
+        dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                             "read surface from off file",
+                             ss.str());
+      }
     }
     else
     {
-      dolfin::dolfin_error("PolyhedronUtils.cpp",
-                           "open file to read 3D surface",
-                           "Unknown file type");
+      if (fpath.extension() == ".stl")
+      {
+        mshr::STLFileReader::read(s->_filename, vertices, facets);
+      }
+      else if (fpath.extension() == ".vtp")
+      {
+        // TODO: Only if vtk is installed
+        mshr::VTPFileReader::read(s->_filename, vertices, facets);
+      }
+      else if (fpath.extension() == ".mesh")
+      {
+        MeshFileReader::read(s->_filename, vertices, facets);
+      }
+      else
+      {
+        dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                             "open file to read 3D surface",
+                             "Unknown file type");
+      }
+
+      log(dolfin::TRACE, "Done reading file");
     }
 
-    SurfaceConsistency::checkConnectivity(facets);
+    if (s->flip_facets)
+    {
+      log(dolfin::TRACE, "Flipping facets");
+      for (std::vector<std::array<std::size_t, 3> >::iterator it = facets.begin();
+           it != facets.end(); it++)
+      {
+        std::array<std::size_t, 3>& t = *it;
+        std::swap(t[1], t[2]);
+      }
+    }
 
-    // Create the polyhedron
-    BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets);
-    P.delegate(builder);
-  }
+    // std::pair<std::unique_ptr<std::vector<std::array<double, 3> > >,
+    //           std::unique_ptr<std::vector<std::array<std::size_t, 3> > > > filtered =
+    //   SurfaceConsistency::merge_close_vertices(facets, vertices);
+
+    // log(dolfin::TRACE, "Checking connectivity");
+
+    //mshr::closest_vertices(vertices);
+
+    if (s->repair)
+    {      
+      log(dolfin::TRACE, "Keep only connected component");
+      mshr::SurfaceConsistency::orient_component(facets, 0);
+      std::size_t start_facet = s->first_facet;
+      std::cout << "Starting facet: " << start_facet << std::endl;
+
+      std::set<std::size_t> duplicating;
+
+      // FIXME: Commented out for now. Reintroduct before pushing
+      // mshr::SurfaceConsistency::checkConnectivity(facets, duplicating, false);
+      // log(dolfin::TRACE, "%u facets filtered out", duplicating.size());
+      // skip.insert(duplicating.begin(), duplicating.end());
+
+      
+      // SurfaceConsistency::filterFacets(facets, 
+                                       // vertices, 
+                                       // start_facet,
+                                       // skip);
+      
+      // std::vector<std::array<std::size_t, 3> > filtered_facets;
+      // filtered_facets.reserve(facets.size()-skip.size());
+      // for (std::size_t i = 0; i < facets.size(); i++)
+      // {
+      //   if (skip.count(i) == 0)
+      //     filtered_facets.push_back(facets[i]);
+      // }
+    }
+
+    // std::cout << "Duplicating: " << duplicating.size() << std::endl;
+    // for (auto it = duplicating.begin(); it != duplicating.end(); it++)
+    //   std::cout << *it << " ";
+    // std::cout << std::endl;
+
+  } // end read from file
+    
+  // Create the polyhedron
+  BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
+  P.delegate(builder);
+  log(dolfin::TRACE, "Done creating polyhedron");
 
   if (!P.is_valid())
   {
@@ -564,26 +711,226 @@ void make_surface3D(const Surface3D* s, Exact_Polyhedron_3& P)
                          "Polyhedron is not valid. If you are sure your file is valid, please file a bug report");
   }
 
+  P.normalize_border();
+
+  // {
+  //   std::size_t num_vertices = P.size_of_vertices();
+  //   std::list<typename Exact_Polyhedron_3::Vertex_const_handle> components;
+  //   mshr::PolyhedronUtils::get_disconnected_components(P, std::back_inserter(components));
+  //   std::cout << "Number of components: " << components.size() << std::endl;
+  //   const unsigned int deleted = P.keep_largest_connected_components(1);
+  //   std::cout << "Deleted " << deleted << " disconnected components with " << num_vertices-P.size_of_vertices() << " vertices" << std::endl;
+  //   std::cout << "Min vertex degree before closing: " << mshr::PolyhedronUtils::min_vertex_degree(P) << std::endl;
+  //   std::cout << "Is pure triangular: " << (P.is_pure_triangle() ? "True" : "False") << std::endl;
+  //   int tmp;
+  //   std::cin >> tmp;
+  // }
+  
   // Triangulate polyhedron
-  triangulate_polyhedron(P);
+  //mshr::PolyhedronUtils::triangulate_polyhedron(P);
   dolfin_assert (P.is_pure_triangle());
 
-  if (!P.is_closed())
+  // remove self-intersecting facets
+  if (s->repair)
   {
-    dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                         "read surface from file",
-                         "Surface is not closed.");
+    if (s->sharp_features_filter >= 0)
+    {
+      mshr::PolyhedronUtils::filter_sharp_features(P,
+                                                   s->sharp_features_filter,
+                                                   DOLFIN_PI/6.0);
+    }
+
+    // FIXME: Should this be enabled?
+    // mshr::PolyhedronUtils::remove_self_intersections(P);
+    // mshr::PolyhedronUtils::close_holes(P);
   }
 
-  if (s->degenerate_tolerance > 0)
-  {
-    if (remove_degenerate(P, s->degenerate_tolerance))
-      log(dolfin::TRACE, "Removed degenerate facets from '%s'",
-          s->_filename.c_str());
-  }
+  mshr::PolyhedronUtils::list_self_intersections(P);
+
+  // if (s->degenerate_tolerance > 0)
+  // {
+  //   if (remove_degenerate(P, s->degenerate_tolerance))
+  //     log(dolfin::TRACE, "Removed degenerate facets from '%s'",
+  //         s->_filename.c_str());
+  // }
+
+  // if (!P.is_closed())
+  // {
+  //   if (s->repair)
+  //   {
+  //     mshr::PolyhedronUtils::cut_holes(P);
+
+  //     dolfin_assert(P.is_closed());
+  //     dolfin_assert(P.is_pure_triangle());
+  //     remove_degenerate(P, s->degenerate_tolerance);
+  //   }
+  //   else
+  //   {
+  //     dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+  //                          "read surface from file",
+  //                          "Surface is not closed.");
+  //   }
+  // }
 }
 //-----------------------------------------------------------------------------
-Aff_transformation_3 get_scaling(const CSGScaling& s)
+template <class Polyhedron>
+struct Insert_polyhedron_to
+  : public CGAL::Modifier_base<typename Polyhedron::HalfedgeDS>
+{
+  Insert_polyhedron_to(const Polyhedron& in_poly)
+    : _in_poly(in_poly) {}
+
+  void operator()(typename Polyhedron::HalfedgeDS& hds)
+  {
+    std::cout << "Copying polyhedron" << std::endl;
+    typedef typename Polyhedron::HalfedgeDS HDS;
+
+    CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds);
+
+    typedef typename Polyhedron::Vertex_const_iterator Vertex_const_iterator;
+    typedef typename Polyhedron::Facet_const_iterator  Facet_const_iterator;
+    typedef typename Polyhedron::Halfedge_around_facet_const_circulator HFCC;
+
+    builder.begin_surface(_in_poly.size_of_vertices(),
+      _in_poly.size_of_facets(),
+      _in_poly.size_of_halfedges());
+
+    for(Vertex_const_iterator
+      vi = _in_poly.vertices_begin(), end = _in_poly.vertices_end();
+      vi != end ; ++vi)
+    {
+      builder.add_vertex(vi->point());
+    }
+
+    typedef CGAL::Inverse_index<Vertex_const_iterator> Index;
+    Index index(_in_poly.vertices_begin(), _in_poly.vertices_end());
+
+    for(Facet_const_iterator
+      fi = _in_poly.facets_begin(), end = _in_poly.facets_end();
+      fi != end; ++fi)
+    {
+      HFCC hc = fi->facet_begin();
+      HFCC hc_end = hc;
+      //     std::size_t n = circulator_size( hc);
+      //     CGAL_assertion( n >= 3);
+      builder.begin_facet ();
+      do
+      {
+        builder.add_vertex_to_facet(index[hc->vertex()]);
+        ++hc;
+      } while( hc != hc_end);
+      builder.end_facet();
+    }
+    builder.end_surface();
+    std::cout << "Done copying" << std::endl;
+  } // end operator()(..)
+private:
+  const Polyhedron& _in_poly;
+}; // end Copy_polyhedron_to<>
+//-----------------------------------------------------------------------------
+template <class HDS>
+class BuildExtrude2D : public CGAL::Modifier_base<HDS>
+{
+public:
+  BuildExtrude2D(const mshr::CSGGeometry& polygon, double z)
+    : polygon(polygon), z(z){}
+  void operator()(HDS& hds)
+  {
+    // Let the 2d mesh generator triangulate the polygon
+    dolfin::Mesh mesh2d;
+    {
+      mshr::CSGCGALMeshGenerator2D generator;
+      generator.parameters["mesh_resolution"] = 2.0;
+
+      generator.generate(polygon, mesh2d);
+    }
+
+    CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
+
+    builder.begin_surface(0, 0);
+
+    // Copy vertices to the new 3d polyhedron
+    const std::vector<double>& vertices = mesh2d.coordinates();
+    for (std::size_t i = 0; i < vertices.size()/2; i++)
+    {
+      builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], 0));
+      builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], z));
+    }
+
+    // Add the triangles from the 2d mesh at z=0 and z=z
+    for (dolfin::CellIterator c(mesh2d); !c.end(); ++c)
+    {
+      const unsigned int* v_indices = c->entities(0);
+      const bool flip = Exact_Triangle_2(Exact_Point_2(vertices[2*v_indices[0]], vertices[2*v_indices[0]+1]),
+                                         Exact_Point_2(vertices[2*v_indices[1]], vertices[2*v_indices[1]+1]),
+                                         Exact_Point_2(vertices[2*v_indices[2]], vertices[2*v_indices[2]+1])).orientation() == CGAL::POSITIVE;
+      builder.begin_facet();
+      builder.add_vertex_to_facet(2*v_indices[0]);
+      if (flip)
+      {
+        builder.add_vertex_to_facet(2*v_indices[2]);
+        builder.add_vertex_to_facet(2*v_indices[1]);
+      }
+      else
+      {
+        builder.add_vertex_to_facet(2*v_indices[1]);
+        builder.add_vertex_to_facet(2*v_indices[2]);
+      }
+
+      builder.end_facet();
+
+      builder.begin_facet();
+      builder.add_vertex_to_facet(2*v_indices[0]+1);
+      if (!flip)
+      {
+        builder.add_vertex_to_facet(2*v_indices[2]+1);
+        builder.add_vertex_to_facet(2*v_indices[1]+1);
+      }
+      else
+      {
+        builder.add_vertex_to_facet(2*v_indices[1]+1);
+        builder.add_vertex_to_facet(2*v_indices[2]+1);
+      }
+      builder.end_facet();
+    }
+
+    // Connect the two polygons
+    dolfin::BoundaryMesh bdr(mesh2d, "exterior", false);
+    const dolfin::MeshFunction<std::size_t>& vertex_map = bdr.entity_map(0);
+    for (dolfin::CellIterator cell(bdr); !cell.end(); ++cell)
+    {
+      const unsigned int* v_indices = cell->entities(0);
+      builder.begin_facet();
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[0]]);
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[1]]);
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[0]]+1);
+      builder.end_facet();
+
+      builder.begin_facet();
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[1]]);
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[1]]+1);
+      builder.add_vertex_to_facet(2*vertex_map[v_indices[0]]+1);
+      builder.end_facet();
+
+    }
+
+    builder.end_surface();
+  }
+
+  const mshr::CSGGeometry& polygon;
+  const double z;
+};
+// ----
+void make_extrude2D(const mshr::Extrude2D* e, Exact_Polyhedron_3& P)
+{
+  dolfin_assert(e);
+
+  //CSGCGALDomain2D polygon(e->geometry_2d.get());
+  BuildExtrude2D<Exact_HalfedgeDS> builder(*e->geometry_2d, e->z);
+  P.delegate(builder);
+}
+//-----------------------------------------------------------------------------
+Aff_transformation_3 get_scaling(const mshr::CSGScaling& s)
 {
   Aff_transformation_3 transformation(CGAL::IDENTITY);
   if (s.translate)
@@ -610,7 +957,7 @@ Aff_transformation_3 get_scaling(const CSGScaling& s)
   return transformation;
 }
 //-----------------------------------------------------------------------------
-Aff_transformation_3 get_rotation(const CSGRotation& r)
+Aff_transformation_3 get_rotation(const mshr::CSGRotation& r)
 {
   // Normalize rotation axis vector
   dolfin::Point axis = r.rot_axis/(r.rot_axis.norm());
@@ -658,13 +1005,13 @@ Aff_transformation_3 get_rotation(const CSGRotation& r)
 #ifdef MSHR_ENABLE_EXPERIMENTAL
 typedef CGAL::Polyhedron_corefinement<Exact_Polyhedron_3> CGALCSGOperator;
   
-void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
+void convertSubTree(const mshr::CSGGeometry* geometry, Exact_Polyhedron_3& P)
 {
   switch (geometry->getType())
   {
-    case CSGGeometry::Union :
+    case mshr::CSGGeometry::Union :
     {
-      const CSGUnion* u = dynamic_cast<const CSGUnion*>(geometry);
+      const mshr::CSGUnion* u = dynamic_cast<const mshr::CSGUnion*>(geometry);
       dolfin_assert(u);
       convertSubTree(u->_g0.get(), P);
       Exact_Polyhedron_3 P2;
@@ -687,9 +1034,9 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       }
       break;
     }
-    case CSGGeometry::Intersection :
+    case mshr::CSGGeometry::Intersection :
     {
-      const CSGIntersection* u = dynamic_cast<const CSGIntersection*>(geometry);
+      const mshr::CSGIntersection* u = dynamic_cast<const mshr::CSGIntersection*>(geometry);
       dolfin_assert(u);
       convertSubTree(u->_g0.get(), P);
       Exact_Polyhedron_3 P2;
@@ -713,9 +1060,10 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
 
       break;
     }
-    case CSGGeometry::Difference :
+    case mshr::CSGGeometry::Difference :
     {
-      const CSGDifference* u = dynamic_cast<const CSGDifference*>(geometry);
+      std::cout << "Difference operator" << std::endl;
+      const mshr::CSGDifference* u = dynamic_cast<const mshr::CSGDifference*>(geometry);
       dolfin_assert(u);
       convertSubTree(u->_g0.get(), P);
       Exact_Polyhedron_3 P2;
@@ -725,6 +1073,7 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       CGALCSGOperator op;
       op(P, P2, std::back_inserter(intersection_polylines), CGALCSGOperator::P_minus_Q_tag);
 
+      std::cout << "Checking polyline" << std::endl;
       // Check that intersection is not degenerate
       for (std::list<std::vector<Exact_Point_3> >::iterator it=intersection_polylines.begin();
            it != intersection_polylines.end(); it++)
@@ -737,21 +1086,20 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
 	}
       }
 
-
       break;
     }
-    case CSGGeometry::Translation :
+    case mshr::CSGGeometry::Translation :
     {
-      const CSGTranslation* t = dynamic_cast<const CSGTranslation*>(geometry);
+      const mshr::CSGTranslation* t = dynamic_cast<const mshr::CSGTranslation*>(geometry);
       dolfin_assert(t);
       convertSubTree(t->g.get(), P);
       Aff_transformation_3 translation(CGAL::TRANSLATION, Vector_3(t->t.x(), t->t.y(), t->t.z()));
       std::transform(P.points_begin(), P.points_end(), P.points_begin(), translation);
       break;
     }
-    case CSGGeometry::Scaling :
+    case mshr::CSGGeometry::Scaling :
     {
-      const CSGScaling* t = dynamic_cast<const CSGScaling*>(geometry);
+      const mshr::CSGScaling* t = dynamic_cast<const mshr::CSGScaling*>(geometry);
       dolfin_assert(t);
       convertSubTree(t->g.get(), P);
 
@@ -759,9 +1107,9 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       std::transform(P.points_begin(), P.points_end(), P.points_begin(), scaling);
       break;
     }
-    case CSGGeometry::Rotation :
+    case mshr::CSGGeometry::Rotation :
     {
-      const CSGRotation* t = dynamic_cast<const CSGRotation*>(geometry);
+      const mshr::CSGRotation* t = dynamic_cast<const mshr::CSGRotation*>(geometry);
       dolfin_assert(t);
 
       convertSubTree(t->g.get(), P);
@@ -769,46 +1117,61 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
       std::transform(P.points_begin(), P.points_end(), P.points_begin(), rotation);
       break;
     }
-    case CSGGeometry::Cylinder :
+  case mshr::CSGGeometry::Cylinder :
     {
-      const Cylinder* c = dynamic_cast<const Cylinder*>(geometry);
+      const mshr::Cylinder* c = dynamic_cast<const mshr::Cylinder*>(geometry);
       dolfin_assert(c);
       make_cylinder(c, P);
       break;
     }
-    case CSGGeometry::Sphere :
+    case mshr::CSGGeometry::Sphere :
     {
-      const Sphere* s = dynamic_cast<const Sphere*>(geometry);
+      const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(geometry);
       dolfin_assert(s);
       make_sphere(s, P);
       break;
     }
-    case CSGGeometry::Box :
+    case mshr::CSGGeometry::Box :
     {
-      const Box* b = dynamic_cast<const Box*>(geometry);
+      const mshr::Box* b = dynamic_cast<const mshr::Box*>(geometry);
       dolfin_assert(b);
       make_box(b, P);
       break;
     }
-    case CSGGeometry::Tetrahedron :
+    case mshr::CSGGeometry::Tetrahedron :
     {
-      const Tetrahedron* b = dynamic_cast<const Tetrahedron*>(geometry);
+      const mshr::Tetrahedron* b = dynamic_cast<const mshr::Tetrahedron*>(geometry);
       dolfin_assert(b);
       make_tetrahedron(b, P);
       break;
     }
-    case CSGGeometry::Ellipsoid :
+    case mshr::CSGGeometry::Ellipsoid :
     {
-      const Ellipsoid* b = dynamic_cast<const Ellipsoid*>(geometry);
+      const mshr::Ellipsoid* b = dynamic_cast<const mshr::Ellipsoid*>(geometry);
       dolfin_assert(b);
       make_ellipsoid(b, P);
       break;
     }
-    case CSGGeometry::Surface3D :
+    case mshr::CSGGeometry::Surface3D :
     {
-      const Surface3D* b = dynamic_cast<const Surface3D*>(geometry);
+      const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
       dolfin_assert(b);
       make_surface3D(b, P);
+      break;
+    }
+    case mshr::CSGGeometry::TriPolyhedron :
+    {
+      const mshr::CSGCGALDomain3D* b = dynamic_cast<const mshr::CSGCGALDomain3D*>(geometry);
+      dolfin_assert(b);
+      Insert_polyhedron_to<Exact_Polyhedron_3> inserter(b->impl->p);
+      P.delegate(inserter);
+      dolfin_asert(P.is_valid());
+      break;
+    case CSGGeometry::Extrude2D :
+    {
+      const Extrude2D* e = dynamic_cast<const Extrude2D*>(geometry);
+      dolfin_assert(e);
+      make_extrude2D(e, P);
       break;
     }
     default:
@@ -819,13 +1182,13 @@ void convertSubTree(const CSGGeometry* geometry, Exact_Polyhedron_3& P)
 }
 #else
 std::shared_ptr<Nef_polyhedron_3>
-convertSubTree(const CSGGeometry *geometry)
+convertSubTree(const mshr::CSGGeometry *geometry)
 {
   switch (geometry->getType())
   {
-    case CSGGeometry::Union :
+    case mshr::CSGGeometry::Union :
     {
-      const CSGUnion* u = dynamic_cast<const CSGUnion*>(geometry);
+      const mshr::CSGUnion* u = dynamic_cast<const mshr::CSGUnion*>(geometry);
       dolfin_assert(u);
       std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
       std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
@@ -834,9 +1197,9 @@ convertSubTree(const CSGGeometry *geometry)
 
       break;
     }
-    case CSGGeometry::Intersection :
+    case mshr::CSGGeometry::Intersection :
     {
-      const CSGIntersection* u = dynamic_cast<const CSGIntersection*>(geometry);
+      const mshr::CSGIntersection* u = dynamic_cast<const mshr::CSGIntersection*>(geometry);
       dolfin_assert(u);
       std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
       std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
@@ -844,9 +1207,9 @@ convertSubTree(const CSGGeometry *geometry)
       return g0;
       break;
     }
-    case CSGGeometry::Difference :
+    case mshr::CSGGeometry::Difference :
     {
-      const CSGDifference* u = dynamic_cast<const CSGDifference*>(geometry);
+      const mshr::CSGDifference* u = dynamic_cast<const mshr::CSGDifference*>(geometry);
       dolfin_assert(u);
       std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
       std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
@@ -854,9 +1217,9 @@ convertSubTree(const CSGGeometry *geometry)
       return g0;
       break;
     }
-    case CSGGeometry::Translation :
+    case mshr::CSGGeometry::Translation :
     {
-      const CSGTranslation* t = dynamic_cast<const CSGTranslation*>(geometry);
+      const mshr::CSGTranslation* t = dynamic_cast<const mshr::CSGTranslation*>(geometry);
       dolfin_assert(t);
       std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
       Aff_transformation_3 translation(CGAL::TRANSLATION, Vector_3(t->t.x(), t->t.y(), t->t.z()));
@@ -864,9 +1227,9 @@ convertSubTree(const CSGGeometry *geometry)
       return g;
       break;
     }
-    case CSGGeometry::Scaling :
+    case mshr::CSGGeometry::Scaling :
     {
-      const CSGScaling* t = dynamic_cast<const CSGScaling*>(geometry);
+      const mshr::CSGScaling* t = dynamic_cast<const mshr::CSGScaling*>(geometry);
       dolfin_assert(t);
       std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
       Aff_transformation_3 scaling = get_scaling(*t);
@@ -874,9 +1237,9 @@ convertSubTree(const CSGGeometry *geometry)
       return g;
       break;
     }
-    case CSGGeometry::Rotation :
+    case mshr::CSGGeometry::Rotation :
     {
-      const CSGRotation* t = dynamic_cast<const CSGRotation*>(geometry);
+      const mshr::CSGRotation* t = dynamic_cast<const mshr::CSGRotation*>(geometry);
       dolfin_assert(t);
 
       std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
@@ -885,57 +1248,73 @@ convertSubTree(const CSGGeometry *geometry)
       return g;
       break;
     }
-    case CSGGeometry::Cylinder :
+    case mshr::CSGGeometry::Cylinder :
     {
-      const Cylinder* c = dynamic_cast<const Cylinder*>(geometry);
+      const mshr::Cylinder* c = dynamic_cast<const mshr::Cylinder*>(geometry);
       dolfin_assert(c);
       Exact_Polyhedron_3 P;
       make_cylinder(c, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
-    case CSGGeometry::Sphere :
+    case mshr::CSGGeometry::Sphere :
     {
-      const Sphere* s = dynamic_cast<const Sphere*>(geometry);
+      const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(geometry);
       dolfin_assert(s);
       Exact_Polyhedron_3 P;
       make_sphere(s, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
-    case CSGGeometry::Box :
+    case mshr::CSGGeometry::Box :
     {
-      const Box* b = dynamic_cast<const Box*>(geometry);
+      const mshr::Box* b = dynamic_cast<const mshr::Box*>(geometry);
       dolfin_assert(b);
       Exact_Polyhedron_3 P;
       make_box(b, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
-    case CSGGeometry::Tetrahedron :
+    case mshr::CSGGeometry::Tetrahedron :
     {
-      const Tetrahedron* b = dynamic_cast<const Tetrahedron*>(geometry);
+      const mshr::Tetrahedron* b = dynamic_cast<const mshr::Tetrahedron*>(geometry);
       dolfin_assert(b);
       Exact_Polyhedron_3 P;
       make_tetrahedron(b, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
-    case CSGGeometry::Ellipsoid :
+    case mshr::CSGGeometry::Ellipsoid :
     {
-      const Ellipsoid* b = dynamic_cast<const Ellipsoid*>(geometry);
+      const mshr::Ellipsoid* b = dynamic_cast<const mshr::Ellipsoid*>(geometry);
       dolfin_assert(b);
       Exact_Polyhedron_3 P;
       make_ellipsoid(b, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
-    case CSGGeometry::Surface3D :
+    case mshr::CSGGeometry::Surface3D :
     {
-      const Surface3D* b = dynamic_cast<const Surface3D*>(geometry);
+      const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
       dolfin_assert(b);
       Exact_Polyhedron_3 P;
       make_surface3D(b, P);
+      return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
+      break;
+    }
+    case mshr::CSGGeometry::TriPolyhedron :
+    {
+      const mshr::CSGCGALDomain3D* b = dynamic_cast<const mshr::CSGCGALDomain3D*>(geometry);
+      dolfin_assert(b);
+      return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(b->impl->p));
+      break;
+    }
+    case mshr::CSGGeometry::Extrude2D :
+    {
+      const mshr::Extrude2D* e = dynamic_cast<const mshr::Extrude2D*>(geometry);
+      dolfin_assert(e);
+      Exact_Polyhedron_3 P;
+      make_extrude2D(e, P);
       return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
       break;
     }
@@ -944,13 +1323,12 @@ convertSubTree(const CSGGeometry *geometry)
                            "converting geometry to cgal polyhedron",
                            "Unhandled primitive type");
   }
-
   // Make compiler happy.
   return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3);
 }
 #endif
 //-----------------------------------------------------------------------------
-void convert(const CSGGeometry& geometry,
+void convert(const mshr::CSGGeometry& geometry,
              Exact_Polyhedron_3 &P)
 {
   // If the tree has only one node, we don't have to convert to Nef
@@ -960,53 +1338,70 @@ void convert(const CSGGeometry& geometry,
     switch (geometry.getType())
     {
 
-    case CSGGeometry::Cylinder :
+    case mshr::CSGGeometry::Cylinder :
     {
-      const Cylinder* c = dynamic_cast<const Cylinder*>(&geometry);
+      const mshr::Cylinder* c = dynamic_cast<const mshr::Cylinder*>(&geometry);
       dolfin_assert(c);
       make_cylinder(c, P);
       break;
     }
-    case CSGGeometry::Sphere :
+    case mshr::CSGGeometry::Sphere :
     {
-      const Sphere* s = dynamic_cast<const Sphere*>(&geometry);
+      const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(&geometry);
       dolfin_assert(s);
       make_sphere(s, P);
       break;
     }
-    case CSGGeometry::Box :
+    case mshr::CSGGeometry::Box :
     {
-      const Box* b = dynamic_cast<const Box*>(&geometry);
+      const mshr::Box* b = dynamic_cast<const mshr::Box*>(&geometry);
       dolfin_assert(b);
       make_box(b, P);
       break;
     }
 
-    case CSGGeometry::Tetrahedron :
+    case mshr::CSGGeometry::Tetrahedron :
     {
-      const Tetrahedron* b = dynamic_cast<const Tetrahedron*>(&geometry);
+      const mshr::Tetrahedron* b = dynamic_cast<const mshr::Tetrahedron*>(&geometry);
       dolfin_assert(b);
       make_tetrahedron(b, P);
       break;
     }
-    case CSGGeometry::Ellipsoid :
+    case mshr::CSGGeometry::Ellipsoid :
     {
-      const Ellipsoid* b = dynamic_cast<const Ellipsoid*>(&geometry);
+      const mshr::Ellipsoid* b = dynamic_cast<const mshr::Ellipsoid*>(&geometry);
       dolfin_assert(b);
       make_ellipsoid(b, P);
       break;
     }
-    case CSGGeometry::Surface3D :
+    case mshr::CSGGeometry::TriPolyhedron :
     {
-      const Surface3D* b = dynamic_cast<const Surface3D*>(&geometry);
+      const mshr::CSGCGALDomain3D* p = dynamic_cast<const mshr::CSGCGALDomain3D*>(&geometry);
+      dolfin_assert(p);
+      Insert_polyhedron_to<Exact_Polyhedron_3> inserter(p->impl->p);
+      P.delegate(inserter);
+      dolfin_assert(P.is_valid());
+      break;
+    }
+    case mshr::CSGGeometry::Surface3D :
+    {
+      const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(&geometry);
       dolfin_assert(b);
       make_surface3D(b, P);
       break;
     }
+    case mshr::CSGGeometry::Extrude2D :
+    {
+      const mshr::Extrude2D* e = dynamic_cast<const mshr::Extrude2D*>(&geometry);
+      dolfin_assert(e);
+      make_extrude2D(e, P);
+      break;
+    }
+
     default:
       dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                   "converting geometry to cgal polyhedron",
-                   "Unhandled primitive type");
+                           "converting geometry to cgal polyhedron",
+                           "Unhandled primitive type");
     }
   }
   else
@@ -1036,11 +1431,6 @@ void convert(const CSGGeometry& geometry,
 
 namespace mshr
 {
-
-struct CSGCGALDomain3DImpl
-{
-  Exact_Polyhedron_3 p;
-};
 //-----------------------------------------------------------------------------
 struct CSGCGALDomain3DQueryStructureImpl
 {
@@ -1103,6 +1493,13 @@ CSGCGALDomain3D::CSGCGALDomain3D(const mshr::CSGGeometry &csg)
 }
 //-----------------------------------------------------------------------------
 CSGCGALDomain3D::~CSGCGALDomain3D(){}
+//-----------------------------------------------------------------------------
+void CSGCGALDomain3D::insert(const CSGCGALDomain3D& p)
+{
+  Insert_polyhedron_to<Exact_Polyhedron_3> inserter(p.impl->p);
+  impl->p.delegate(inserter);
+  CGAL_assertion(impl->p.is_valid());
+}
 //-----------------------------------------------------------------------------
 std::size_t CSGCGALDomain3D::num_vertices() const 
 { return impl->p.size_of_vertices(); }
@@ -1175,67 +1572,70 @@ void CSGCGALDomain3D::get_points_in_holes(std::vector<dolfin::Point>& holes,
                                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q) const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
-  scan_for_disconnected_components(impl->p, std::back_inserter(parts));
+  mshr::PolyhedronUtils::get_disconnected_components(impl->p,std::back_inserter(parts));
 
-  for (std::vector<typename Exact_Polyhedron_3::Vertex_const_handle>::const_iterator it = parts.begin();
-       it != parts.end(); it++)
+  if (parts.size() > 1)
   {
-    typename Exact_Polyhedron_3::Halfedge_const_handle h = (*it)->halfedge();
-    const Exact_Point_3 x1 = h->vertex()->point();
-    const Exact_Point_3 x2 = h->next()->vertex()->point();
-    const Exact_Point_3 x3 = h->next()->next()->vertex()->point();
-    const Exact_Point_3 origin( (x1.x()+x2.x()+x3.x())/3,
-                                (x1.y()+x2.y()+x3.y())/3,
-                                (x1.z()+x2.z()+x3.z())/3);
-
-    Vector_3 n = CGAL::cross_product(x3-x1, x2-x1);
-
-    // shoot a ray from the facet and count the number of hits
-    Ray_3 ray(origin, n);
-
-    std::list<AABB_Tree::Object_and_primitive_id> intersections;
-    q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
-    // std::cout << "Number of intersections: " << intersections.size() << std::endl;
-
-    // Collect unique intersection points not including the origin point
-    std::set<Exact_Point_3> intersection_points;
-    for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
-           iit = intersections.begin();
-         iit != intersections.end(); iit++)
+    for (std::vector<typename Exact_Polyhedron_3::Vertex_const_handle>::const_iterator it = parts.begin();
+         it != parts.end(); it++)
     {
-      if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
+      typename Exact_Polyhedron_3::Halfedge_const_handle h = (*it)->halfedge();
+      const Exact_Point_3 x1 = h->vertex()->point();
+      const Exact_Point_3 x2 = h->next()->vertex()->point();
+      const Exact_Point_3 x3 = h->next()->next()->vertex()->point();
+      const Exact_Point_3 origin( (x1.x()+x2.x()+x3.x())/3,
+                                  (x1.y()+x2.y()+x3.y())/3,
+                                  (x1.z()+x2.z()+x3.z())/3);
+
+      Vector_3 n = CGAL::cross_product(x3-x1, x2-x1);
+
+      // shoot a ray from the facet and count the number of hits
+      Ray_3 ray(origin, n);
+
+      std::list<AABB_Tree::Object_and_primitive_id> intersections;
+      q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
+      // std::cout << "Number of intersections: " << intersections.size() << std::endl;
+
+      // Collect unique intersection points not including the origin point
+      std::set<Exact_Point_3> intersection_points;
+      for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
+             iit = intersections.begin();
+           iit != intersections.end(); iit++)
       {
-        if (*p != origin)
-          intersection_points.insert(*p);
-      }
-    }
-
-    // std::cout << "Number of unique point intersections: " << intersection_points.size() << std::endl;
-    if (intersection_points.size() % 2 == 0)
-    {
-      // This is a hole
-      // Find a point strictly inside it
-
-      std::set<Exact_Point_3>::const_iterator pit = intersection_points.begin();
-      Exact_Point_3 closest_point = *pit;
-      Exact_Kernel::FT distance_to_closest = (closest_point-origin).squared_length();
-      pit++;
-
-      for (;pit != intersection_points.end(); pit++)
-      {
-        Exact_Kernel::FT d = (*pit-origin).squared_length();
-        if (d < distance_to_closest)
+        if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
         {
-          distance_to_closest = d;
-          closest_point = *pit;
+          if (*p != origin)
+            intersection_points.insert(*p);
         }
       }
 
-      const dolfin::Point h_point( (CGAL::to_double(origin.x())+CGAL::to_double(closest_point.x()))/2,
-                                   (CGAL::to_double(origin.y())+CGAL::to_double(closest_point.y()))/2,
-                                   (CGAL::to_double(origin.z())+CGAL::to_double(closest_point.z()))/2 );
-      // std::cout << "Point in hole: " << h_point << std::endl;
-      holes.push_back(h_point);
+      // std::cout << "Number of unique point intersections: " << intersection_points.size() << std::endl;
+      if (intersection_points.size() % 2 == 0)
+      {
+        // This is a hole
+        // Find a point strictly inside it
+
+        std::set<Exact_Point_3>::const_iterator pit = intersection_points.begin();
+        Exact_Point_3 closest_point = *pit;
+        Exact_Kernel::FT distance_to_closest = (closest_point-origin).squared_length();
+        pit++;
+
+        for (;pit != intersection_points.end(); pit++)
+        {
+          Exact_Kernel::FT d = (*pit-origin).squared_length();
+          if (d < distance_to_closest)
+          {
+            distance_to_closest = d;
+            closest_point = *pit;
+          }
+        }
+
+        const dolfin::Point h_point( (CGAL::to_double(origin.x())+CGAL::to_double(closest_point.x()))/2,
+                                     (CGAL::to_double(origin.y())+CGAL::to_double(closest_point.y()))/2,
+                                     (CGAL::to_double(origin.z())+CGAL::to_double(closest_point.z()))/2 );
+        // std::cout << "Point in hole: " << h_point << std::endl;
+        holes.push_back(h_point);
+      }
     }
   }
 }
@@ -1315,9 +1715,12 @@ bool CSGCGALDomain3D::is_insideout() const
   return points.size() % 2 != 0;
 }
 //-----------------------------------------------------------------------------
-bool CSGCGALDomain3D::is_selfintersecting() const
+bool CSGCGALDomain3D::is_selfintersecting(bool verbose) const
 {
-  return CGAL::self_intersect<Exact_Kernel, Exact_Polyhedron_3>(impl->p);
+  const bool selfintersects = CGAL::self_intersect<Exact_Kernel, Exact_Polyhedron_3>(impl->p);
+  if (selfintersects && verbose)
+    mshr::PolyhedronUtils::list_self_intersections(impl->p);
+  return selfintersects;
 }
 //-----------------------------------------------------------------------------
 std::size_t CSGCGALDomain3D::num_disconnected_components() const
@@ -1448,7 +1851,7 @@ void CSGCGALDomain3D::save_off(std::string filename) const
   }
 
   std::ofstream outfile(filename.c_str());
-  // outfile.precision(16);
+  outfile << std::setprecision(16);
 
   outfile << impl->p;
 
@@ -1496,6 +1899,19 @@ double CSGCGALDomain3D::shortest_edge() const
   return CGAL::to_double(shortest);
 }
 //-----------------------------------------------------------------------------
+std::size_t CSGCGALDomain3D::num_short_edges(double tolerance) const
+{
+  std::size_t count = 0;
+  for (Exact_Polyhedron_3::Edge_const_iterator it = impl->p.edges_begin(); it != impl->p.edges_end(); it++)
+  {
+    const Exact_Kernel::FT l = (it->vertex()->point() - it->opposite()->vertex()->point()).squared_length();
+    if (l < tolerance)
+      count++;
+  }
+
+  return count;
+}
+//-----------------------------------------------------------------------------
 std::string CSGCGALDomain3D::str(bool verbose) const
 {
   std::stringstream ss;
@@ -1514,5 +1930,117 @@ std::string CSGCGALDomain3D::str(bool verbose) const
   }
 
   return ss.str();
+}
+//-----------------------------------------------------------------------------
+std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::convex_hull(const CSGCGALDomain3D& c)
+{
+  std::shared_ptr<CSGCGALDomain3D> res(new CSGCGALDomain3D);
+  CGAL::convex_hull_3(c.impl->p.points_begin(), c.impl->p.points_end(), res->impl->p);
+
+  return res;
+}
+//-----------------------------------------------------------------------------
+void CSGCGALDomain3D::filter_facets(dolfin::Point start,
+                                    double threshold,
+                                    std::shared_ptr<CSGCGALDomain3DQueryStructure> q)
+{
+  std::cout << "Filtering facets" << std::endl;
+  
+  typedef AABB_Tree::Point_and_primitive_id Point_and_primitive_id;
+  typedef Exact_Polyhedron_3::Face_handle Face_handle;
+  typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;
+  Exact_Point_3 query_point(start[0], start[1], start[2]);
+  Point_and_primitive_id pp = q->impl->aabb_tree.closest_point_and_primitive(query_point);
+  std::cout << "Closest point: " << pp.first << std::endl;
+
+  const double cos_threshold = cos(threshold);
+
+  std::set<Face_handle> to_be_removed;
+  {
+    std::deque<Face_handle> queue;
+    queue.push_back(pp.second);
+
+    while (!queue.empty())
+    {
+      Face_handle f = queue.front();
+      queue.pop_front();
+
+      if (to_be_removed.count(f) > 0)
+        continue;
+    
+      to_be_removed.insert(f);
+    
+      const Halfedge_handle start = f->halfedge();
+      Halfedge_handle c = start;
+      const Exact_Triangle_3 f_triangle = PolyhedronUtils::get_facet_triangle<Exact_Polyhedron_3>(f->halfedge());
+      do
+      {
+        Halfedge_handle current = c;
+        c = c->next();
+
+        if (current->is_border_edge())
+          continue;
+        
+        Face_handle f2 = current->opposite()->facet();
+        if (PolyhedronUtils::get_triangle_cos_angle<Exact_Triangle_3>(f_triangle,
+                                                                      PolyhedronUtils::get_facet_triangle<Exact_Polyhedron_3>(f2->halfedge())) > cos_threshold &&
+            to_be_removed.count(f2) == 0)
+        {
+          queue.push_back(f2);
+        }
+
+      } while (c != start);
+    }
+  }
+  
+  std::cout << "Removing " << to_be_removed.size() << " facets" << std::endl;
+
+  for (auto fit = to_be_removed.begin(); fit != to_be_removed.end(); fit++)
+  {
+    impl->p.erase_facet((*fit)->halfedge());
+  }
+
+  dolfin_assert(impl->p.is_valid());
+}
+//-----------------------------------------------------------------------------
+void CSGCGALDomain3D::inside_out()
+{
+  impl->p.inside_out();
+}
+//-----------------------------------------------------------------------------
+std::size_t CSGCGALDomain3D::num_holes() const
+{
+  impl->p.normalize_border();
+
+  dolfin_assert(impl->p.is_valid(false, 0));
+
+  const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
+  return holes.size();
+}
+//-----------------------------------------------------------------------------
+void CSGCGALDomain3D::close_holes(std::size_t max, std::size_t offset)
+{
+  dolfin::warning("Hole closing is an experimental feature");
+  dolfin_assert(impl->p.is_valid(false, 0));
+  impl->p.normalize_border();
+
+  const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
+  // std::cout << "Num holes: " << holes.size() << std::endl;
+  
+  std::size_t counter = 0;
+  while (!impl->p.is_closed() && (max == 0 || counter < max) && offset+counter < holes.size())
+  {
+    // save_off("not_intersecting.off");
+    PolyhedronUtils::close_hole(impl->p,
+                                holes[offset+counter]);
+    impl->p.normalize_border();
+    
+    counter++;
+
+    dolfin_assert(impl->p.is_valid(false, 0));
+    dolfin_assert(impl->p.is_pure_triangle());
+    // save_off("closed_hole_intersecting.off");
+    dolfin_assert(!is_selfintersecting());
+  }
 }
 } // end namespace mshr

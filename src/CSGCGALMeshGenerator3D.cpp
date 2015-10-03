@@ -355,7 +355,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
 // This is a minor modification of this file:
 // http://cgal-discuss.949826.n4.nabble.com/attachment/4503168/0/Boundary_of_Subdomain_of_Complex_3_in_triangulation_3_to_off.h
 template <class Vertex_handle>
-std::size_t get_vertex_index(Vertex_handle v,std::map<Vertex_handle, std::size_t>& V,std::size_t& inum)
+std::size_t get_vertex_index(Vertex_handle v, std::map<Vertex_handle, std::size_t>& V,std::size_t& inum)
 {
   std::pair<typename std::map<Vertex_handle, std::size_t>::iterator, bool> res=
     V.insert(std::make_pair(v,inum));
@@ -366,7 +366,7 @@ std::size_t get_vertex_index(Vertex_handle v,std::map<Vertex_handle, std::size_t
   }
   return res.first->second;
 }
-
+//-----------------------------------------------------------------------------
 std::shared_ptr<CSGCGALDomain3D>
   CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csgdomain) const
 {
@@ -501,26 +501,11 @@ std::shared_ptr<CSGCGALDomain3D>
   return new_polyhedron;
 }
 //-----------------------------------------------------------------------------
-void CSGCGALMeshGenerator3D::generate(const CSGGeometry& geometry,
-                                      dolfin::Mesh& mesh) const
+std::shared_ptr<dolfin::Mesh>
+CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csgdomain) const
 {
-  std::shared_ptr<CSGCGALDomain3D> exact_domain( new CSGCGALDomain3D(geometry) );
-  exact_domain->ensure_meshing_preconditions();
-
-  // Use move semantics, so the callee can delete the object as early as possible
-  generate(std::move(exact_domain), mesh);
+  std::shared_ptr<dolfin::Mesh> mesh(new dolfin::Mesh());
+  generate(csgdomain, *mesh);
+  return mesh;
 }
-//-----------------------------------------------------------------------------
-void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGGeometry> geometry,
-                                      dolfin::Mesh& mesh) const
-{
-  std::shared_ptr<CSGCGALDomain3D> exact_domain( new CSGCGALDomain3D(*geometry) );
-  geometry.reset();
-  exact_domain->ensure_meshing_preconditions();
-
-  // Use move semantics, so the callee can delete the object as early as possible
-  generate(std::move(exact_domain), mesh);
-}
-//-----------------------------------------------------------------------------
-
 }

@@ -39,21 +39,66 @@
 
 namespace
 {
-  inline double strToDouble(const std::string& s)
-  {
-    std::istringstream is(s);
-    double val;
-    is >> val;
+inline double strToDouble(const std::string& s)
+{
+  std::istringstream is(s);
+  double val;
+  is >> val;
 
-    return val;
-  }
+  return val;
+}
 
-
+// get next line of file and trim away whitespace
 inline void get_next_line(std::ifstream& file, std::string& line, std::size_t &lineno)
 {
   std::getline(file, line);
+  boost::algorithm::trim(line);
   lineno++;
 }
+
+
+inline double closest_vertices(const std::map<std::array<double, 3>,std::size_t>& vertices)
+{
+    std::cout << "Computing closest vertices (map)" << std::endl;
+    double min_distance = std::numeric_limits<double>::max();
+    std::array<double, 3> a;
+    std::array<double, 3> b;
+    std::size_t counter = 0;
+    for (auto v1 = vertices.begin(); v1 != vertices.end(); v1++)
+    {
+      if (counter % 1000 == 0)
+        std::cout << counter << std::endl;
+
+      auto v2 = v1;
+      v2++;
+      std::size_t counter2 = 0;
+      for (;v2 != vertices.end(); v2++)
+      {
+        const double d = std::pow( v1->first[0] - v2->first[0], 2 ) + std::pow( v1->first[1]- v2->first[1], 2) + std::pow( v1->first[2]- v2->first[2], 2);
+        if (d < min_distance)
+        {
+          min_distance = d;
+          a = v1->first;
+          b = v2->first;
+          
+        }
+        min_distance = std::min(min_distance, d);
+
+        counter2++;
+      }
+
+      counter++;
+    }
+
+    std::cout << std::scientific << "Min distance: " << min_distance << std::endl;
+    std::cout << "Equal: " << (a == b ? "True" : "False") << std::endl;
+    int tmp;
+    std::cin >> tmp;
+
+    return min_distance;
+}
+
+
 
 } // end anonymous namespace
 //-----------------------------------------------------------------------------
@@ -61,11 +106,14 @@ namespace mshr
 {
 
 void STLFileReader::read(const std::string filename,
-                         std::vector<std::array<double, 3>>& vertices,
-                         std::vector<std::array<std::size_t, 3>>& facets)
+                         std::vector<std::array<double, 3> >& vertices,
+                         std::vector<std::array<std::size_t, 3> >& facets)
 {
 
   dolfin::log(dolfin:: TRACE, "Reading surface from %s ", filename.c_str());
+
+  vertices.clear();
+  facets.clear();
 
   typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
 
@@ -77,15 +125,14 @@ void STLFileReader::read(const std::string filename,
                          "Failed to open file");
   }
 
-  std::size_t num_vertices = 0;
   std::map<std::array<double, 3>, std::size_t, Point3FuzzyStrictlyLess<std::array<double, 3> > > vertex_map;
+  // std::map<std::array<double, 3>, std::size_t> vertex_map;
   std::string line;
   std::size_t lineno = 0;
   const boost::char_separator<char> sep(" ");
 
   // Read the first line and trim away whitespaces
   get_next_line(file, line, lineno);
-  boost::algorithm::trim(line);
 
   if (line.substr(0, 5) != "solid")
   {
@@ -95,8 +142,12 @@ void STLFileReader::read(const std::string filename,
   }
 
   // TODO: Read name of solid  
-  get_next_line(file, line, lineno);
-  boost::algorithm::trim(line);
+
+  do
+  {
+    // Some files contain color information before the vertex information
+    get_next_line(file, line, lineno);
+  } while (line.substr(0, 5) != "facet");
 
   while (file.good())
   {
@@ -149,7 +200,6 @@ void STLFileReader::read(const std::string filename,
 
     // Read "outer loop" line
     get_next_line(file, line, lineno);
-    boost::algorithm::trim(line);
 
     if (line != "outer loop")
       dolfin::dolfin_error("PolyhedronUtils.cpp",
@@ -157,10 +207,8 @@ void STLFileReader::read(const std::string filename,
                            "Expected keyword 'outer loop' (line %u)", lineno);
 
     std::array<std::size_t, 3> v_indices;
-    std::size_t indices_counter = 0;
 
     get_next_line(file, line, lineno);
-    boost::algorithm::trim(line);
 
     tokenizer tokens(line, sep);
     tokenizer::iterator tok_iter = tokens.begin();
@@ -177,7 +225,9 @@ void STLFileReader::read(const std::string filename,
     // Read lines with vertices
     do
     {
-      dolfin_assert(indices_counter < 3);
+      // Only support for triangulated surfaces for now
+      dolfin_assert(counter < 3);
+
       // Advance to next
       ++tok_iter;
 
@@ -185,24 +235,22 @@ void STLFileReader::read(const std::string filename,
       const double y = strToDouble(*tok_iter); ++tok_iter;
       const double z = strToDouble(*tok_iter); ++tok_iter;
 
-      std::array<double, 3> vertex = {{x, y, z}};
+      const std::array<double, 3> vertex = {{x, y, z}};
 
       // TODO: Use std::map::find()
       // (to avoid two queries)
       if (vertex_map.count(vertex) > 0)
-        v_indices[indices_counter] = vertex_map[vertex];
+        v_indices[counter] = vertex_map[vertex];
       else
       {
-        vertex_map[vertex] = num_vertices;
-        v_indices[indices_counter] = num_vertices;
+        vertex_map[vertex] = vertices.size();
+        v_indices[counter] = vertices.size();
         vertices.push_back(vertex);
-        num_vertices++;
       }
       indices_counter++;
 
       // Get next line
       get_next_line(file, line, lineno);
-      boost::algorithm::trim(line);
 
       tokens = tokenizer(line, sep);
       tok_iter = tokens.begin();
@@ -211,7 +259,6 @@ void STLFileReader::read(const std::string filename,
     } while (*tok_iter == "vertex");
 
     // Read 'endloop' line
-    boost::algorithm::trim(line);
     if (line != "endloop")
     {
       dolfin::dolfin_error("STLFileReader.cpp",
@@ -220,7 +267,6 @@ void STLFileReader::read(const std::string filename,
     }
 
     get_next_line(file, line, lineno);
-    boost::algorithm::trim(line);
     if (line != "endfacet")
     {
       dolfin::dolfin_error("STLFileReader.cpp",
@@ -254,7 +300,6 @@ void STLFileReader::read(const std::string filename,
     // Get next line 
     // either start of next facet or endsolid
     get_next_line(file, line, lineno);
-    boost::algorithm::trim(line);
 
     if (line.substr(0, 5) != "facet")
       break;
@@ -273,8 +318,9 @@ void STLFileReader::read(const std::string filename,
   ++tok_iter;
 
   // TODO: Check name of solid
-
   dolfin::log(dolfin::TRACE, "Done reading surface");
+
+  // closest_vertices(vertex_map);
 }
 
 }

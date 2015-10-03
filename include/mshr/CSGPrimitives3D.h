@@ -20,9 +20,11 @@
 #ifndef __MSHR_PRIMITIVES_3D_H
 #define __MSHR_PRIMITIVES_3D_H
 
-#include <cstddef>
-#include <dolfin/geometry/Point.h>
 #include "CSGPrimitive.h"
+#include "CSGPrimitives2D.h"
+#include <dolfin/mesh/Mesh.h>
+#include <dolfin/geometry/Point.h>
+#include <cstddef>
 
 namespace mshr
 {
@@ -170,7 +172,10 @@ namespace mshr
   class Surface3D : public CSGPrimitive3D
   {
   public:
-    Surface3D(std::string filename, double degenerate_tolerance=1e-12);
+    Surface3D(std::string filename);
+
+    // Create triangulated polyhedron from surface of mesh
+    Surface3D(std::shared_ptr<const dolfin::Mesh> mesh);
 
     /// @brief Informal string representation
     /// @return The description string
@@ -180,7 +185,27 @@ namespace mshr
     { return CSGGeometry::Surface3D; }
 
     const std::string _filename;
-    const double degenerate_tolerance;
+    std::shared_ptr<const dolfin::Mesh> mesh;
+
+    /// @brief Tolerance when merging close vertices
+    double vertex_tolerance;
+
+    /// @brief Tolerance when removing degenerate facets
+    double degenerate_tolerance;
+
+    /// @brief Attempt to repair if surface is not topologically valid
+    bool repair;
+    
+    // @brief Read only one connected_component. Only relevant if repair==true
+    bool single_connected_component;
+
+    int sharp_features_filter;
+    
+    /// @brief First facet, when reading only one connect component.
+    std::size_t first_facet;
+
+    /// @brief Flip all facets
+    bool flip_facets;
   };
 
   /// @brief An axis-aligned ellipsoid
@@ -206,6 +231,23 @@ namespace mshr
     const dolfin::Point center;
     const double a, b, c;
     const std::size_t _segments;
+  };
+
+  /// @brief A 2D polygon extruded alogn the z axis to 3D
+  class Extrude2D : public CSGPrimitive3D
+  {
+   public :
+    Extrude2D(std::shared_ptr<CSGGeometry>, double z);
+
+    /// @brief Informal string representation
+    /// @return The description string
+    std::string str(bool verbose) const;
+
+    Type getType() const
+    { return CSGGeometry::Extrude2D; }
+
+    std::shared_ptr<CSGGeometry> geometry_2d;
+    const double z;
   };
 }
 

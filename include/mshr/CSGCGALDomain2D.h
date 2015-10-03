@@ -65,32 +65,26 @@ class CSGCGALDomain2D : public dolfin::Variable
   bool point_in_domain(dolfin::Point p) const;
 
   /// @brief Compute the radius of the minimum bounding circle.
-  double compute_boundingcircle_radius() const ;
+  double compute_boundingcircle_radius() const;
+
+  std::size_t num_polygons() const;
+
+  std::vector<dolfin::Point> get_outer_polygon(std::size_t i) const;
 
   /// @brief Informal string representation
   /// @param verbose Verbosity level
   std::string str(bool verbose) const;
 
+  static
+    std::pair<std::vector<dolfin::Point>,
+              std::vector<std::pair<std::size_t, std::size_t>>>
+    compute_pslg(const std::vector<std::pair<std::size_t, CSGCGALDomain2D>>& domains,
+                 double truncate_tolerance);
+
  private:
   std::unique_ptr<CSGCGALDomain2DImpl> impl;
-  friend class PSLG;
 };
 
-// Forward declaration
-struct PSLGImpl;
-
-// TODO: Merge this class with CSGCGALDomain2D
-class PSLG
-{
- public:
-  PSLG(const std::vector<std::pair<std::size_t, CSGCGALDomain2D> > &domains, 
-       double pixel_size, 
-       double truncate_tolerance);
-  ~PSLG();
-
-  std::vector<dolfin::Point> vertices;
-  std::vector<std::pair<std::size_t, std::size_t> > edges;
-};
 }
 
 #endif

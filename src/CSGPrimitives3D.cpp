@@ -168,11 +168,30 @@ std::string Tetrahedron::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-Surface3D::Surface3D(std::string filename, double degenerate_tolerance) 
- : _filename(filename), degenerate_tolerance(degenerate_tolerance)
+Surface3D::Surface3D(std::string filename)
+ : _filename(filename),
+   mesh(NULL),
+   vertex_tolerance(.0),
+   degenerate_tolerance(1e-12),
+   repair(false),
+   single_connected_component(false),
+   sharp_features_filter(-1),
+   first_facet(0),
+   flip_facets(false)
 {
   // Do nothing
 }
+//-----------------------------------------------------------------------------
+Surface3D::Surface3D(std::shared_ptr<const dolfin::Mesh> m)
+ : _filename(""),
+   mesh(m),
+   vertex_tolerance(.0),
+   degenerate_tolerance(1e-12),
+   repair(false),
+   single_connected_component(false),
+   sharp_features_filter(-1),
+   first_facet(0)
+{}
 //-----------------------------------------------------------------------------
 std::string Surface3D::str(bool verbose) const
 {
@@ -212,4 +231,29 @@ std::string Ellipsoid::str(bool verbose) const
   return ss.str();
 }
 //-----------------------------------------------------------------------------
+Extrude2D::Extrude2D(std::shared_ptr<CSGGeometry> geometry_2d, double z)
+  : geometry_2d(geometry_2d), z(z)
+{
+  if (geometry_2d->dim() != 2)
+  {
+    std::stringstream ss;
+    ss << "Expected geometry of dimension 2, got ";
+    ss << geometry_2d->dim();
+    dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                         "Extrude 2D geometry",
+                         ss.str());
+}
+}
+//-----------------------------------------------------------------------------
+std::string Extrude2D::str(bool verbose) const
+{
+  std::stringstream ss;
+  ss << "Extruded 2D polygon, z = " << z;
+  if (verbose)
+  {
+    ss << geometry_2d->str(true);
+  }
+
+  return ss.str();
+}
 }

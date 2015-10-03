@@ -49,22 +49,12 @@ namespace mshr
     /// @brief Generate Dolfin mesh
     /// @param domain The polyhedral domain to be meshed
     /// @param mesh The mesh object to be filled. Will be cleared.
-    void generate(std::shared_ptr<const CSGCGALDomain3D> domain, dolfin::Mesh& mesh) const;
+    std::shared_ptr<dolfin::Mesh> generate(std::shared_ptr<const CSGCGALDomain3D> domain) const;
 
-    /// @brief Remesh surface inplace
+    /// @brief Remesh surface
     /// @param domain The polyhedral surface to be remeshed
     /// The parameters cell_radius_edge_ratio and cell_size are irrelevant
     std::shared_ptr<CSGCGALDomain3D> generate(std::shared_ptr<const CSGCGALDomain3D> domain) const;
-
-    /// @brief Generate Dolfin mesh
-    /// @param geometry The csg geometry to be meshed
-    /// @param mesh The mesh object to be filled. Will be cleared.
-    void generate(std::shared_ptr<const CSGGeometry> geometry, dolfin::Mesh& mesh) const;
-
-    /// @brief Generate Dolfin mesh
-    /// @param geometry The csg geometry to be meshed
-    /// @param mesh The mesh object to be filled. Will be cleared.
-    void generate(const CSGGeometry& geometry, dolfin::Mesh& mesh) const;
 
     /// @brief Default parameter values
     static dolfin::Parameters default_parameters()
@@ -85,6 +75,8 @@ namespace mshr
 
       return p;
     }
+  private:
+    void generate(std::shared_ptr<const CSGCGALDomain3D> domain, dolfin::Mesh& mesh) const;
   };
 
 }
