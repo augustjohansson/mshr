@@ -54,7 +54,7 @@ namespace mshr
     /// @brief Remesh surface
     /// @param domain The polyhedral surface to be remeshed
     /// The parameters cell_radius_edge_ratio and cell_size are irrelevant
-    std::shared_ptr<CSGCGALDomain3D> generate(std::shared_ptr<const CSGCGALDomain3D> domain) const;
+    std::shared_ptr<CSGCGALDomain3D> remesh_surface(std::shared_ptr<const CSGCGALDomain3D> domain) const;
 
     /// @brief Default parameter values
     static dolfin::Parameters default_parameters()

@@ -632,7 +632,7 @@ void make_surface3D(const mshr::Surface3D* s, Exact_Polyhedron_3& P)
       }
       else if (fpath.extension() == ".mesh")
       {
-        MeshFileReader::read(s->_filename, vertices, facets);
+        mshr::MeshFileReader::read(s->_filename, vertices, facets);
       }
       else
       {
@@ -1460,7 +1460,8 @@ CSGCGALDomain3D::CSGCGALDomain3D(const std::vector<std::array<double, 3>>& verti
   parameters = default_parameters();
 
   // Create the polyhedron
-  BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets);
+  std::set<std::size_t> skip;
+  BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
   impl->p.delegate(builder);
 
   if (!impl->p.is_valid())
@@ -1726,7 +1727,8 @@ bool CSGCGALDomain3D::is_selfintersecting(bool verbose) const
 std::size_t CSGCGALDomain3D::num_disconnected_components() const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
-  scan_for_disconnected_components(impl->p,std::back_inserter(parts));
+  PolyhedronUtils::get_disconnected_components(impl->p,
+                                               std::back_inserter(parts));
   return parts.size();
 }
 //-----------------------------------------------------------------------------
@@ -1824,7 +1826,8 @@ class CopyComponent : public CGAL::Modifier_base<Exact_HalfedgeDS>
 std::vector<std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::get_disconnected_components() const
 {
   std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
-  scan_for_disconnected_components(impl->p,std::back_inserter(parts));
+  PolyhedronUtils::get_disconnected_components(impl->p,
+                                               std::back_inserter(parts));
 
   std::vector<std::shared_ptr<CSGCGALDomain3D>> res;
   for (Exact_Polyhedron_3::Vertex_const_handle v : parts)

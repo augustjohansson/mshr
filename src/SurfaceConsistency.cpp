@@ -75,8 +75,11 @@
 namespace mshr
 {
 
-void SurfaceConsistency::checkConnectivity(std::vector<std::array<std::size_t, 3> >& facets)
+void SurfaceConsistency::checkConnectivity(std::vector<std::array<std::size_t, 3> >& facets,
+                                           std::set<std::size_t>& duplicating,
+                                           bool error)
 {
+  // FIXME: This needs to be fixed. Error is currently not used.
   log(dolfin::TRACE, "Checking connectivity");
 
   // Store halfedges

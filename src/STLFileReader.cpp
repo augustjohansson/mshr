@@ -247,7 +247,7 @@ void STLFileReader::read(const std::string filename,
         v_indices[counter] = vertices.size();
         vertices.push_back(vertex);
       }
-      indices_counter++;
+      //indices_counter++;
 
       // Get next line
       get_next_line(file, line, lineno);

@@ -234,7 +234,6 @@ CSGCGALMeshGenerator3D::~CSGCGALMeshGenerator3D() {}
 void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csgdomain,
                                       dolfin::Mesh& mesh) const
 {
-
   // Note that if not in parallel (ie. size() == 0)
   // then both receiver and broadcaster will return false
   if (!dolfin::MPI::is_receiver(mesh.mpi_comm()))
@@ -368,7 +367,7 @@ std::size_t get_vertex_index(Vertex_handle v, std::map<Vertex_handle, std::size_
 }
 //-----------------------------------------------------------------------------
 std::shared_ptr<CSGCGALDomain3D>
-  CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csgdomain) const
+  CSGCGALMeshGenerator3D::remesh_surface(std::shared_ptr<const CSGCGALDomain3D> csgdomain) const
 {
   // Create CGAL mesh domain
   MeshPolyhedron_3 p;
