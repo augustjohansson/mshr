@@ -1911,7 +1911,7 @@ namespace
       return holes.size();
     }
     //-----------------------------------------------------------------------------
-    void CSGCGALDomain3D::close_hole(std::size_t hole)
+  void CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
     {
       dolfin::warning("Hole closing is an experimental feature");
       dolfin_assert(impl->p.is_valid(false, 0));
@@ -1919,8 +1919,17 @@ namespace
 
       const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
 
-      PolyhedronUtils::close_hole(impl->p,
-                                  holes[hole]);
+      if (method == "auto")
+        PolyhedronUtils::close_hole(impl->p,
+                                    holes[hole]);
+      else if (method == "planar")
+        PolyhedronUtils::triangulate_polygon_3d(impl->p,
+                                                holes[hole],
+                                                false);
+      else
+        dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                             "triangulate hole",
+                             "Unknown hole closing method");
       impl->p.normalize_border();
 
       dolfin_assert(impl->p.is_valid(false, 0));
@@ -1948,7 +1957,7 @@ namespace
       dolfin_assert(impl->p.is_closed());
     }
   //-----------------------------------------------------------------------------
-  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::reconstruct_surface() const
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::reconstruct_surface(double expansion) const
   {
     std::vector<std::array<double, 3>> new_vertices;
     std::vector<std::array<std::size_t, 3>> new_facets;
@@ -1957,8 +1966,11 @@ namespace
       std::unique_ptr<const std::vector<double>> vertices = get_vertices();
       std::unique_ptr<const std::vector<std::size_t>> facets = get_facets();
 
-      SurfaceReconstruction::reconstruct(*vertices, *facets,
-                                         new_vertices, new_facets);
+      SurfaceReconstruction::reconstruct(*vertices,
+                                         *facets,
+                                         new_vertices,
+                                         new_facets,
+                                         expansion);
     }
 
     return std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D(new_vertices,

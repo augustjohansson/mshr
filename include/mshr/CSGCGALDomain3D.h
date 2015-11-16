@@ -157,10 +157,10 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   void close_holes();
 
   /// @brief Close and triangulate hole. Experimental.
-  void close_hole(std::size_t hole);
+  void close_hole(std::size_t hole, std::string method="auto");
 
   // @brief Reconstruct surface from point set. Experimental
-  std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
+  std::shared_ptr<CSGCGALDomain3D> reconstruct_surface(double expansion=0.0) const;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;

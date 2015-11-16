@@ -668,6 +668,22 @@ class PolyhedronUtils
        a[0],                       a[1],                      1 + (-a[0]*a[0]-a[1]*a[1])*(1-a[2])/den);
   }
   //-----------------------------------------------------------------------------
+  template <class HDS>
+  class Add2DTriangulation : public CGAL::Modifier_base<HDS>
+  {
+  public:
+    Add2DTriangulation(){}
+
+    void operator()(HDS& hds)
+    {
+      CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
+
+      builder.begin_surface(0,0);
+
+      builder.end_surface();
+    }
+  };
+
   /// Attempts to triangulate a polygon in 3d by projecting vertices into the
   /// best fitting plane and triangulating in 2d.
   /// Return the new added edges.
@@ -872,278 +888,14 @@ class PolyhedronUtils
     // Refine CGAL mesh/triangulation
     mesher.refine_mesh();
 
-    // std::cout << "Done meshing. Num vertices: " << cdt.number_of_vertices() << std::endl;
-
-    // Collecting faces inside the polygon
-    std::set<typename CDT::Face_handle> faces_inside;
-    std::size_t num_cells = 0;
-    for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
-         cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
-    {
-      // Add cell if it is in the domain
-      if (cgal_cell->is_in_domain())
-      {
-        faces_inside.insert(cgal_cell);
-        num_cells++;
-      }
-    }
-
-    // std::cout << "Collected " << num_cells << " faces inside" << std::endl;
-
-    // Check if any of the triangles will intersect when transformed back to
-    // the polyhedron.
-    /* std::cout << "Checking if triangulation can be inserted without introducing self intersections" << std::endl; */
-
-    /* std::vector<Triangle_3> triangle_set; */
-
-    /* // Collect neighbor triangles */
-    /* Halfedge_handle current = h; */
-    /* do */
-    /* { */
-    /*   if (!current->opposite()->is_border() && current->opposite()->facet()->facet_degree() == 3) */
-    /*   { */
-    /*     triangle_set.push_back(get_facet_triangle<Polyhedron>(current->opposite())); */
-    /*   } */
-    /*   current = current->next(); */
-    /* } while (current != h); */
-
-    /* const auto rotate_back = rotation.inverse(); */
-
-    /* for (auto fit = faces_inside.begin(); fit != faces_inside.end(); ++fit) */
-    /* { */
-    /*   Point_3 t0; */
-    /*   if ((*fit)->vertex(0)->info() != Vertex_handle()) */
-    /*     t0 = (*fit)->vertex(0)->info()->point(); */
-    /*   else */
-    /*   { */
-    /*     InexactPoint_3 t_ = rotate_back.transform(InexactPoint_3( (*fit)->vertex(0)->point()[0], */
-    /*                                                               (*fit)->vertex(0)->point()[1], */
-    /*                                                               z)); */
-    /*     t0 = Point_3(t_[0], t_[1], t_[2]); */
-    /*   } */
-
-    /*   Point_3 t1; */
-    /*   if ((*fit)->vertex(1)->info() != Vertex_handle()) */
-    /*     (*fit)->vertex(1)->info()->point(); */
-    /*   else */
-    /*   { */
-    /*     InexactPoint_3 t_ = rotate_back.transform(InexactPoint_3( (*fit)->vertex(1)->point()[0], */
-    /*                                                               (*fit)->vertex(1)->point()[1], */
-    /*                                                               z)); */
-    /*     t1 = Point_3(t_[0], t_[1], t_[2]); */
-    /*   } */
-
-    /*   Point_3 t2; */
-    /*   if ((*fit)->vertex(2)->info() != Vertex_handle()) */
-    /*     t2 = (*fit)->vertex(2)->info()->point(); */
-    /*   else */
-    /*   { */
-    /*     InexactPoint_3 t_ = rotate_back.transform(InexactPoint_3( (*fit)->vertex(2)->point()[0], */
-    /*                                                               (*fit)->vertex(2)->point()[1], */
-    /*                                                               z)); */
-    /*     t2 = Point_3(t_[0], t_[1], t_[2]); */
-    /*   } */
-
-    /*   Triangle_3 t(t0, t1, t2); */
-    /*   if (triangle_set_intersect_triangle(t, triangle_set)) */
-    /*   { */
-    /*     std::cout << "2D triangulation cancelled! Will introduce self intersections" << std::endl; */
-    /*     { int tmp; std::cin >> tmp; } */
-    /*     return false; */
-    /*   } */
-
-    /*   triangle_set.push_back(t); */
-    /* } */
-
-    /* std::cout << "  Done" << std::endl; */
-
-    // Triangles did not intersect any of the surrounding triangles
-
-    dolfin_assert(cdt.is_valid());
-
-    // Triangulation_inserter<Polyhedron, CDT> modifier(cdt, rotation.inverse(), z, h);
-    // P.delegate(modifier);
-
-    std::set<typename CDT::Face_handle> faces;
-    for (typename CDT::Finite_faces_iterator fit = cdt.finite_faces_begin();
-         fit != cdt.finite_faces_end(); fit++)
-    {
-      if (fit->is_in_domain())
-        faces.insert(fit);
-    }
-    // std::cout << "Faces to be insered: " << faces.size() << std::endl;
-    // std::size_t countdown = faces.size()+40;
-
-    // TODO: This works, but is incredibly slow for large holes. Should be
-    // possible to insert the new vertices and edges directly to the HDS of the
-    // polyhedron using a modifier.
-
-    while (faces.size() > 0)
-    {
-      // std::cout << "---- Face iteration (outer): " << h->facet()->facet_degree() << std::endl;
-      auto fit = faces.begin();
-      while (fit != faces.end())
-      {
-        dolfin_assert(P.is_valid());
-
-        typename std::set<typename CDT::Face_handle>::iterator f = fit;
-        fit++;
-
-        dolfin_assert(!h->is_border());
-
-        std::array<typename CDT::Vertex_handle, 3> vertices{{(*f)->vertex(0),
-                                                             (*f)->vertex(1),
-                                                             (*f)->vertex(2)}};
-
-        if (vertices[0]->info() != Vertex_handle() &&
-            vertices[1]->info() != Vertex_handle() &&
-            vertices[2]->info() != Vertex_handle())
-        {
-          // ear cut, all vertices already exists
-          // std::cout << "All vertices present" << std::endl;
-          const Facet_handle common_facet = find_common_facet<Polyhedron>(vertices[0]->info(),
-                                                                          vertices[1]->info(),
-                                                                          vertices[2]->info());
-          if (common_facet->facet_degree() > 3)
-          {
-            dolfin_assert(common_facet == h->facet());
-            std::array<Halfedge_handle, 3> halfedges {{find_edge<Polyhedron>(vertices[0]->info(), h->facet()),
-                                                       find_edge<Polyhedron>(vertices[1]->info(), h->facet()),
-                                                       find_edge<Polyhedron>(vertices[2]->info(), h->facet())}};
-
-            /* std::cout << "Vertices: " << std::distance(P.halfedges_begin(), halfedges[0]) << ", " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[1]) << ", " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[2]) << std::endl; */
-
-            /* std::cout << "0: " << std::distance(P.halfedges_begin(), halfedges[0]->prev()) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[0]) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[0]->next()) << std::endl; */
-            /* std::cout << "1: " << std::distance(P.halfedges_begin(), halfedges[1]->prev()) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[1]) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[1]->next()) << std::endl; */
-            /* std::cout << "2: " << std::distance(P.halfedges_begin(), halfedges[2]->prev()) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[2]) << " - " */
-            /*           << std::distance(P.halfedges_begin(), halfedges[2]->next()) << std::endl; */
-
-            // Check how many edges are already present
-            // insert edge (2 <--> 0), ie cut 1
-            if ((halfedges[2]->next() == halfedges[1] &&
-                 halfedges[2]->next()->next() == halfedges[0]) ||
-                (halfedges[0]->next() == halfedges[1] &&
-                 halfedges[0]->next()->next() == halfedges[2]))
-            {
-              // std::cout << "inserting (2-0)" << std::endl;
-              h = halfedges[1]->next()->next();
-              P.split_facet(halfedges[2], halfedges[0]);
-            }
-            // insert edge (2 <--> 1), ie cut 0
-            else if ((halfedges[1]->next() == halfedges[0] &&
-                        halfedges[1]->next()->next() == halfedges[2]) ||
-                       (halfedges[2]->next() == halfedges[0] &&
-                        halfedges[2]->next()->next() == halfedges[1]))
-            {
-              // std::cout << "inserting (2-1)" << std::endl;
-              h = halfedges[0]->next()->next();
-              P.split_facet(halfedges[2], halfedges[1]);
-            }
-            // insert edge (0 <--> 1), ie cut 2
-            else if ((halfedges[0]->next() == halfedges[2] &&
-                      halfedges[0]->next()->next() == halfedges[1]) ||
-                     (halfedges[1]->next() == halfedges[2] &&
-                      halfedges[1]->next()->next() == halfedges[0]))
-            {
-              // std::cout << "inserting (0-1)" << std::endl;
-              h = halfedges[2]->next()->next();
-              P.split_facet(halfedges[0], halfedges[1]);
-            }
-            else
-            {
-              // Note that even if all the vertices have been inserted, we may
-              // miss edges
-              continue;
-            }
-          }
-
-          // print sometimes
-          /* if (countdown-faces.size() > 100) */
-          /* { */
-          /*   std::cout << "Face iteration (inner): " << faces.size() << std::endl; */
-          /*   countdown = faces.size(); */
-          /* } */
-
-          faces.erase(f);
-          continue;
-        }
-        else
-        {
-          for (std::size_t i = 0; i < 3; i++)
-          {
-            if (vertices[i]->info() != Vertex_handle() &&
-                vertices[(i+1)%3]->info() == Vertex_handle() &&
-                vertices[(i+2)%3]->info() != Vertex_handle())
-            {
-              // std::cout << "vertex insertion (" << i << ")" << std::endl;
-              Halfedge_handle h1 = find_edge<Polyhedron>(vertices[i]->info(), h->facet());
-              Halfedge_handle h2 = find_edge<Polyhedron>(vertices[(i+2)%3]->info(), h->facet());
-
-              if (h1->next() != h2)
-              {
-                Halfedge_handle tmp = h1;
-                h1 = h2;
-                h2 = tmp;
-              }
-              if (h1->next() != h2)
-                break;
-
-              dolfin_assert(h1->next() == h2);
-
-              h = h2->next();
-
-              // We are not allowed to introduce multiedges, so we can't do
-              // split_facet(h1, h2)
-              // Split facet w
-              // std::cout << "adding diagonal" << std::endl;
-              Halfedge_handle new_diagonal = P.split_facet(h2, h2->next()->next());
-              dolfin_assert(new_diagonal->prev() == h2);
-              // std::cout << "Adding new vertex" << std::endl;
-              Halfedge_handle new_vertex = P.split_edge(new_diagonal);
-              dolfin_assert(new_vertex->prev() == h2);
-              // std::cout << "Rotating back" << std::endl;
-              const auto rotate_back = rotation.inverse();
-              InexactPoint_3 new_point = rotate_back.transform(InexactPoint_3(vertices[(i+1)%3]->point()[0],
-                                                                              vertices[(i+1)%3]->point()[1],
-                                                                              z));
-              new_vertex->vertex()->point() = Point_3(new_point[0],
-                                                      new_point[1],
-                                                      new_point[2]);
-
-              //Vertex_handle v = new_vertex->vertex();
-              typename CDT::Vertex_handle v_vdt = vertices[(i+1)%3];
-              // std::cout << "Setting new vertex as info" << std::endl;
-
-              vertices[(i+1)%3]->info() = new_vertex->vertex();
-              // std::cout << "Splitting facet" << std::endl;
-              P.split_facet(h1, new_vertex);
-
-              dolfin_assert(h2->facet()->facet_degree() == 3);
-              dolfin_assert(h2->prev()->vertex() == h1->vertex());
-              // std::cout << "Joining facet" << std::endl;
-              P.join_facet(new_diagonal);
-
-              //dolfin_assert(edge_count(h2) == 3);
-              // std::cout << "New facet size: " << h->facet()->facet_degree() << std::endl;
-              // std::cout << "Erasing facet" << std::endl;
-              faces.erase(f);
-              // std::cout << "Breaking" << std::endl;
-              break;
-            }
-          }
-        }
-      }
-    }
+    std::cout << "Done meshing. Num vertices: " << cdt.number_of_vertices() << std::endl;
 
     //P.normalize_border();
     // dolfin_assert(P.is_valid(false, 1));
+
+    // add the triangulation to the polyhedron
+    Add2DTriangulation<ExactHalfedge_DS> builder;
+    P.delegate(builder);
 
     return true;
   }
@@ -2387,11 +2139,9 @@ class PolyhedronUtils
     std::vector<std::pair<Facet_handle, Facet_handle> > intersections;
     CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
 
-    /* if (intersections.size() > 0) */
-    /*   std::cout << "Removing self intersections" << std::endl; */
-
     while (intersections.size() > 0)
     {
+      std::cout << "Removing self intersection (" << intersections.size() << ")" << std::endl;
       const typename Polyhedron::Facet_handle f1 = intersections.front().first;
       const typename Polyhedron::Facet_handle f2 = intersections.front().second;
 
@@ -2422,7 +2172,7 @@ class PolyhedronUtils
 
           do
           {
-            // std::cout << "Spreading out" << std::endl;
+            std::cout << "Spreading out 1" << std::endl;
             if (!current->is_border_edge())
             {
               if (to_be_removed2.count(current->opposite()->facet()) > 0)
@@ -2457,7 +2207,7 @@ class PolyhedronUtils
 
           do
           {
-            // std::cout << "Spreading out" << std::endl;
+            std::cout << "Spreading out 2" << std::endl;
             if (!current->is_border_edge())
             {
               if (to_be_removed1.count(current->opposite()->facet()) > 0)
@@ -2482,7 +2232,7 @@ class PolyhedronUtils
           break;
       }
 
-      // std::cout << "To be removed 1: " << to_be_removed1.size() << std::endl;
+      std::cout << "To be removed 1: " << to_be_removed1.size() << std::endl;
       for (typename Polyhedron::Face_handle f : to_be_removed1)
       {
         P.erase_facet(f->halfedge());
@@ -2490,7 +2240,7 @@ class PolyhedronUtils
         removed++;
       }
 
-      // std::cout << "To be removed 2: " << to_be_removed2.size() << std::endl;
+      std::cout << "To be removed 2: " << to_be_removed2.size() << std::endl;
       for (typename Polyhedron::Face_handle f : to_be_removed2)
       {
         P.erase_facet(f->halfedge());
