@@ -668,20 +668,70 @@ class PolyhedronUtils
        a[0],                       a[1],                      1 + (-a[0]*a[0]-a[1]*a[1])*(1-a[2])/den);
   }
   //-----------------------------------------------------------------------------
-  template <class HDS>
+  template <typename HDS, typename CDT>
   class Add2DTriangulation : public CGAL::Modifier_base<HDS>
   {
   public:
-    Add2DTriangulation(){}
+ Add2DTriangulation(const CDT& cdt, const typename CDT::Geom_traits::Aff_transformation_3& from_xy)
+   : cdt(cdt), rotate_from_xy(from_xy)
+    { }
 
     void operator()(HDS& hds)
     {
       CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
 
-      builder.begin_surface(0,0);
+      const std::size_t num_vertices = cdt.number_of_vertices();
+
+      // Count valid cells
+      std::size_t num_cells = 0;
+      for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
+           cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
+      {
+        if (cgal_cell->is_in_domain())
+        {
+          num_cells++;
+        }
+      }
+
+      builder.begin_surface(num_vertices,num_cells);
+
+      // Add vertices
+      std::size_t vertex_index = 0;
+      for (typename CDT::Finite_vertices_iterator cgal_vertex = cdt.finite_vertices_begin();
+           cgal_vertex != cdt.finite_vertices_end(); ++cgal_vertex)
+      {
+        // Transform point from xy plane to where it belongs in the  polyhendron (point is EPICK)
+        typename CDT::Geom_traits::Point_3 p = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_vertex->point()[0],
+                                                                                                 cgal_vertex->point()[1],
+                                                                                                 0));
+
+        // Add vertex (convert point to EPECK)
+        builder.add_vertex(typename HDS::Traits::Point_3(p.x(), p.y(), p.z()));
+
+        // Attach index to vertex and increment
+        cgal_vertex->info().second = vertex_index++;
+      }
+
+      // Add cells to mesh and build domain marker mesh function
+      std::size_t cell_index = 0;
+      for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
+           cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
+      {
+        // Add cell if it is in the domain
+        if (cgal_cell->is_in_domain())
+        {
+          builder.begin_facet();
+          builder.add_vertex_to_facet(cgal_cell->vertex(0)->info().second);
+          builder.add_vertex_to_facet(cgal_cell->vertex(1)->info().second);
+          builder.add_vertex_to_facet(cgal_cell->vertex(2)->info().second);
+          builder.end_facet();
+        }
+      }
 
       builder.end_surface();
     }
+    const CDT& cdt;
+    const typename CDT::Geom_traits::Aff_transformation_3 rotate_from_xy;
   };
 
   /// Attempts to triangulate a polygon in 3d by projecting vertices into the
@@ -708,7 +758,7 @@ class PolyhedronUtils
     typedef typename InexactKernel::Segment_2 InexactSegment_2;
     typedef typename InexactKernel::Segment_3 InexactSegment_3;
 
-    typedef CGAL::Triangulation_vertex_base_with_info_2<Vertex_handle, InexactKernel> Vb;
+    typedef CGAL::Triangulation_vertex_base_with_info_2<std::pair<Vertex_handle, std::size_t>, InexactKernel> Vb;
     typedef CGAL::Delaunay_mesh_face_base_2<InexactKernel> Fb;
     typedef CGAL::Triangulation_data_structure_2<Vb,Fb> TDS;
     typedef CGAL::No_intersection_tag Itag;
@@ -805,7 +855,7 @@ class PolyhedronUtils
         // std::cout << " " << p_2d << ", ";
 
         vertices.push_back(cdt.insert(p_2d));
-        vertices.back()->info() = current->vertex();
+        vertices.back()->info().first = current->vertex();
 
         prev = p;
         current = current->next();
@@ -823,7 +873,7 @@ class PolyhedronUtils
     {
       for (std::size_t i = 0; i < vertices.size()-1; i++)
       {
-        const Point_3& a = vertices[i]->info()->point(), b = vertices[+1]->info()->point();
+        const Point_3& a = vertices[i]->info().first->point(), b = vertices[+1]->info().first->point();
         const InexactSegment_2 s(vertices[i]->point(), vertices[i+1]->point());
         const Segment_3 original(a, b);
 
@@ -894,7 +944,9 @@ class PolyhedronUtils
     // dolfin_assert(P.is_valid(false, 1));
 
     // add the triangulation to the polyhedron
-    Add2DTriangulation<ExactHalfedge_DS> builder;
+    rotation.inverse();
+    Add2DTriangulation<typename Polyhedron::HalfedgeDS, CDT> builder(cdt,
+                                                                     rotation);
     P.delegate(builder);
 
     return true;
