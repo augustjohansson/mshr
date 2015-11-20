@@ -1838,6 +1838,9 @@ namespace
     {
       std::cout << "Filtering facets" << std::endl;
 
+      if (!q)
+        q = get_query_structure();
+
       typedef AABB_Tree::Point_and_primitive_id Point_and_primitive_id;
       typedef Exact_Polyhedron_3::Face_handle Face_handle;
       typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;

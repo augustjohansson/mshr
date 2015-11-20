@@ -146,7 +146,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// point
   void filter_facets(dolfin::Point start,
                      double threshold,
-                     std::shared_ptr<CSGCGALDomain3DQueryStructure> q);
+                     std::shared_ptr<CSGCGALDomain3DQueryStructure> q=std::shared_ptr<CSGCGALDomain3DQueryStructure>());
 
   void inside_out();
 
