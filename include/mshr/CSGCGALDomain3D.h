@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2014 Benjamin Kehlet
+// Copyright (C) 2013-2015 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -54,6 +54,9 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Construct polyhedron from CSG geometry
   CSGCGALDomain3D(const mshr::CSGGeometry &csg);
 
+  CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
+                  const std::vector<std::array<std::size_t, 3>>& facets);
+
   /// @brief Destructor
   ~CSGCGALDomain3D();
 
@@ -91,6 +94,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Test if any facets intersects
   bool is_selfintersecting(bool verbose=false) const;
 
+  std::size_t remove_selfintersections();
+
   /// @brief Save polyhedron to off file
   /// @param filename Filename to write to
   void save_off(std::string filename) const;
@@ -98,10 +103,11 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   // TODO: Define iterators to be more memory friendly
 
   /// @brief Output vertices in double precision
-  void get_vertices(std::vector<dolfin::Point> &v) const;
+  /// This outputs as a flattened array
+  std::unique_ptr<std::vector<double>> get_vertices() const;
 
   /// @brief Output facets as indices to the vertices array
-  void get_facets(std::vector<std::array<std::size_t, 3> > &f) const;
+  std::unique_ptr<std::vector<std::size_t>> get_facets() const;
 
   /// @brief get one point per hole, strictly inside the hole.
   /// @param holes the returned points
@@ -147,13 +153,20 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// A hole is a connected sequence of boundary edges
   std::size_t num_holes() const;
 
-  /// @brief Close and triangulate holes. Experimental.
-  void close_holes(std::size_t max=0, std::size_t offset=0);
+  /// @brief Close and triangulate all holes. Experimental.
+  void close_holes();
+
+  /// @brief Close and triangulate hole. Experimental.
+  void close_hole(std::size_t hole);
+
+  // @brief Reconstruct surface from point set. Experimental
+  std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const CSGCGALDomain3D& c);
 
+  // FIXME: Make this private again
   // private :
   std::unique_ptr<CSGCGALDomain3DImpl> impl;
 };

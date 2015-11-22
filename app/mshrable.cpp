@@ -57,7 +57,7 @@ void handle_commandline(int argc, char** argv, po::variables_map &vm)
     ("outfile,o",    po::value<std::string>(), "Filename of generated Dolfin mesh")
     ("resolution,r", po::value<double>()->default_value(15.0), "Resolution of result mesh")
     ("stats,s", "Write some statistics of the mesh to stdout")
-    ("polyout", po::value<std::string>(), "Write the polyhedron to .poly which Tetgen can read (and do not create a mesh)")
+    ("polyout", po::value<std::string>(), "Write the polyhedron to a .off file (and do not create a mesh)")
     ("polystats", "Write statistics of polyhedron (and do not create a mesh")
     ("backend,b", po::value<std::string>()->default_value("cgal"), "Use 3D mesh generation backend [tetgen|cgal]")
     ("degenerate_tolerance", po::value<double>()->default_value(1e-12), "Tolerance for considering a facet as degenerate. Set to 0 to not remove degenerate facets")
@@ -129,21 +129,13 @@ int main(int argc, char** argv)
     {
       std::string extension = boost::filesystem::extension(vm["polyout"].as<std::string>());
 
-      if (extension == ".poly")
-      {
-        // Write the polyhedron to tetgen's file format
-        mshr::TetgenFileWriter::write(domain,
-                                      vm["polyout"].as<std::string>());
-      }
-      else if (extension == ".off")
-      {
-        domain.save_off(vm["polyout"].as<std::string>());
-      }
-      else
+      if (extension != ".off")
       {
         std::cerr << "Unknown file type: " << extension << std::endl;
         exit(1);
       }
+
+      domain.save_off(vm["polyout"].as<std::string>());
     }
 
     if (vm.count("polystats"))
@@ -153,26 +145,23 @@ int main(int argc, char** argv)
   }
 
   // Generate the mesh
-  dolfin::Mesh m;
-
-  mshr::generate(m,
-                 surf,
-                 vm["resolution"].as<double>(),
-                 vm["backend"].as<std::string>());
+  std::shared_ptr<dolfin::Mesh> m = mshr::generate_mesh(surf,
+                                                        vm["resolution"].as<double>(),
+                                                        vm["backend"].as<std::string>());
 
   // Output mesh if requested
   if (vm.count("outfile"))
   {
     dolfin::File f(vm["outfile"].as<std::string>());
-    f << m;
+    f << *m;
   }
     
   if (vm.count("stats"))
-    print_mesh_statistics(m);
+    print_mesh_statistics(*m);
 
   if (vm.count("check-mesh"))
   {
-    if (!mshr::DolfinMeshUtils::check_mesh(m))
+    if (!mshr::DolfinMeshUtils::check_mesh(*m))
     {
       std::cout << "  Error: Mesh check failed" << std::endl;
       return EXIT_FAILURE;

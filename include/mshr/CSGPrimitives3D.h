@@ -179,6 +179,9 @@ namespace mshr
     // Create triangulated polyhedron from surface of mesh
     Surface3D(std::shared_ptr<const dolfin::Mesh> mesh);
 
+    // Create triangulate polyhedron on surface of subdomain of mesh
+    Surface3D(std::shared_ptr<const dolfin::Mesh> mesh, std::size_t cell_domain);
+
     /// @brief Informal string representation
     /// @return The description string
     std::string str(bool verbose) const;
@@ -208,6 +211,9 @@ namespace mshr
 
     /// @brief Flip all facets
     bool flip_facets;
+
+    std::size_t cell_domain;
+    bool use_cell_domain;
   };
 
   /// @brief An axis-aligned ellipsoid
@@ -235,7 +241,7 @@ namespace mshr
     const std::size_t _segments;
   };
 
-  /// @brief A 2D polygon extruded alogn the z axis to 3D
+  /// @brief A 2D polygon extruded along the z axis to 3D
   class Extrude2D : public CSGPrimitive3D
   {
    public :

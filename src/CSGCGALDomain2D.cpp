@@ -430,7 +430,10 @@ static inline void add_simple_polygon(std::map<Point_2, std::size_t>& vertices,
 
   std::size_t offset = 0;
   while (p.edge(offset).squared_length() < truncate_tolerance)
+  {
     offset++;
+    dolfin_assert(offset < p.size());
+  }
 
   Point_2 prev = p.vertex(offset);
   offset++;
@@ -454,7 +457,7 @@ static inline void add_simple_polygon(std::map<Point_2, std::size_t>& vertices,
         const std::size_t vertex_number = sit->second;;
 
         /* std::pair<Iterator, bool> i = */ vertices.insert(std::make_pair(s.target(), vertex_number));
-        dolfin_assert(!i.second);
+        //dolfin_assert(!i.second);
       }
       else
       {
@@ -464,7 +467,7 @@ static inline void add_simple_polygon(std::map<Point_2, std::size_t>& vertices,
           // target points exists in vertex_map. Insert the source point with the same vertex number
           const std::size_t vertex_number = tit->second;
           /* std::pair<Iterator, bool> i = */ vertices.insert(std::make_pair(s.source(), vertex_number));
-          dolfin_assert(i.second);
+          //dolfin_assert(i.second);
         }
         else
         {
@@ -485,7 +488,7 @@ static inline void add_simple_polygon(std::map<Point_2, std::size_t>& vertices,
       if (sit == vertices.end())
       {
         std::pair<Iterator, bool> i = vertices.insert(std::make_pair(s.source(), num_vertices));
-        dolfin_assert(!i.second);
+        dolfin_assert(i.second);
         sit = i.first;
         num_vertices++;
       }
