@@ -71,7 +71,8 @@ namespace mshr
     /// @brief get number of segments used when computing polygonal approximation
     std::size_t segments() const { return _segments; }
 
-    bool point_in_domain(dolfin::Point p) const;
+    virtual PointStatus point_status(const dolfin::Point& p) const;
+
 
   private:
     dolfin::Point c;
@@ -113,7 +114,7 @@ namespace mshr
     /// @brief get resolution when computing polygonal approximation
     std::size_t segments() const { return _segments; }
 
-    bool point_in_domain(dolfin::Point p) const;
+    virtual PointStatus point_status(const dolfin::Point& p) const;
 
   private:
     dolfin::Point c;
@@ -146,7 +147,7 @@ namespace mshr
     /// @brief get second corner
     dolfin::Point second_corner() const { return b; }
 
-    bool point_in_domain(dolfin::Point p) const;
+    virtual PointStatus point_status(const dolfin::Point& p) const;
 
   private:
     const dolfin::Point a, b;
@@ -176,7 +177,7 @@ namespace mshr
     /// @brief get vertices in polygon. Can be modified inplace.
     const std::vector<dolfin::Point>& vertices() const { return _vertices; }
 
-    // bool point_in_domain(dolfin::Point p) const;
+    virtual PointStatus point_status(const dolfin::Point& p) const;
 
   private:
     const std::vector<dolfin::Point> _vertices;

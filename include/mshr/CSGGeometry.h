@@ -43,6 +43,13 @@ namespace mshr
     virtual ~CSGGeometry();
 
    public:
+    enum PointStatus
+    {
+      INTERIOR,
+      BOUNDARY,
+      EXTERIOR
+    };
+
     /// Return dimension of geometry
     virtual std::size_t dim() const = 0;
 
@@ -64,7 +71,9 @@ namespace mshr
     /// @brief Has subdomains been set
     bool has_subdomains() const;
 
-    virtual bool point_in_domain(dolfin::Point p) const;
+    /// @brief Locate point.
+    /// Boundary is computed wrt to a small (round error) tolerance
+    virtual PointStatus point_status(const dolfin::Point& p) const = 0;
 
     // return an axis aligned bounding box.
     // Note that the AABB may be far from minimal (but is guaranteed to bound

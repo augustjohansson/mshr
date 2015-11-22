@@ -39,6 +39,8 @@ namespace mshr
     /// @return get dimension of geometry
     std::size_t dim() const { return 3; }
 
+    virtual PointStatus point_status(const dolfin::Point& p) const;
+
   };
 
   // TODO: Make sphere a special case of ellipsoid.

@@ -59,6 +59,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Union; }
 
+    PointStatus point_status(const dolfin::Point& p) const;
+
     const std::shared_ptr<CSGGeometry> _g0;
     const std::shared_ptr<CSGGeometry> _g1;
   };
@@ -76,6 +78,8 @@ namespace mshr
 
     /// @brief get informal string representation
     std::string str(bool verbose) const;
+
+    PointStatus point_status(const dolfin::Point& p) const;
 
     Type getType() const { return CSGGeometry::Difference; }
 
@@ -97,6 +101,8 @@ namespace mshr
 
     /// @brief get informal string representation
     std::string str(bool verbose) const;
+
+    PointStatus point_status(const dolfin::Point& p) const;
 
     Type getType() const { return CSGGeometry::Intersection; }
 
@@ -120,6 +126,8 @@ namespace mshr
 
     /// @brief get informal string representation
     std::string str(bool verbose) const;
+
+    PointStatus point_status(const dolfin::Point& p) const;
 
     Type getType() const { return CSGGeometry::Translation; }
 
@@ -148,9 +156,9 @@ namespace mshr
                dolfin::Point c,
                double scale_factor);
 
-
-
     std::string str(bool verbose) const;
+
+    PointStatus point_status(const dolfin::Point& p) const;
 
     Type getType() const { return CSGGeometry::Scaling; }
 
@@ -191,6 +199,8 @@ namespace mshr
                 double theta);
     Type getType() const { return CSGGeometry::Rotation; }
     std::string str(bool verbose) const;
+
+    PointStatus point_status(const dolfin::Point& p) const;
 
     const std::shared_ptr<CSGGeometry> g;
     const dolfin::Point rot_axis;
