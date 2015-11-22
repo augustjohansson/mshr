@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -75,9 +75,15 @@ std::string Circle::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Circle::point_in_domain(dolfin::Point p) const
+CSGGeometry::PointStatus Circle::point_status(const dolfin::Point& p) const
 {
-  return (p-c).norm() < _r;
+  const double r = (p-c).norm();
+  if (r < _r-DOLFIN_EPS)
+    return INTERIOR;
+  else if (r > _r+DOLFIN_EPS)
+    return EXTERIOR;
+  else
+    return BOUNDARY;
 }
 //-----------------------------------------------------------------------------
 // Ellipse
@@ -120,11 +126,17 @@ std::string Ellipse::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Ellipse::point_in_domain(dolfin::Point p) const
+CSGGeometry::PointStatus Ellipse::point_status(const dolfin::Point& p) const
 {
   const double i = (p.x()-c.x())/a();
   const double j = (p.y()-c.y())/b();
-  return i*i+j*j < 1;
+  const double r = i*i+j*j;
+  if (r < 1.-DOLFIN_EPS)
+    return INTERIOR;
+  else if (r > 1.+DOLFIN_EPS)
+    return EXTERIOR;
+  else
+    return BOUNDARY;
 }
 //-----------------------------------------------------------------------------
 // Rectangle
@@ -159,10 +171,10 @@ std::string Rectangle::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-bool Rectangle::point_in_domain(dolfin::Point p) const
+CSGGeometry::PointStatus Rectangle::point_status(const dolfin::Point& p) const
 {
   dolfin_not_implemented();
-  return false;
+  return EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // Polygon
@@ -218,7 +230,7 @@ std::string Polygon::str(bool verbose) const
 bool Polygon::ccw() const
 {
   double signed_area = 0.0;
-  
+
   dolfin::Point prev = _vertices.back();
   for (std::vector<dolfin::Point>::const_iterator it = _vertices.begin(),
 	 v_end = _vertices.end();
@@ -232,9 +244,9 @@ bool Polygon::ccw() const
   return signed_area > 0;
 }
 //-----------------------------------------------------------------------------
-// bool Polygon::point_in_domain(dolfin::Point p) const
-// {
-//   dolfin_not_implemented();
-//   return false;
-// }
+CSGGeometry::PointStatus Polygon::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
+}
 }

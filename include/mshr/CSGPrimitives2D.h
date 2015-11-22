@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -71,8 +71,7 @@ namespace mshr
     /// @brief get number of segments used when computing polygonal approximation
     std::size_t segments() const { return _segments; }
 
-    virtual PointStatus point_status(const dolfin::Point& p) const;
-
+    PointStatus point_status(const dolfin::Point& p) const;
 
   private:
     dolfin::Point c;
@@ -100,6 +99,8 @@ namespace mshr
     /// @param verbose  Verbosity level
     std::string str(bool verbose) const;
 
+    PointStatus point_status(const dolfin::Point& p) const;
+
     Type getType() const { return CSGGeometry::Ellipse; }
 
     /// @brief get center of ellipse
@@ -113,8 +114,6 @@ namespace mshr
 
     /// @brief get resolution when computing polygonal approximation
     std::size_t segments() const { return _segments; }
-
-    virtual PointStatus point_status(const dolfin::Point& p) const;
 
   private:
     dolfin::Point c;
@@ -162,7 +161,7 @@ namespace mshr
 
     /// @brief Create polygon defined by the given vertices. Vertices must be in counter-clockwise order and free of self-intersections.
     ///
-    /// @param vertices A vector of dolfin::Points. Vertices are copied into the object. 
+    /// @param vertices A vector of dolfin::Points. Vertices are copied into the object.
     Polygon(const std::vector<dolfin::Point>& vertices);
 
     /// @brief get informal string representation

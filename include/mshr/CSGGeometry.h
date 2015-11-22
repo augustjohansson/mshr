@@ -73,6 +73,7 @@ namespace mshr
 
     /// @brief Locate point.
     /// Boundary is computed wrt to a small (round error) tolerance
+    /// Only implemented in 2D
     virtual PointStatus point_status(const dolfin::Point& p) const = 0;
 
     // return an axis aligned bounding box.

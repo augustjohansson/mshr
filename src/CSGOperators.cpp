@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg
+// Copyright (C) 2012 Anders Logg, 2013-2015 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -6,17 +6,16 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
 // Modified by Johannes Ring, 2012
-// Modified by Benjamin Kehlet, 2013
 
 #include <mshr/CSGOperators.h>
 
@@ -81,6 +80,12 @@ std::string CSGUnion::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGUnion::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
+}
+//-----------------------------------------------------------------------------
 // CSGDifference
 //-----------------------------------------------------------------------------
 CSGDifference::CSGDifference(std::shared_ptr<CSGGeometry> g0,
@@ -124,6 +129,12 @@ std::string CSGDifference::str(bool verbose) const
   }
 
   return s.str();
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGDifference::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGIntersection
@@ -171,11 +182,17 @@ std::string CSGIntersection::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGIntersection::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
+}
+//-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
 CSGTranslation::CSGTranslation(std::shared_ptr<CSGGeometry> g,
                                dolfin::Point t)
-  : g(g), t(t) 
+  : g(g), t(t)
 {
   assert(g);
 
@@ -199,6 +216,12 @@ std::string CSGTranslation::str(bool verbose) const
   }
 
   return s.str();
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGTranslation::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGScaling
@@ -246,6 +269,12 @@ std::string CSGScaling::str(bool verbose) const
   }
 
   return ss.str();
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGScaling::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 // CSGRotation
@@ -328,6 +357,12 @@ std::string CSGRotation::str(bool verbose) const
   }
 
   return ss.str();
+}
+//-----------------------------------------------------------------------------
+CSGGeometry::PointStatus CSGRotation::point_status(const dolfin::Point& p) const
+{
+  dolfin_not_implemented();
+  return EXTERIOR;
 }
 //-----------------------------------------------------------------------------
 }

@@ -82,12 +82,6 @@ bool CSGGeometry::has_subdomains() const
   return subdomains.size() > 0;
 }
 //-----------------------------------------------------------------------------
-bool CSGGeometry::point_in_domain(dolfin::Point) const
-{
-  dolfin_not_implemented();
-  return false;
-}
-//-----------------------------------------------------------------------------
 std::pair<dolfin::Point, dolfin::Point> CSGGeometry::bounding_box() const
 {
   dolfin_not_implemented();
