@@ -673,10 +673,12 @@ class PolyhedronUtils
   public:
  Add2DTriangulation(const CDT& cdt,
                     const typename CDT::Geom_traits::Aff_transformation_3& from_xy,
+                    const double z,
                     const typename CDT::Vertex_handle v0,
                     const typename CDT::Vertex_handle v1)
    : cdt(cdt),
       rotate_from_xy(from_xy),
+      z(z),
       v0_2d(v0),
       v1_2d(v1),
       v0_initialized(false),
@@ -712,7 +714,7 @@ class PolyhedronUtils
         // Transform point from xy plane to where it belongs in the  polyhendron (point is EPICK)
         typename CDT::Geom_traits::Point_3 p = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_vertex->point()[0],
                                                                                                  cgal_vertex->point()[1],
-                                                                                                 0));
+                                                                                                 z));
 
         // Add vertex (convert point to EPECK)
         typename HDS::Vertex_handle h = builder.add_vertex(typename HDS::Traits::Point_3(p.x(),
@@ -756,6 +758,7 @@ class PolyhedronUtils
     }
     const CDT& cdt;
     const typename CDT::Geom_traits::Aff_transformation_3 rotate_from_xy;
+    const double z;
     const typename CDT::Vertex_handle v0_2d, v1_2d;
     typename HDS::Vertex_handle v0, v1;
     bool v0_initialized, v1_initialized;
@@ -847,9 +850,9 @@ class PolyhedronUtils
 
     // Compute rotation that will rotate the fitting plane to the xy plane
     const CGAL::Aff_transformation_3<InexactKernel> rotation = rotate_to_xy(fitting_plane.orthogonal_vector());
-    double z = 0;//  = rotation.transform(InexactPoint_3(CGAL::to_double(h->vertex()->point()[0]),
-    //                              CGAL::to_double(h->vertex()->point()[1]),
-    //                                                 CGAL::to_double(h->vertex()->point()[2])))[2];
+    const InexactPoint_3 point_on_plane = fitting_plane.point();
+    const double z = rotation.transform(point_on_plane)[2];
+    double max_z = 0.;
 
     // std::cout << "Rotate normal: " << rotation.transform(fitting_plane.orthogonal_vector()) << std::endl;
     dolfin_assert(dolfin::near(fitting_plane.orthogonal_vector().squared_length(), 1, DOLFIN_EPS_LARGE));
@@ -874,7 +877,7 @@ class PolyhedronUtils
         const InexactPoint_3 rotated = rotation.transform(InexactPoint_3(CGAL::to_double(p[0]),
                                                                          CGAL::to_double(p[1]),
                                                                          CGAL::to_double(p[2])));
-        z += rotated[2];
+        max_z = std::max(max_z, std::abs(rotated.z()-z));
         // std::cout << " " << rotated << ", ";
 
         const InexactPoint_2 p_2d(rotated[0], rotated[1]);
@@ -891,8 +894,6 @@ class PolyhedronUtils
       // std::cout << std::endl;
     }
 
-    // std::cout << "Size of points: " << vertices.size() << std::endl;
-    z /= vertices.size();
 
     // Check if any of the edges intersect (before actually adding the
     // constrained edges to the triangulation
