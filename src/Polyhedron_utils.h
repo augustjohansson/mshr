@@ -671,8 +671,16 @@ class PolyhedronUtils
   class Add2DTriangulation : public CGAL::Modifier_base<HDS>
   {
   public:
- Add2DTriangulation(const CDT& cdt, const typename CDT::Geom_traits::Aff_transformation_3& from_xy)
-   : cdt(cdt), rotate_from_xy(from_xy)
+ Add2DTriangulation(const CDT& cdt,
+                    const typename CDT::Geom_traits::Aff_transformation_3& from_xy,
+                    const typename CDT::Vertex_handle v0,
+                    const typename CDT::Vertex_handle v1)
+   : cdt(cdt),
+      rotate_from_xy(from_xy),
+      v0_2d(v0),
+      v1_2d(v1),
+      v0_initialized(false),
+      v1_initialized(false)
     { }
 
     void operator()(HDS& hds)
@@ -692,27 +700,41 @@ class PolyhedronUtils
         }
       }
 
-      builder.begin_surface(num_vertices,num_cells);
+      builder.begin_surface(num_vertices, num_cells);
 
       // Add vertices
       std::size_t vertex_index = 0;
       for (typename CDT::Finite_vertices_iterator cgal_vertex = cdt.finite_vertices_begin();
            cgal_vertex != cdt.finite_vertices_end(); ++cgal_vertex)
       {
+        typename CDT::Vertex_handle current = cgal_vertex;
+
         // Transform point from xy plane to where it belongs in the  polyhendron (point is EPICK)
         typename CDT::Geom_traits::Point_3 p = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_vertex->point()[0],
                                                                                                  cgal_vertex->point()[1],
                                                                                                  0));
 
         // Add vertex (convert point to EPECK)
-        builder.add_vertex(typename HDS::Traits::Point_3(p.x(), p.y(), p.z()));
+        typename HDS::Vertex_handle h = builder.add_vertex(typename HDS::Traits::Point_3(p.x(),
+                                                                                         p.y(),
+                                                                                         p.z()));
+        if (current == v0_2d)
+        {
+          v0 = h;
+          v0_initialized = true;
+        }
+        else if (current == v1_2d)
+        {
+          v1 = h;
+          v1_initialized = true;
+        }
 
         // Attach index to vertex and increment
         cgal_vertex->info().second = vertex_index++;
       }
 
       // Add cells to mesh and build domain marker mesh function
-      std::size_t cell_index = 0;
+      // std::size_t cell_index = 0;
       for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
            cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
       {
@@ -728,9 +750,15 @@ class PolyhedronUtils
       }
 
       builder.end_surface();
+
+      dolfin_assert(v0_initialized);
+      dolfin_assert(v1_initialized);
     }
     const CDT& cdt;
     const typename CDT::Geom_traits::Aff_transformation_3 rotate_from_xy;
+    const typename CDT::Vertex_handle v0_2d, v1_2d;
+    typename HDS::Vertex_handle v0, v1;
+    bool v0_initialized, v1_initialized;
   };
 
   /// Attempts to triangulate a polygon in 3d by projecting vertices into the
@@ -740,12 +768,12 @@ class PolyhedronUtils
   /// the return vector is empty
   template <typename Polyhedron>
   static bool triangulate_polygon_3d(Polyhedron& P,
-                                     typename Polyhedron::Halfedge_handle h,
+                                     const typename Polyhedron::Halfedge_handle h,
                                      bool check_for_intersections = true)
   {
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
     typedef typename Polyhedron::Vertex_handle Vertex_handle;
-    typedef typename Polyhedron::Facet_handle Facet_handle;
+    // typedef typename Polyhedron::Facet_handle Facet_handle;
     typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Traits::Segment_3 Segment_3;
 
@@ -943,9 +971,10 @@ class PolyhedronUtils
     // dolfin_assert(P.is_valid(false, 1));
 
     // add the triangulation to the polyhedron
-    rotation.inverse();
     Add2DTriangulation<typename Polyhedron::HalfedgeDS, CDT> builder(cdt,
-                                                                     rotation);
+                                                                     rotation.inverse(),
+                                                                     vertices[0],
+                                                                     vertices[1]);
     P.delegate(builder);
 
     return true;

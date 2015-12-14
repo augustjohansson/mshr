@@ -113,7 +113,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @param holes the returned points
   /// @param q a query structure returned from get_query_structure()
   void get_points_in_holes(std::vector<dolfin::Point>& holes,
-                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q) const;
+                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q=std::shared_ptr<CSGCGALDomain3DQueryStructure>()) const;
 
   /// @brief Attempt to remove degenerate facets.
   void remove_degenerate_facets(double tolerance);
@@ -152,6 +152,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   /// A hole is a connected sequence of boundary edges
   std::size_t num_holes() const;
+
+  std::size_t num_disconnected_parts() const;
 
   /// @brief Close and triangulate all holes. Experimental.
   void close_holes();
