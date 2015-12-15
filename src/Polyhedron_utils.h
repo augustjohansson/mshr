@@ -974,9 +974,29 @@ class PolyhedronUtils
     // add the triangulation to the polyhedron
     Add2DTriangulation<typename Polyhedron::HalfedgeDS, CDT> builder(cdt,
                                                                      rotation.inverse(),
+                                                                     z,
                                                                      vertices[0],
                                                                      vertices[1]);
     P.delegate(builder);
+
+    // Find the border edge incident to "inserted h"
+    const typename Polyhedron::Halfedge_around_vertex_circulator start = builder.v0->vertex_begin();
+    typename Polyhedron::Halfedge_around_vertex_circulator current = start;
+
+    do
+    {
+      if (current->is_border())
+        break;
+
+      current++;
+    } while (current != start);
+
+    if (!current->is_border())
+      dolfin::dolfin_error("Polyhedron_utils.h",
+                           "Locating border edge",
+                           "locating border edge");
+
+    P.join_loop(h, current);
 
     return true;
   }
