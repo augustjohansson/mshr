@@ -691,6 +691,11 @@ class PolyhedronUtils
 
       const std::size_t num_vertices = cdt.number_of_vertices();
 
+      // Find the face incident to both v0 and v1
+      // We will use this to check the orientation of the faces when they are
+      // inserted into the 3D polyhedron
+      typename CDT::Face_handle f;
+
       // Count valid cells
       std::size_t num_cells = 0;
       for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
@@ -699,8 +704,16 @@ class PolyhedronUtils
         if (cgal_cell->is_in_domain())
         {
           num_cells++;
+
+          if (cgal_cell->has_vertex(v0_2d) && cgal_cell->has_vertex(v1_2d))
+          {
+            f = cgal_cell;
+          }
         }
       }
+
+      // Check the order of the vertices
+      const bool flip = ((f->index(v1_2d)+1)%3 == f->index(v0_2d));
 
       builder.begin_surface(num_vertices, num_cells);
 
@@ -711,7 +724,7 @@ class PolyhedronUtils
       {
         typename CDT::Vertex_handle current = cgal_vertex;
 
-        // Transform point from xy plane to where it belongs in the  polyhendron (point is EPICK)
+        // Transform point from xy plane to where it belongs in the polyhendron (2D point is EPICK)
         typename CDT::Geom_traits::Point_3 p = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_vertex->point()[0],
                                                                                                  cgal_vertex->point()[1],
                                                                                                  z));
@@ -745,8 +758,16 @@ class PolyhedronUtils
         {
           builder.begin_facet();
           builder.add_vertex_to_facet(cgal_cell->vertex(0)->info().second);
-          builder.add_vertex_to_facet(cgal_cell->vertex(1)->info().second);
-          builder.add_vertex_to_facet(cgal_cell->vertex(2)->info().second);
+          if (flip)
+          {
+            builder.add_vertex_to_facet(cgal_cell->vertex(2)->info().second);
+            builder.add_vertex_to_facet(cgal_cell->vertex(1)->info().second);
+          }
+          else
+          {
+            builder.add_vertex_to_facet(cgal_cell->vertex(1)->info().second);
+            builder.add_vertex_to_facet(cgal_cell->vertex(2)->info().second);
+          }
           builder.end_facet();
         }
       }
