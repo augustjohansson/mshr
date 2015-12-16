@@ -1017,11 +1017,295 @@ class PolyhedronUtils
                            "Locating border edge",
                            "locating border edge");
 
+    std::cout << "2D: " << vertices[0]->point() << std::endl;
+    std::cout << "Original: " << h->vertex()->point() << std::endl;
+    std::cout << "Original Next: " << h->next()->vertex()->point() << std::endl;
+    std::cout << "Original prev: " << h->prev()->vertex()->point() << std::endl;
+    std::cout << "Inserted: " << current->vertex()->point() << std::endl;
+    std::cout << "Inserted next: " << current->next()->vertex()->point() << std::endl;
+    std::cout << "Inserted prev: " << current->prev()->vertex()->point() << std::endl;
+    std::cout << "Vertex degree: " << current->vertex()->vertex_degree() << std::endl;
+
+
+    std::cout << "Joining loop" << std::endl;
+
+    //
     P.join_loop(h, current);
+
+    std::cout << "H degree: " << h->facet()->facet_degree() << std::endl;
+    std::cout << "Hole: " << (h->is_border_edge() ? "Yes" : "No") << std::endl;
 
     return true;
   }
   //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  std::pair<double, double> evaluate_planarity(typename Polyhedron::Halfedge_handle from,
+                                               typename Polyhedron::Halfedge_handle to)
+  {
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+    typedef CGAL::Exact_predicates_inexact_constructions_kernel InexactKernel;
+    typedef typename InexactKernel::Plane_3 InexactPlane_3;
+    typedef typename InexactKernel::Segment_3 InexactSegment_3;
+    typedef typename InexactKernel::Vector_3 InexactVector_3;
+    typedef typename InexactKernel::Point_3 InexactPoint_3;
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+
+    std::vector<InexactSegment_3> segments;
+    Halfedge_handle current = from;
+    while (current != to)
+    {
+      const Point_3& s1 = current->vertex()->point();
+      const Point_3& s2 = current->next()->vertex()->point();
+      segments.push_back(InexactSegment_3(InexactPoint_3(CGAL::to_double(s1[0]),
+                                                         CGAL::to_double(s1[1]),
+                                                         CGAL::to_double(s1[2])),
+                                          InexactPoint_3(CGAL::to_double(s2[0]),
+                                                         CGAL::to_double(s2[1]),
+                                                         CGAL::to_double(s2[2]))));
+      current = current->next();
+    }
+
+    InexactPlane_3 fitting_plane;
+    CGAL::linear_least_squares_fitting_3(segments.begin(),
+                                         segments.end(),
+                                         fitting_plane,
+                                         CGAL::Dimension_tag<1>());
+
+    const InexactVector_3 orthogonal_vector = fitting_plane.orthogonal_vector()/sqrt(CGAL::to_double(fitting_plane.orthogonal_vector().squared_length()));
+
+    dolfin_assert(dolfin::near(orthogonal_vector.squared_length(), 1., DOLFIN_EPS_LARGE));
+
+    double max_distance = 0.;
+    double min_cos_angle = 1.;
+
+    current = from;;
+    while (current != to)
+    {
+      const Point_3& p1 = current->vertex()->point();
+      const InexactPoint_3 p1_inexact(CGAL::to_double(p1[0]),
+                                      CGAL::to_double(p1[1]),
+                                      CGAL::to_double(p1[2]));
+
+      const Point_3& next = current->next()->vertex()->point();
+      const InexactPoint_3 next_inexact(CGAL::to_double(next[0]),
+                                        CGAL::to_double(next[1]),
+                                        CGAL::to_double(next[2]));
+
+      const InexactVector_3 current_vector = (p1_inexact-next_inexact)/sqrt(CGAL::to_double((p1_inexact-next_inexact).squared_length()));
+      dolfin_assert(dolfin::near(current_vector.squared_length(), 1., DOLFIN_EPS_LARGE));
+
+      // Check if the angle between this vector and the fitting plane is acceptable
+      min_cos_angle = std::min(min_cos_angle,
+                               CGAL::abs(current_vector*orthogonal_vector));
+
+      max_distance = std::max(max_distance,
+                              sqrt((p1_inexact-fitting_plane.projection(p1_inexact)).squared_length()));
+    }
+
+    return std::make_pair(max_distance, min_cos_angle);
+  }
+  //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static std::pair<typename Polyhedron::Halfedge_handle, typename Polyhedron::Halfedge_handle>
+  find_best_cut (Polyhedron& P,
+                 const typename Polyhedron::Halfedge_handle h)
+  {
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+    typedef CGAL::Exact_predicates_inexact_constructions_kernel InexactKernel;
+    typedef typename InexactKernel::Plane_3 InexactPlane_3;
+    typedef typename InexactKernel::Point_3 InexactPoint_3;
+    typedef typename InexactKernel::Vector_3 InexactVector_3;
+    typedef typename InexactKernel::Segment_3 InexactSegment_3;
+
+    if (true)
+    {
+      std::cout << "Splitting hole and triangualting" << std::endl;
+      std::cout << "Polygon ";
+      typename Polyhedron::Halfedge_handle current = h;
+      do
+      {
+        std::cout << current->vertex()->point() << ", ";
+        current = current->next();
+      } while (current != h);
+
+      std::cout << std::endl;
+      { int tmp; std::cin >> tmp; }
+    }
+
+    Halfedge_handle h1, h2;
+    double min_distance = std::numeric_limits<double>::max();
+
+    Halfedge_handle current1 = h->next()->next();
+    const Halfedge_handle current1_end = h->prev()->prev();
+    do
+    {
+      // std::cout << "Current1 " << current1->vertex()->point() << std::endl;
+      Halfedge_handle current2 = current1->next()->next();
+      const Halfedge_handle current2_end = current1->prev();
+      do
+      {
+        /* std::cout << "  Current 2" << std::endl; */
+        /* std::cout << "Segment " << current1->vertex()->point() << ", " << current2->vertex()->point() << std::endl; */
+
+        double max_distance_local = 0.;
+        bool candidate_ok = true;
+
+        // Compute fitting plane of segments from current1 to current2
+        // std::cout << "Compute fit plane 1" << std::endl;
+        {
+          InexactPlane_3 fitting_plane;
+          std::vector<InexactSegment_3> segments;
+          Halfedge_handle current3 = current1;
+          while (current3 != current2)
+          {
+            const Point_3& s1 = current3->vertex()->point();
+            const Point_3& s2 = current3->next()->vertex()->point();
+            segments.push_back(InexactSegment_3(InexactPoint_3(CGAL::to_double(s1[0]),
+                                                               CGAL::to_double(s1[1]),
+                                                               CGAL::to_double(s1[2])),
+                                                InexactPoint_3(CGAL::to_double(s2[0]),
+                                                               CGAL::to_double(s2[1]),
+                                                               CGAL::to_double(s2[2]))));
+            current3 = current3->next();
+          }
+
+          /* const double fit_quality = */ CGAL::linear_least_squares_fitting_3(segments.begin(),
+                                                                          segments.end(),
+                                                                          fitting_plane,
+                                                                          CGAL::Dimension_tag<1>());
+          const InexactVector_3 orthogonal_vector = fitting_plane.orthogonal_vector()/sqrt(CGAL::to_double(fitting_plane.orthogonal_vector().squared_length()));
+          const double angle_tolerance = .5;
+          // std::cout << "Plane vector length: " << (CGAL::abs(orthogonal_vector.squared_length())-1) << std::endl;
+          dolfin_assert(dolfin::near(orthogonal_vector.squared_length(), 1., DOLFIN_EPS_LARGE));
+
+          current3 = current1;
+          while (current3 != current2)
+          {
+            const Point_3& p1 = current3->vertex()->point();
+            const InexactPoint_3 p1_inexact(CGAL::to_double(p1[0]),
+                                            CGAL::to_double(p1[1]),
+                                            CGAL::to_double(p1[2]));
+
+            const Point_3& next = current3->next()->vertex()->point();
+            const InexactPoint_3 next_inexact(CGAL::to_double(next[0]),
+                                              CGAL::to_double(next[1]),
+                                              CGAL::to_double(next[2]));
+
+            const InexactVector_3 current_vector = (p1_inexact-next_inexact)/sqrt(CGAL::to_double((p1_inexact-next_inexact).squared_length()));
+            dolfin_assert(dolfin::near(current_vector.squared_length(), 1., DOLFIN_EPS_LARGE));
+
+            // Check if the angle between this vector and the fitting plane is acceptable
+            if (CGAL::abs(current_vector*orthogonal_vector) > angle_tolerance)
+            {
+              candidate_ok = false;
+              break;
+            }
+
+            max_distance_local = std::max(max_distance_local,
+                                          CGAL::to_double((p1_inexact-fitting_plane.projection(p1_inexact)).squared_length()));
+
+            current3 = current3->next();
+          }
+        }
+
+        // std::cout << "Done evaluating candidate: " << candidate_ok << std::endl;
+
+        // Compute fitting plane of segments from current2 to current1
+        if (candidate_ok)
+        {
+          InexactPlane_3 fitting_plane;
+          std::vector<InexactSegment_3> segments;
+          Halfedge_handle current3 = current2;
+          while (current3 != current1)
+          {
+            const Point_3& s1 = current3->vertex()->point();
+            const Point_3& s2 = current3->next()->vertex()->point();
+            segments.push_back(InexactSegment_3(InexactPoint_3(CGAL::to_double(s1[0]),
+                                                               CGAL::to_double(s1[1]),
+                                                               CGAL::to_double(s1[2])),
+                                                InexactPoint_3(CGAL::to_double(s2[0]),
+                                                               CGAL::to_double(s2[1]),
+                                                               CGAL::to_double(s2[2]))));
+            current3 = current3->next();
+          }
+
+          /* const double fit_quality = */ CGAL::linear_least_squares_fitting_3(segments.begin(),
+                                                                          segments.end(),
+                                                                          fitting_plane,
+                                                                          CGAL::Dimension_tag<1>());
+
+          const InexactVector_3 orthogonal_vector = fitting_plane.orthogonal_vector()/sqrt(CGAL::to_double(fitting_plane.orthogonal_vector().squared_length()));
+          const double angle_tolerance = .5;
+          // std::cout << "Plane vector length: " << (CGAL::abs(orthogonal_vector.squared_length())-1) << std::endl;
+          dolfin_assert(dolfin::near(CGAL::to_double(orthogonal_vector.squared_length()), 1., DOLFIN_EPS_LARGE));
+
+          current3 = current2;
+          while (current3 != current1)
+          {
+            const Point_3& p1 = current3->vertex()->point();
+            const InexactPoint_3 p1_inexact(CGAL::to_double(p1[0]),
+                                            CGAL::to_double(p1[1]),
+                                            CGAL::to_double(p1[2]));
+
+            const Point_3& next = current3->next()->vertex()->point();
+            const InexactPoint_3 next_inexact(CGAL::to_double(next[0]),
+                                              CGAL::to_double(next[1]),
+                                              CGAL::to_double(next[2]));
+
+            const InexactVector_3 current_vector = (p1_inexact-next_inexact)/sqrt(CGAL::to_double((p1_inexact-next_inexact).squared_length()));
+            dolfin_assert(dolfin::near(CGAL::to_double(current_vector.squared_length()), 1., DOLFIN_EPS_LARGE));
+
+            // Check if the angle between this vector and the fitting plane is acceptable
+            if (CGAL::abs(current_vector*orthogonal_vector) > angle_tolerance)
+            {
+              candidate_ok = false;
+              break;
+            }
+
+            max_distance_local = std::max(max_distance_local,
+                                          CGAL::to_double((p1_inexact-fitting_plane.projection(p1_inexact)).squared_length()));
+
+            current3 = current3->next();
+          }
+        }
+
+        // std::cout << "Done evaluating other half: " << candidate_ok << std::endl;
+
+        if (candidate_ok && max_distance_local < min_distance)
+        {
+          // std::cout << "New min split" << std::endl;
+          min_distance = max_distance_local;
+          h1 = current1;
+          h2 = current2;
+        }
+
+        current2 = current2->next();
+      } while (current2 != current2_end);
+
+      current1 = current1->next();
+    } while (current1 != current1_end);
+
+    std::cout << "Best cut (" << min_distance << ") : Segment " << h1->vertex()->point() << ", " << h2->vertex()->point() << std::endl;
+
+    return std::make_pair(h1, h2);
+  }
+  //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static bool split_hole_planar(Polyhedron& P,
+                                typename Polyhedron::Halfedge_handle h)
+  {
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+
+    const std::pair<Halfedge_handle, Halfedge_handle> best_cut = find_best_cut(P, h);
+
+    if (best_cut.first == Halfedge_handle() || best_cut.second == Halfedge_handle())
+      return false;
+
+    return true;
+  }
+  //-----------------------------------------------------------------------------
+
   /* template <typename Polyhedron> */
   /* void min_vertex_degree(const Polyhedron& p) */
   /* { */

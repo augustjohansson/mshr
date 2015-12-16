@@ -2015,6 +2015,10 @@ namespace
                                "Triangulate hole",
                                "Couldn't triangulate hole");
       }
+      else if (method == "split")
+      {
+        PolyhedronUtils::split_hole_planar(impl->p, holes[hole]);
+      }
       else
         dolfin::dolfin_error("CSGCGALDomain3D.cpp",
                              "triangulate hole",
