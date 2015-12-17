@@ -2029,6 +2029,12 @@ namespace
       //dolfin_assert(impl->p.is_pure_triangle());
     }
     //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::list_hole(std::size_t hole) const
+  {
+      const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
+      PolyhedronUtils::list_hole<Exact_Polyhedron_3>(holes[hole]);
+  }
+  //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::close_holes()
     {
       dolfin::warning("Hole closing is an experimental feature");

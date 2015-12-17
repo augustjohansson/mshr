@@ -161,6 +161,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Close and triangulate hole. Experimental.
   void close_hole(std::size_t hole, std::string method="auto");
 
+  void list_hole(std::size_t hole) const;
+
   // @brief Reconstruct surface from point set. Experimental
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface(double expansion=0.0) const;
 
