@@ -157,13 +157,10 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
   }
 
   // Mark holes in the domain
-  // TODO: Check if there are more than one disconnected part
-  // before creating the query structure.
   {
     dolfin::log(dolfin::TRACE, "Marking holes");
     std::vector<dolfin::Point> holes;
-    std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = domain->get_query_structure();
-    domain->get_points_in_holes(holes, qs);
+    domain->get_points_in_holes(holes);
 
     in.numberofholes = holes.size();
     in.holelist = new REAL[in.numberofholes*3];
