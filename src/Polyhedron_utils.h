@@ -836,10 +836,11 @@ class PolyhedronUtils
         current = current->next();
       } while (current != h);
 
-      const double fit_quality = CGAL::linear_least_squares_fitting_3(boundary.begin(),
-                                                                      boundary.end(),
-                                                                      fitting_plane,
-                                                                      CGAL::Dimension_tag<1>());
+      /* const double fit_quality = */
+      CGAL::linear_least_squares_fitting_3(boundary.begin(),
+                                           boundary.end(),
+                                           fitting_plane,
+                                           CGAL::Dimension_tag<1>());
       double min_cos_normal_angle = 0;
       const InexactVector_3 normal = fitting_plane.orthogonal_vector();
       double max_squared_distance = 0;
@@ -862,11 +863,17 @@ class PolyhedronUtils
       // std::cout << "Max distance: " << std::sqrt(max_squared_distance) << std::endl;
 
       // FIXME: Improve this test
-      if (fit_quality < .95 || min_cos_normal_angle > .3)
+      if (min_cos_normal_angle > .3)
       {
-        // std::cout << "Rejecting 2d triangulating" << std::endl;
+        std::cout << "ERROR: Rejecting 2d triangulating, min_cos_normal_angle: " << min_cos_normal_angle << std::endl;
         return false;
       }
+      if (max_squared_distance > 1e-8)
+      {
+        std::cout << "ERROR: Rejecting 2d triangulating, max squared_distance: " << max_squared_distance << std::endl;
+        return false;
+      }
+
     }
 
     // Compute rotation that will rotate the fitting plane to the xy plane
@@ -1118,21 +1125,6 @@ class PolyhedronUtils
     typedef typename InexactKernel::Vector_3 InexactVector_3;
     typedef typename InexactKernel::Segment_3 InexactSegment_3;
 
-    if (true)
-    {
-      std::cout << "Splitting hole and triangualting" << std::endl;
-      std::cout << "Polygon ";
-      typename Polyhedron::Halfedge_handle current = h;
-      do
-      {
-        std::cout << current->vertex()->point() << ", ";
-        current = current->next();
-      } while (current != h);
-
-      std::cout << std::endl;
-      { int tmp; std::cin >> tmp; }
-    }
-
     Halfedge_handle h1, h2;
     double min_distance = std::numeric_limits<double>::max();
 
@@ -1326,7 +1318,7 @@ class PolyhedronUtils
   static void list_hole(typename Polyhedron::Halfedge_handle h)
   {
     std::size_t counter = 0;
-    // std::cout << "Polygon";
+    std::cout << "Polygon";
 
     {
       typename Polyhedron::Halfedge_handle current = h;
@@ -1342,12 +1334,12 @@ class PolyhedronUtils
       typename Polyhedron::Halfedge_handle current = h;
       do
       {
-        // std::cout << " " << current->vertex()->point() << ",";
+        std::cout << " " << current->vertex()->point() << ",";
 
         current = current->next();
       } while(current != h);
       // }
-      // std::cout << std::endl;
+      std::cout << std::endl;
 
       // std::cout << " size: " << counter << std::endl;
   }
