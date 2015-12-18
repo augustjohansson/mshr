@@ -159,7 +159,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   void close_holes();
 
   /// @brief Close and triangulate hole. Experimental.
-  void close_hole(std::size_t hole, std::string method="auto");
+  bool close_hole(std::size_t hole, std::string method="auto");
 
   void list_hole(std::size_t hole) const;
 

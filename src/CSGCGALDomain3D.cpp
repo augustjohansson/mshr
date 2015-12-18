@@ -1994,7 +1994,7 @@ namespace
       return parts.size();
     }
     //-----------------------------------------------------------------------------
-  void CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
+    bool CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
     {
       dolfin::warning("Hole closing is an experimental feature");
       dolfin_assert(impl->p.is_valid(false, 0));
@@ -2010,23 +2010,28 @@ namespace
         const bool res = PolyhedronUtils::triangulate_polygon_3d(impl->p,
                                                                  holes[hole],
                                                                  false);
-        if (!res)
-          dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                               "Triangulate hole",
-                               "Couldn't triangulate hole");
+
+        dolfin_assert(impl->p.is_valid(false, 0));
+        //dolfin_assert(impl->p.is_pure_triangle());
+        impl->p.normalize_border();
+        return res;
       }
       else if (method == "split")
       {
-        PolyhedronUtils::split_hole_planar(impl->p, holes[hole]);
+        const bool res = PolyhedronUtils::split_hole_planar(impl->p, holes[hole]);
+        dolfin_assert(impl->p.is_valid(false, 0));
+        //dolfin_assert(impl->p.is_pure_triangle());
+        impl->p.normalize_border();
+        return res;
       }
       else
+      {
         dolfin::dolfin_error("CSGCGALDomain3D.cpp",
                              "triangulate hole",
                              "Unknown hole closing method");
-      impl->p.normalize_border();
-
-      dolfin_assert(impl->p.is_valid(false, 0));
-      //dolfin_assert(impl->p.is_pure_triangle());
+        return false;
+      }
+      return true;
     }
     //-----------------------------------------------------------------------------
   void CSGCGALDomain3D::list_hole(std::size_t hole) const
