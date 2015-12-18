@@ -819,19 +819,20 @@ class PolyhedronUtils
     typedef CGAL::Delaunay_mesh_size_criteria_2<CDT> Mesh_criteria_2;
     typedef CGAL::Delaunay_mesher_no_edge_refinement_2<CDT, Mesh_criteria_2>  CGAL_Mesher_2;
 
+    std::cout << "Triangulating hole as 2d polygon" << std::endl;
     dolfin_assert(P.is_valid());
-    {
-      std::cout << "Triangulating hole as 2d polygon" << std::endl;
-      std::cout << "Polygon ";
-      typename Polyhedron::Halfedge_handle current = h;
-      do
-      {
-        std::cout << current->vertex()->point() << ", ";
-        current = current->next();
-      } while (current != h);
 
-      std::cout << std::endl;
-    }
+    /* { */
+    /*   std::cout << "Polygon "; */
+    /*   typename Polyhedron::Halfedge_handle current = h; */
+    /*   do */
+    /*   { */
+    /*     std::cout << current->vertex()->point() << ", "; */
+    /*     current = current->next(); */
+    /*   } while (current != h); */
+
+    /*   std::cout << std::endl; */
+    /* } */
 
     // Compute the best fitting plane of the points of the hole
     InexactPlane_3 fitting_plane;
@@ -854,7 +855,7 @@ class PolyhedronUtils
                                            boundary.end(),
                                            fitting_plane,
                                            CGAL::Dimension_tag<1>());
-      double min_cos_normal_angle = 0;
+      double max_cos_normal_angle = 0;
       const InexactVector_3 normal = fitting_plane.orthogonal_vector();
       double max_squared_distance = 0;
       dolfin_assert(dolfin::near(normal.squared_length(), 1, DOLFIN_EPS_LARGE));
@@ -867,17 +868,17 @@ class PolyhedronUtils
 
         // std::cout << "Length: " << sit->squared_length() << ", " << current.squared_length() << ", " << (current*normal) << std::endl;
         dolfin_assert(dolfin::near(current.squared_length(), 1, DOLFIN_EPS_LARGE));
-        min_cos_normal_angle = std::max(min_cos_normal_angle, std::abs(current*normal));
+        max_cos_normal_angle = std::max(max_cos_normal_angle, std::abs(current*normal));
         prev = current;
       }
 
-      // std::cout << "Max abs cos normal angle: " << min_cos_normal_angle << std::endl;
+      std::cout << "Max abs cos normal angle: " << max_cos_normal_angle << std::endl;
       // std::cout << "Plane quality: " << fit_quality << std::endl;
-      // std::cout << "Max distance: " << std::sqrt(max_squared_distance) << std::endl;
+      std::cout << "Max distance: " << std::sqrt(max_squared_distance) << std::endl;
 
-      if (min_cos_normal_angle > .3)
+      if (max_cos_normal_angle > .2)
       {
-        std::cout << "ERROR: Rejecting 2d triangulating, min_cos_normal_angle: " << min_cos_normal_angle << std::endl;
+        std::cout << "ERROR: Rejecting 2d triangulating, max_cos_normal_angle: " << max_cos_normal_angle << std::endl;
         return false;
       }
       if (max_squared_distance > 1e-8)
@@ -1160,6 +1161,7 @@ class PolyhedronUtils
         /* std::cout << "Segment " << current1->vertex()->point() << ", " << current2->vertex()->point() << std::endl; */
 
         double max_distance_local = 0.;
+        double max_cos_angle_normal = 0;
         bool candidate_ok = true;
 
         // Compute fitting plane of segments from current1 to current2
@@ -1248,7 +1250,7 @@ class PolyhedronUtils
                                                                           CGAL::Dimension_tag<1>());
 
           const InexactVector_3 orthogonal_vector = fitting_plane.orthogonal_vector()/sqrt(CGAL::to_double(fitting_plane.orthogonal_vector().squared_length()));
-          const double angle_tolerance = .5;
+          // const double angle_tolerance = .5;
           // std::cout << "Plane vector length: " << (CGAL::abs(orthogonal_vector.squared_length())-1) << std::endl;
           dolfin_assert(dolfin::near(CGAL::to_double(orthogonal_vector.squared_length()), 1., DOLFIN_EPS_LARGE));
 
@@ -1269,7 +1271,7 @@ class PolyhedronUtils
             dolfin_assert(dolfin::near(CGAL::to_double(current_vector.squared_length()), 1., DOLFIN_EPS_LARGE));
 
             // Check if the angle between this vector and the fitting plane is acceptable
-            if (CGAL::abs(current_vector*orthogonal_vector) > angle_tolerance)
+            if (CGAL::abs(current_vector*orthogonal_vector) > cos_angle_tolerance)
             {
               candidate_ok = false;
               break;
@@ -1310,7 +1312,9 @@ class PolyhedronUtils
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
 
-    const std::pair<Halfedge_handle, Halfedge_handle> best_cut = find_best_cut(P, h, .2);
+    std::cout << "Split hole" << std::endl;
+
+    const std::pair<Halfedge_handle, Halfedge_handle> best_cut = find_best_cut(P, h, .1);
 
     if (best_cut.first == Halfedge_handle() || best_cut.second == Halfedge_handle())
       return false;
@@ -1323,8 +1327,6 @@ class PolyhedronUtils
 
     const Halfedge_handle start = planarity1.first < planarity2.first ? best_cut.first : best_cut.second;
     const Halfedge_handle end   = planarity1.first < planarity2.first ? best_cut.second : best_cut.first;
-
-
 
     // Compute average edge length
     double length = 0.;
@@ -1352,7 +1354,7 @@ class PolyhedronUtils
     {
       Halfedge_handle hnew = P.split_edge(new_diagonal);
       hnew->vertex()->point() = end->vertex()->point() + cut*i/num_new_edges;
-      std::cout << "  " << i << ": " << hnew->vertex()->point() << (hnew->vertex()->point()-hnew->opposite()->vertex()->point()).squared_length() << std::endl;
+      // std::cout << "  " << i << ": " << hnew->vertex()->point() << (hnew->vertex()->point()-hnew->opposite()->vertex()->point()).squared_length() << std::endl;
     }
 
     /* Halfedge_handle c = new_diagonal; */
