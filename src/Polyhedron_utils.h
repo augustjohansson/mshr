@@ -660,11 +660,24 @@ class PolyhedronUtils
   static CGAL::Aff_transformation_3<typename CGAL::Kernel_traits<Vector_3>::Kernel>
     rotate_to_xy(Vector_3 a)
   {
-    const typename CGAL::Kernel_traits<Vector_3>::Kernel::FT den = a[0]*a[0] + a[1]*a[1];
-    return CGAL::Aff_transformation_3<typename CGAL::Kernel_traits<Vector_3>::Kernel>
-      (1 - a[0]*a[0]*(1-a[2])/den, -a[0]*a[1]*(1-a[2])/den,   -a[0],
-       - a[0]*a[1]*(1-a[2])/den,   1 -a[1]*a[1]*(1-a[2])/den, -a[1],
-       a[0],                       a[1],                      1 + (-a[0]*a[0]-a[1]*a[1])*(1-a[2])/den);
+    typedef typename CGAL::Kernel_traits<Vector_3>::Kernel::RT RT;
+    typedef typename CGAL::Aff_transformation_3<typename CGAL::Kernel_traits<Vector_3>::Kernel> Aff_transformation_3;
+
+    // Inner product of a and target vector (0,0,1)
+    const RT cos_theta = a[2];
+
+    // Cross product of a and target vector (0,0,1)
+    const RT sine_theta = CGAL::sqrt(a[1]*a[1] + a[0]*a[0]);
+
+    const RT ux = a[1]/sine_theta;;
+    const RT uy = -a[0]/sine_theta;
+    const RT uz = 0;
+    dolfin_assert(dolfin::near(ux*ux + uy*uy + uz*uz, 1));
+
+    return Aff_transformation_3(
+      cos_theta+ux*ux*(1-cos_theta),     ux*uy*(1-cos_theta)-uz*sine_theta, ux*uz*(1-cos_theta)+uy*sine_theta,
+      uy*ux*(1-cos_theta)+uz*sine_theta, cos_theta+uy*uy*(1-cos_theta),     uy*uz*(1-cos_theta)-ux*sine_theta,
+      uz*ux*(1-cos_theta)-uy*sine_theta, uz*uy*(1-cos_theta)+ux*sine_theta, cos_theta+uz*uz*(1-cos_theta));
   }
   //-----------------------------------------------------------------------------
   template <typename HDS, typename CDT>
