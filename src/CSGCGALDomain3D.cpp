@@ -1723,6 +1723,29 @@ namespace
       return number_of_degenerate_facets(impl->p, threshold);
     }
 //-----------------------------------------------------------------------------
+    std::pair<double, double> CSGCGALDomain3D::facet_area_minmax() const
+    {
+      double smallest_triangle = std::numeric_limits<double>::max();
+      double largest_triangle = 0.;
+      for (auto f = impl->p.facets_begin(); f != impl->p.facets_end(); f++)
+      {
+        auto h = f->halfedge();
+        if (f->is_triangle())
+        {
+          const Exact_Triangle_3 t(h->vertex()->point(),
+                                   h->next()->vertex()->point(),
+                                   h->next()->next()->vertex()->point());
+          const double squared_area = CGAL::to_double(t.squared_area());
+          smallest_triangle = std::min(smallest_triangle,
+                                       squared_area);
+          largest_triangle = std::max(largest_triangle,
+                                      squared_area);
+        }
+      }
+      return std::make_pair(sqrt(smallest_triangle),
+                            sqrt(largest_triangle));
+    }
+  //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::save_off(std::string filename) const
     {
       {
