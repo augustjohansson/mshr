@@ -1829,7 +1829,8 @@ namespace
         ss << "Shortest edge: " << shortest_edge() << std::endl;
         ss << "Degenerate facets: " << num_degenerate_facets(1e-12) << std::endl;
         ss << "Is inside out:        " << (is_insideout() ? "Yes" : "No") << std::endl;
-        ss << "Is self-intersecting: " << (is_selfintersecting() ? "Yes" : "No");
+        ss << "Is self-intersecting: " << (is_selfintersecting() ? "Yes" : "No") << std::endl;
+        ss << "Is closed:            " << (num_holes() > 0 ? "Yes" : "No");
       }
 
       return ss.str();
@@ -2108,5 +2109,50 @@ namespace
   {
     return PolyhedronUtils::remove_self_intersections(impl->p);
   }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::normalize()
+  {
+    typedef typename Exact_Polyhedron_3::Vertex_iterator Vertex_iterator;
+    typedef typename Exact_Kernel::Aff_transformation_3 Aff_transformation_3;
 
+    if (impl->p.size_of_vertices() > 0)
+    {
+      Vertex_iterator v = impl->p.vertices_begin();
+      const Vertex_iterator end = impl->p.vertices_end();
+      CGAL::Bbox_3 bbox = v->point().bbox();
+      v++;
+
+      for (; v != end; v++)
+      {
+        bbox += v->point().bbox();
+      }
+
+      std::cout << "Bounding box: " << bbox << std::endl;
+      const Exact_Point_3 mid((bbox.xmax()+bbox.xmin())/2,
+                              (bbox.ymax()+bbox.ymin())/2,
+                              (bbox.zmax()+bbox.zmin())/2);
+      std::cout << "Mid point: " << mid << std::endl;
+      const Exact_Vector_3 translation = CGAL::ORIGIN-mid;
+      const Exact_Kernel::RT scaling = std::max(std::max(bbox.xmax()-bbox.xmin(),
+                                                         bbox.ymax()-bbox.ymin()),
+                                                bbox.zmax()-bbox.zmin());
+
+      std::cout << "Scaling: " << scaling << std::endl;
+
+      const Aff_transformation_3 t(CGAL::Translation(), translation);
+      const Aff_transformation_3 s(CGAL::Scaling(), 2/scaling);
+      const Aff_transformation_3 transform = s*t;
+
+      CGAL::Bbox_3 new_bbox = Exact_Point_3(0,0,0).bbox();
+
+      for (Vertex_iterator v = impl->p.vertices_begin(); v != end; v++)
+      {
+        //v->point() = v->point() + translation;
+        v->point() = transform.transform(v->point());
+        new_bbox += v->point().bbox();
+      }
+
+      std::cout << "New bbox: " << new_bbox << std::endl;
+    }
+  }
   } // end namespace mshr
