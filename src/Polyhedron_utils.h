@@ -51,6 +51,66 @@ class PolyhedronUtils
  public:
 
   //-----------------------------------------------------------------------------
+  template<typename CDT>
+  static void dump_2D_triangulation(const CDT& cdt, std::string filename)
+  {
+    std::cout << "Dumping 2D triangulation" << std::endl;
+
+    // Count valid cells and connected vertices
+    std::size_t num_cells = 0;
+    std::map<typename CDT::Vertex_handle, std::size_t> vertex_map;
+
+    for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
+         cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
+    {
+      if (cgal_cell->is_in_domain())
+      {
+        num_cells++;
+
+        for (std::size_t i = 0; i < 3; i++)
+        {
+          const typename CDT::Vertex_handle v = cgal_cell->vertex(i);
+          if (vertex_map.count(v) == 0)
+          {
+            const std::size_t s = vertex_map.size();
+            vertex_map[v] = s;
+          }
+        }
+      }
+    }
+
+    std::cout << "Adding " << vertex_map.size() << " vertices and " << num_cells << " cells" << std::endl;
+
+    std::ofstream outfile(filename);
+    outfile << std::setprecision(16);
+    outfile << "OFF" << std::endl;
+    outfile << vertex_map.size() << " " << num_cells << " 0" << std::endl;
+    outfile << std::endl;
+
+    std::vector<typename CDT::Vertex_handle> vertices(vertex_map.size());
+    for (const std::pair<typename CDT::Vertex_handle, std::size_t>& vertex : vertex_map)
+      vertices[vertex.second] = vertex.first;
+
+    for (const typename CDT::Vertex_handle v : vertices)
+    {
+      outfile << v->point()[0] << " "
+              << v->point()[1] << " 0 " << std::endl;
+    }
+
+    for (typename CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
+         cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
+    {
+      // Add cell if it is in the domain
+      if (cgal_cell->is_in_domain())
+      {
+        outfile << "3 "
+                << vertex_map[cgal_cell->vertex(0)] << " "
+                << vertex_map[cgal_cell->vertex(1)] << " "
+                << vertex_map[cgal_cell->vertex(2)] << std::endl;
+      }
+    }
+  }
+  //-----------------------------------------------------------------------------
   // Scans the vertices of the polyhedron the polyhedron and returns a
   // Polyhedron::Vertex_const_handle for each disconnected component.
   template <typename Polyhedron, typename OutputIterator>
