@@ -610,12 +610,13 @@ class PolyhedronUtils
     const RT cos_theta = a[2];
 
     // Cross product of a and target vector (0,0,1)
-    const RT sine_theta = CGAL::sqrt(a[1]*a[1] + a[0]*a[0]);
+    // const RT sine_theta = CGAL::sqrt(a[1]*a[1] + a[0]*a[0]);
+    const RT sine_theta = sqrt(CGAL::to_double(a[1]*a[1] + a[0]*a[0]));
 
     const RT ux = a[1]/sine_theta;;
     const RT uy = -a[0]/sine_theta;
     const RT uz = 0;
-    dolfin_assert(dolfin::near(ux*ux + uy*uy + uz*uz, 1));
+    dolfin_assert(CGAL::abs(ux*ux + uy*uy + uz*uz) - 1 < DOLFIN_EPS);
 
     return Aff_transformation_3(
       cos_theta+ux*ux*(1-cos_theta),     ux*uy*(1-cos_theta)-uz*sine_theta, ux*uz*(1-cos_theta)+uy*sine_theta,
@@ -628,13 +629,13 @@ class PolyhedronUtils
   {
   public:
  Add2DTriangulation(const CDT& cdt,
-                    const typename CDT::Geom_traits::Aff_transformation_3& from_xy,
-                    const double z,
+                    const typename HDS::Traits::Aff_transformation_3& from_xy,
                     const typename CDT::Vertex_handle v0,
-                    const typename CDT::Vertex_handle v1)
+                    const typename CDT::Vertex_handle v1,
+                    const typename HDS::Traits::Vector_3 displacement=typename HDS::Traits::Vector_3(CGAL::Null_vector()))
    : cdt(cdt),
       rotate_from_xy(from_xy),
-      z(z),
+      displacement(displacement),
       v0_2d(v0),
       v1_2d(v1),
       v0_initialized(false),
@@ -644,9 +645,6 @@ class PolyhedronUtils
     void operator()(HDS& hds)
     {
       CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
-
-      const typename CDT::Geom_traits::Point_3 tmp(0., 0., 1.);
-      std::cout << "Rotate back: " << rotate_from_xy.transform(tmp) << std::endl;
 
       for (typename CDT::Finite_vertices_iterator cgal_vertex = cdt.finite_vertices_begin();
            cgal_vertex != cdt.finite_vertices_end(); ++cgal_vertex)
@@ -692,9 +690,12 @@ class PolyhedronUtils
       // Check the orientation of the facets
       const bool flip = ((f->index(v1_2d)+1)%3 == f->index(v0_2d));
 
+      const typename HDS::Traits::Vector_3 displacement_flipped = flip ? -displacement : displacement;
+
       builder.begin_surface(num_vertices, num_cells);
 
       std::cout << "Adding " << num_vertices << " vertices and " << num_cells << " cells" << std::endl;
+
       // Add vertices
       std::size_t vertex_index = 0;
       for (typename CDT::Finite_vertices_iterator cgal_vertex = cdt.finite_vertices_begin();
@@ -703,18 +704,16 @@ class PolyhedronUtils
         const typename CDT::Vertex_handle current = cgal_vertex;
 
         // Transform point from xy plane to where it belongs in the polyhendron (2D point is EPICK)
-        typename CDT::Geom_traits::Point_3 p = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_vertex->point()[0],
-                                                                                                 cgal_vertex->point()[1],
-                                                                                                 z));
+        typename HDS::Traits::Point_3 p = rotate_from_xy(typename HDS::Traits::Point_3(cgal_vertex->point()[0],
+                                                                                       cgal_vertex->point()[1],
+                                                                                       0))+displacement;
 
         /* std::cout << "  2D point: " << cgal_vertex->point() << " (" << z << ")" << std::endl; */
         /* std::cout << "  Rotated:  " << p << std::endl; */
         /* std::cout << "  Index: " << vertex_index << std::endl; */
 
         // Add vertex (convert point to EPECK)
-        typename HDS::Vertex_handle h = builder.add_vertex(typename HDS::Traits::Point_3(p.x(),
-                                                                                         p.y(),
-                                                                                         p.z()));
+        typename HDS::Vertex_handle h = builder.add_vertex(p);
         if (current == v0_2d)
         {
           v0 = h;
@@ -743,21 +742,21 @@ class PolyhedronUtils
                                                            cgal_cell->vertex(2)->point());
 
           // Transform point from xy plane to where it belongs in the polyhendron (2D point is EPICK)
-          typename CDT::Geom_traits::Point_3 p0 = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_cell->vertex(0)->point()[0],
-                                                                                                    cgal_cell->vertex(0)->point()[1],
-                                                                                                    z));
+          typename HDS::Traits::Point_3 p0 = rotate_from_xy(typename HDS::Traits::Point_3(cgal_cell->vertex(0)->point()[0],
+                                                                                          cgal_cell->vertex(0)->point()[1],
+                                                                                          0));
 
-          typename CDT::Geom_traits::Point_3 p1 = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_cell->vertex(1)->point()[0],
-                                                                                                    cgal_cell->vertex(1)->point()[1],
-                                                                                                    z));
+          typename HDS::Traits::Point_3 p1 = rotate_from_xy(typename HDS::Traits::Point_3(cgal_cell->vertex(1)->point()[0],
+                                                                                          cgal_cell->vertex(1)->point()[1],
+                                                                                          0));
 
-          typename CDT::Geom_traits::Point_3 p2 = rotate_from_xy(typename CDT::Geom_traits::Point_3(cgal_cell->vertex(2)->point()[0],
-                                                                                                    cgal_cell->vertex(2)->point()[1],
-                                                                                                    z));
+          typename HDS::Traits::Point_3 p2 = rotate_from_xy(typename HDS::Traits::Point_3(cgal_cell->vertex(2)->point()[0],
+                                                                                          cgal_cell->vertex(2)->point()[1],
+                                                                                          0));
 
-          typename CDT::Geom_traits::Triangle_3 t_3d(p0, p1, p2);
+          typename HDS::Traits::Triangle_3 t_3d(p0, p1, p2);
 
-          const double diff = CGAL::sqrt(CGAL::to_double(t_3d.squared_area()))-CGAL::to_double(CGAL::abs(t_2d.area()));
+          const double diff = sqrt(CGAL::to_double(t_3d.squared_area()))-CGAL::to_double(CGAL::abs(t_2d.area()));
           if (std::abs(diff) > 1e-10)
             std::cout << "Rotated triangle differs: " << diff << std::endl;
 
@@ -782,7 +781,7 @@ class PolyhedronUtils
             /*           << ", " << cgal_cell->vertex(2)->info().second << std::endl; */
 
           }
-          builder.end_facet();
+          new_facets.insert(builder.end_facet());
         }
       }
 
@@ -792,11 +791,12 @@ class PolyhedronUtils
       dolfin_assert(v1_initialized);
     }
     const CDT& cdt;
-    const typename CDT::Geom_traits::Aff_transformation_3 rotate_from_xy;
-    const double z;
+    const typename HDS::Traits::Aff_transformation_3 rotate_from_xy;
+    const typename HDS::Traits::Vector_3 displacement;
     const typename CDT::Vertex_handle v0_2d, v1_2d;
     typename HDS::Vertex_handle v0, v1;
     bool v0_initialized, v1_initialized;
+    std::set<typename HDS::Halfedge_handle> new_facets;
   };
 
   /// Attempts to triangulate a polygon in 3d by projecting vertices into the
@@ -807,20 +807,25 @@ class PolyhedronUtils
   template <typename Polyhedron>
   static bool triangulate_polygon_3d(Polyhedron& P,
                                      const typename Polyhedron::Halfedge_handle h,
-                                     bool check_for_intersections = true)
+                                     bool check_for_intersections = true,
+                                     bool refine = true)
   {
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
     typedef typename Polyhedron::Vertex_handle Vertex_handle;
     // typedef typename Polyhedron::Facet_handle Facet_handle;
+    typedef typename Polyhedron::Traits::FT FT;
     typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Traits::Segment_3 Segment_3;
+    typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+    typedef CGAL::Aff_transformation_3<typename Polyhedron::Traits> Aff_transformation_3;
+
 
     typedef CGAL::Exact_predicates_inexact_constructions_kernel InexactKernel;
     typedef typename InexactKernel::Plane_3 InexactPlane_3;
     typedef typename InexactKernel::Point_3 InexactPoint_3;
     typedef typename InexactKernel::Vector_3 InexactVector_3;
     typedef typename InexactKernel::Point_2 InexactPoint_2;
-    typedef typename InexactKernel::Segment_2 InexactSegment_2;
+    // typedef typename InexactKernel::Segment_2 InexactSegment_2;
     typedef typename InexactKernel::Segment_3 InexactSegment_3;
     typedef typename InexactKernel::Triangle_2 InexactTriangle_2;
 
@@ -835,22 +840,25 @@ class PolyhedronUtils
     std::cout << "Triangulating hole as 2d polygon" << std::endl;
     dolfin_assert(P.is_valid());
 
-    /* { */
-    /*   std::cout << "Polygon "; */
-    /*   typename Polyhedron::Halfedge_handle current = h; */
-    /*   do */
-    /*   { */
-    /*     std::cout << current->vertex()->point() << ", "; */
-    /*     current = current->next(); */
-    /*   } while (current != h); */
-
-    /*   std::cout << std::endl; */
-    /* } */
-
-    // Compute the best fitting plane of the points of the hole
-    InexactPlane_3 fitting_plane;
-    // double fit_quality;
     {
+      std::cout << "Polygon ";
+      typename Polyhedron::Halfedge_handle current = h;
+      do
+      {
+        std::cout << current->vertex()->point() << ", ";
+        current = current->next();
+      } while (current != h);
+
+       std::cout << std::endl;
+    }
+
+    Aff_transformation_3 to_xy;
+    Vector_3 plane_normal;
+    {
+      // Compute the best fitting plane of the points of the hole
+      InexactPlane_3 fitting_plane;
+
+
       std::vector<InexactSegment_3> boundary;
       Halfedge_handle current = h;
       do
@@ -868,10 +876,40 @@ class PolyhedronUtils
                                            boundary.end(),
                                            fitting_plane,
                                            CGAL::Dimension_tag<1>());
+
+      // Compute rotation that will rotate the fitting plane to the xy plane
+      const InexactVector_3 orthogonal = fitting_plane.orthogonal_vector();
+      const Vector_3 orthogonal_exact(orthogonal[0], orthogonal[1], orthogonal[2]);
+      // std::cout << "Orthogonal vector: " << orthogonal << ", " << orthogonal.squared_length() << std::endl;
+      const Aff_transformation_3 rotation = rotate_to_xy(orthogonal_exact);
+      // std::cout << "Rotation: " << rotation << std::endl;
+      std::cout << "Rotated: " << rotation.transform(orthogonal_exact) << std::endl;
+      const InexactPoint_3 point_on_plane = fitting_plane.point();
+      const FT z = rotation.transform(Point_3(point_on_plane[0],
+                                              point_on_plane[1],
+                                              point_on_plane[2]))[2];
+
+      const Aff_transformation_3 zero_z(CGAL::Translation(), Vector_3(0,0,-z));
+
       double max_cos_normal_angle = 0;
       const InexactVector_3 normal = fitting_plane.orthogonal_vector();
+      std::cout << "Normal: " << plane_normal << std::endl;
+      plane_normal = Vector_3(normal.x(), normal.y(), normal.z());
+
       double max_squared_distance = 0;
       dolfin_assert(dolfin::near(normal.squared_length(), 1, DOLFIN_EPS_LARGE));
+
+      // Compute 2D bounding box
+      std::vector<InexactPoint_2> points_2D;
+      for (const InexactSegment_3& s : boundary)
+      {
+        const Point_3 current_exact(s.source()[0], s.source()[1], s.source()[2]);
+        const Point_3 rotated = rotation.transform(current_exact);
+        points_2D.push_back(InexactPoint_2(CGAL::to_double(rotated[0]),
+                                           CGAL::to_double(rotated[1])));
+      }
+      CGAL::Bbox_2 bbox = CGAL::bbox_2(points_2D.begin(), points_2D.end());
+      std::cout << "Bounding box: " << bbox << std::endl;
 
       // InexactVector_3 prev = InexactVector_3(boundary[boundary.size()-1]) / std::sqrt(boundary[boundary.size()-1].squared_length());
       for (const InexactSegment_3& s : boundary)
@@ -883,6 +921,11 @@ class PolyhedronUtils
         dolfin_assert(dolfin::near(current.squared_length(), 1, DOLFIN_EPS_LARGE));
         max_cos_normal_angle = std::max(max_cos_normal_angle, CGAL::abs(current*normal));
         // prev = current;
+
+        const Point_3 current_exact(s.source()[0], s.source()[1], s.source()[2]);
+        const Point_3 rotated = rotation.transform(current_exact);
+        // bbox += InexactPoint_2(CGAL::to_double(rotated[0]), CGAL::to_double(rotated[1])).bbox();
+        // std::cout << "  " << bbox << std::endl;
       }
 
       std::cout << "Max abs cos normal angle: " << max_cos_normal_angle << std::endl;
@@ -900,20 +943,17 @@ class PolyhedronUtils
         return false;
       }
 
+      const Aff_transformation_3 normalization(CGAL::Translation(), Vector_3(-(bbox.xmax()+bbox.xmin())/2,
+                                                                             -(bbox.ymax()+bbox.ymin())/2,
+                                                                             0));
+
+      to_xy = normalization*zero_z*rotation;
     }
 
-    // Compute rotation that will rotate the fitting plane to the xy plane
-    const InexactVector_3 orthogonal = fitting_plane.orthogonal_vector();
-    std::cout << "Orthogonal vector: " << orthogonal << ", " << orthogonal.squared_length() << std::endl;
-    const CGAL::Aff_transformation_3<InexactKernel> rotation = rotate_to_xy(fitting_plane.orthogonal_vector());
-    // std::cout << "Rotation: " << rotation << std::endl;
-    std::cout << "Rotated: " << rotation.transform(orthogonal) << std::endl;
-    const InexactPoint_3 point_on_plane = fitting_plane.point();
-    const double z = rotation.transform(point_on_plane)[2];
-    double max_z = 0.;
 
     // std::cout << "Rotate normal: " << rotation.transform(fitting_plane.orthogonal_vector()) << std::endl;
-    dolfin_assert(dolfin::near(fitting_plane.orthogonal_vector().squared_length(), 1, DOLFIN_EPS_LARGE));
+    // dolfin_assert(dolfin::near(fitting_plane.orthogonal_vector().squared_length(), 1, DOLFIN_EPS_LARGE));
+    double max_z = 0.;
 
     CDT cdt;
 
@@ -934,21 +974,21 @@ class PolyhedronUtils
       {
 
         const Point_3& p = current->vertex()->point();
-        InexactPoint_3 p_inexact(CGAL::to_double(p[0]),
-                                 CGAL::to_double(p[1]),
-                                 CGAL::to_double(p[2]));
-        InexactPoint_3 p_projected = fitting_plane.projection(p_inexact);
-        std::cout << " " << p_projected << ", ";
+        // InexactPoint_3 p_inexact(CGAL::to_double(p[0]),
+//                                  CGAL::to_double(p[1]),
+        //                               CGAL::to_double(p[2]));
+        // InexactPoint_3 p_projected = fitting_plane.projection(p_inexact);
+        // std::cout << " " << p_projected << ", ";
 
         const double length_current = CGAL::to_double(Segment_3(prev, p).squared_length());
         max_squared_edge_length = std::max(max_squared_edge_length, length_current);
         min_squared_edge_length = std::min(min_squared_edge_length, length_current);
-        const InexactPoint_3 rotated = rotation.transform(p_projected);
+        const Point_3 rotated = to_xy.transform(p);
 
-        max_z = std::max(max_z, std::abs(rotated.z()-z));
+        max_z = std::max(max_z, CGAL::to_double(CGAL::abs(rotated.z())));
         ss << " " << rotated << ", ";
 
-        const InexactPoint_2 p_2d(rotated[0], rotated[1]);
+        const InexactPoint_2 p_2d(CGAL::to_double(rotated[0]), CGAL::to_double(rotated[1]));
 
         // std::cout << " " << p_2d << ", ";
 
@@ -965,14 +1005,15 @@ class PolyhedronUtils
     }
 
     std::cout << "Size of points: " << vertices.size() << std::endl;
-    std::cout << "z = " << z << std::endl;
+    // std::cout << "z = " << z << std::endl;
     std::cout << "Max z : " << max_z << std::endl;
     std::cout << "Longest edge:  " << max_squared_edge_length << std::endl;
     std::cout << "Shortest edge: " << min_squared_edge_length << std::endl;
 
 
     // Check if any of the edges intersect (before actually adding the
-    // constrained edges to the triangulation
+    // constrained edges to the triangulation)
+#if 0
     if (check_for_intersections)
     {
       for (std::size_t i = 0; i < vertices.size()-1; i++)
@@ -1023,29 +1064,42 @@ class PolyhedronUtils
       // No edges intersect, so we can safely insert then as constraints to the
       // triangulation
     }
+#endif
 
     // Insert the edges around the facet as constraints to the triangulation
     for (std::size_t i = 0; i < vertices.size(); i++)
     {
+      // std::cout << "Insert constraint: (" << i << ") " << vertices[i]->point() << ", (" << (i+1)%vertices.size() << ") " << vertices[(i+1)%vertices.size()]->point() << std::endl;
       cdt.insert_constraint(vertices[i], vertices[(i+1)%vertices.size()]);
     }
 
     // std::cout << "Done triangulating" << std::endl;
     // std::cout << "Num vertices: " << cdt.number_of_vertices() << std::endl;
 
-    // Create mesher
-    CGAL_Mesher_2 mesher(cdt);
+    if (refine)
+    {
+      // Create mesher
+      CGAL_Mesher_2 mesher(cdt);
 
-    // Set shape and size criteria
-    mesher.set_criteria(Mesh_criteria_2(.125, 2*std::sqrt(max_squared_edge_length)));
+      // Set shape and size criteria
+      mesher.set_criteria(Mesh_criteria_2(.125, 2*std::sqrt(max_squared_edge_length)));
 
-    // No size criteria, only shape
-    //mesher.set_criteria(Mesh_criteria_2());
+      // No size criteria, only shape
+      //mesher.set_criteria(Mesh_criteria_2());
 
-    std::cout << "Max edge length: " << 10*std::sqrt(max_squared_edge_length) << std::endl;
+      std::cout << "Max edge length: " << 2*std::sqrt(max_squared_edge_length) << std::endl;
 
-    // Refine CGAL mesh/triangulation
-    mesher.refine_mesh();
+      // Refine CGAL mesh/triangulation
+      std::cout << "Refining 2D mesh" << std::endl;
+      mesher.refine_mesh();
+    }
+    else
+    {
+      for (auto f = cdt.finite_faces_begin(); f != cdt.finite_faces_end(); f++)
+      {
+        f->set_in_domain(true);
+      }
+    }
 
     std::cout << "Done meshing. Num vertices: " << cdt.number_of_vertices() << std::endl;
 
@@ -1074,12 +1128,17 @@ class PolyhedronUtils
     // dolfin_assert(P.is_valid(false, 1));
 
     // add the triangulation to the polyhedron
+
+    dump_2D_triangulation(cdt, "triangulation2D.off");
+
     Add2DTriangulation<typename Polyhedron::HalfedgeDS, CDT> builder(cdt,
-                                                                     rotation.inverse(),
-                                                                     z,
+                                                                     to_xy.inverse(),
                                                                      vertices[0],
-                                                                     vertices[1]);
+                                                                     vertices[1],
+                                                                     plane_normal*.001);
     P.delegate(builder);
+
+    std::cout << "Inserted: " << builder.new_facets.size() << " new facets" << std::endl;
 
     // Find the border edge incident to "inserted h"
     const typename Polyhedron::Halfedge_around_vertex_circulator start = builder.v0->vertex_begin();
@@ -1087,31 +1146,39 @@ class PolyhedronUtils
 
     do
     {
-      if (current->is_border())
+      if (current->opposite()->vertex() == builder.v1)
+      {
+        std::cout << "Found the edge" << std::endl;
         break;
-
+      }
+      std::cout << "Advancing" << std::endl;
       current++;
     } while (current != start);
 
-    if (!current->is_border())
+    const typename Polyhedron::Halfedge_handle h_new = current->is_border() ? current : current->opposite();
+
+    if (!h_new->is_border())
+    {
+      std::cout << "Is border edge: " << h_new->is_border_edge() << std::endl;
       dolfin::dolfin_error("Polyhedron_utils.h",
                            "Locating border edge",
                            "locating border edge");
+    }
 
     std::cout << "2D: " << vertices[0]->point() << std::endl;
     std::cout << "Original: " << h->vertex()->point() << std::endl;
     std::cout << "Original Next: " << h->next()->vertex()->point() << std::endl;
     std::cout << "Original prev: " << h->prev()->vertex()->point() << std::endl;
-    std::cout << "Inserted: " << current->vertex()->point() << std::endl;
-    std::cout << "Inserted next: " << current->next()->vertex()->point() << std::endl;
-    std::cout << "Inserted prev: " << current->prev()->vertex()->point() << std::endl;
-    std::cout << "Vertex degree: " << current->vertex()->vertex_degree() << std::endl;
+    std::cout << "Inserted: " << h_new->vertex()->point() << std::endl;
+    std::cout << "Inserted next: " << h_new->next()->vertex()->point() << std::endl;
+    std::cout << "Inserted prev: " << h_new->prev()->vertex()->point() << std::endl;
+    std::cout << "Vertex degree: " << h_new->vertex()->vertex_degree() << std::endl;
 
 
     std::cout << "Joining loop" << std::endl;
 
     {
-      Halfedge_handle a = current;
+      Halfedge_handle a = h_new;
       Halfedge_handle b = h;
       double max_distance = 0.;
       do
@@ -1120,7 +1187,7 @@ class PolyhedronUtils
 
         a = a->next();
         b = b->prev();
-      } while (a != current);
+      } while (a != h_new);
       std::cout << "Max distance between merged vertices: " << max_distance << std::endl;
     }
 
@@ -1153,7 +1220,7 @@ class PolyhedronUtils
 
 
     //
-    P.join_loop(h, current);
+    P.join_loop(h, h_new);
 
     {
       double shortest_edge = std::numeric_limits<double>::max();
@@ -1556,13 +1623,14 @@ class PolyhedronUtils
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
-  static void print_triangle(typename Polyhedron::Halfedge_handle h)
+    static void print_triangle(const Polyhedron& p,
+                               const typename Polyhedron::Halfedge_handle h)
   {
     std::cout << "Triangle "
-              << h->prev()->vertex()->point() << ", "
-              << h->vertex()->point() << ", "
-              << h->next()->vertex()->point() << std::endl;
-    std::cout << "Area: " << triangle_area<Polyhedron>(h) << std::endl;
+              << h->prev()->vertex()->point() << " (" << &(*h->prev()->vertex()) << "), "
+              << h->vertex()->point() << " (" << &(*h->vertex()) << "), "
+              << h->next()->vertex()->point() << " (" << &(*h->next()->vertex()) << "), "
+              << "a = " << triangle_area<Polyhedron>(h) << std::endl;
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
@@ -2643,15 +2711,52 @@ class PolyhedronUtils
   static void list_self_intersections(Polyhedron& p)
   {
     typedef typename Polyhedron::Facet_handle Facet_handle;
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
     typedef typename Polyhedron::Traits Polyhedron_traits;
+    typedef typename Polyhedron_traits::Triangle_3 Triangle_3;
+    typedef typename Polyhedron_traits::Point_3 Point_3;
+    typedef typename Polyhedron_traits::Segment_3 Segment_3;
     std::vector<std::pair<Facet_handle, Facet_handle> > intersections;
     CGAL::self_intersect<Polyhedron_traits>(p, std::back_inserter(intersections));
 
-    for (auto iit = intersections.begin(); iit != intersections.end(); iit++)
+    for (const std::pair<Facet_handle, Facet_handle>& iit : intersections)
     {
-      std::cout << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit->first, iit->second) ? "Yes" : "No") << ")" << std::endl;
-      print_triangle<Polyhedron>(iit->first->halfedge());
-      print_triangle<Polyhedron>(iit->second->halfedge());
+      std::cout << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit.first, iit.second) ? "Yes" : "No") << ")" << std::endl;
+      const Halfedge_handle h1 = iit.first->halfedge();
+      const Halfedge_handle h2 = iit.second->halfedge();
+      print_triangle<Polyhedron>(p, h1);
+      print_triangle<Polyhedron>(p, h2);
+
+      // Compute intersection
+
+      const Triangle_3 t1(h1->vertex()->point(),
+                          h1->next()->vertex()->point(),
+                          h1->next()->next()->vertex()->point());
+
+      const Triangle_3 t2(h2->vertex()->point(),
+                          h2->next()->vertex()->point(),
+                          h2->next()->next()->vertex()->point());
+
+      const auto result = CGAL::intersection(t1, t2);
+
+      dolfin_assert(result);
+      if (const Segment_3* s = boost::get<Segment_3>(&*result))
+      {
+        std::cout << "Segment: " << *s << std::endl;
+      }
+      else if (const Point_3* p = boost::get<Point_3>(&*result))
+      {
+        std::cout << "Point: " << *p << std::endl;
+      }
+      else if (const Triangle_3* t = boost::get<Triangle_3>(&*result))
+      {
+        std::cout << "Triangle: " << *t << std::endl;
+      }
+      else
+      {
+        std::cout << "Polygon" << std::endl;
+      }
+
     }
   }
   //-----------------------------------------------------------------------------
@@ -2766,10 +2871,10 @@ class PolyhedronUtils
       std::set<Facet_handle> to_be_removed2;
       to_be_removed2.insert(f2);
 
-      while (true)
-      {
-        bool done = false;
+      bool f1_done = false;
 
+      while (!f1_done)
+      {
         // Pop from queue 1
         if (queue1.size() > 0)
         {
@@ -2784,9 +2889,10 @@ class PolyhedronUtils
             std::cout << "Spreading out 1" << std::endl;
             if (!current->is_border_edge())
             {
-              if (to_be_removed2.count(current->opposite()->facet()) > 0)
+              //if (to_be_removed2.count(current->opposite()->facet()) > 0)
+              if (current->opposite()->facet() == f2)
               {
-                done = true;
+                f1_done = true;
                 break;
               }
               else
@@ -2799,13 +2905,14 @@ class PolyhedronUtils
         }
         else
         {
-          done = true;
+          f1_done = true;
         }
+      }
 
-        if (done)
-          break;
+      bool f2_done = false;
 
-
+      while (!f2_done)
+      {
         // Pop from queue 2
         if (queue2.size() > 0)
         {
@@ -2819,9 +2926,10 @@ class PolyhedronUtils
             std::cout << "Spreading out 2" << std::endl;
             if (!current->is_border_edge())
             {
-              if (to_be_removed1.count(current->opposite()->facet()) > 0)
+              // if (to_be_removed1.count(current->opposite()->facet()) > 0)
+              if (current->opposite()->facet() == f1)
               {
-                done = true;
+                f2_done = true;
                 break;
               }
               else
@@ -2834,14 +2942,16 @@ class PolyhedronUtils
         }
         else
         {
-          done = true;
+          f2_done = true;
         }
-
-        if (done)
-          break;
       }
 
       std::cout << "To be removed 1: " << to_be_removed1.size() << std::endl;
+      std::cout << "To be removed 2: " << to_be_removed2.size() << std::endl;
+
+      to_be_removed1.insert(to_be_removed2.begin(),
+                            to_be_removed2.end());
+
       for (typename Polyhedron::Face_handle f : to_be_removed1)
       {
         P.erase_facet(f->halfedge());
@@ -2849,18 +2959,20 @@ class PolyhedronUtils
         removed++;
       }
 
-      std::cout << "To be removed 2: " << to_be_removed2.size() << std::endl;
-      for (typename Polyhedron::Face_handle f : to_be_removed2)
-      {
-        P.erase_facet(f->halfedge());
-        dolfin_assert(P.is_valid());
-        removed++;
-      }
+
+      /* for (typename Polyhedron::Face_handle f : to_be_removed2) */
+      /* { */
+      /*   P.erase_facet(f->halfedge()); */
+      /*   dolfin_assert(P.is_valid()); */
+      /*   removed++; */
+      /* } */
 
       dolfin_assert(P.is_valid());
 
       intersections.clear();
       CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
+
+      break;
     }
 
     return removed;
