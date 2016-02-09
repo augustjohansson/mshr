@@ -58,6 +58,39 @@ class TaubinSmoother
  public:
 
   template<typename Polyhedron>
+    static void smooth_surface(Polyhedron& p,
+                               double k_pb,
+                               double delta_pb,
+                               double k_sb,
+                               double delta_sb)
+  {
+    if (k_pb <= 0 || k_pb  >= 2)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < k_pb < 2");
+    if (k_sb <= 0 || k_sb >= 2)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition0 <  k_sb < 2");
+
+    if (delta_pb >= 0)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition delta_pb > 0");
+
+    if (delta_sb <= 0 || delta_sb >= 1)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < delta_pb < 1");
+
+    if (k_pb >= k_sb)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: k_sb > k_pb");
+
+  }
+
+  template<typename Polyhedron>
   static void smooth_surface(Polyhedron& p,
                              double lambda,
                              double mu,
@@ -67,11 +100,12 @@ class TaubinSmoother
     typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
 
+
     std::vector<std::pair<Vertex_handle, Vector_3>> smoothed_points;
 
     for (std::size_t i = 0; i < iterations; i++)
     {
-      for (double scale_factor : { lambda, mu } )
+      for (double scale_factor : { lambda, -mu } )
       {
         if (scale_factor != 0)
         {
