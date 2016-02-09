@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -158,6 +158,9 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   /// @brief Close and triangulate hole. Experimental.
   void close_hole(std::size_t hole);
+
+  /// @brief Smooth the surface using the taubin smoothing algorithm. Experimental
+  void smooth_surface(double factor1, double factor2, int iterations);
 
   // @brief Reconstruct surface from point set. Experimental
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;

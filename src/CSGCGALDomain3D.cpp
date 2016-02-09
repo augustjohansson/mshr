@@ -31,6 +31,7 @@
 #include "meshclean.h"
 #include "triangulation_refinement.h"
 #include "Polyhedron_utils.h"
+#include "taubin-smoothing.h"
 
 #include <dolfin/geometry/Point.h>
 #include <dolfin/math/basic.h>
@@ -1974,6 +1975,11 @@ namespace
   std::size_t CSGCGALDomain3D::remove_selfintersections()
   {
     return PolyhedronUtils::remove_self_intersections(impl->p);
+  }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::smooth_surface(double factor1, double factor2, int iterations)
+  {
+    TaubinSmoother::smooth_surface(impl->p, factor1, factor2, iterations);
   }
 
   } // end namespace mshr
