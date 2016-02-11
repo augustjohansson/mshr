@@ -31,7 +31,7 @@ namespace
 
     const Point_3 current = v->point();
 
-    std::cout << "Smoothing: " << current << " with scale factor " << scale_factor << std::endl;
+    // std::cout << "Smoothing: " << current << " with scale factor " << scale_factor << std::endl;
 
     Vector_3 delta(0,0,0);
 
@@ -39,14 +39,14 @@ namespace
     HV_const_circulator h_current = h_start;
     do
     {
-      std::cout << "  Neighbor: " << h_current->opposite()->vertex()->point() << std::endl;
+      // std::cout << "  Neighbor: " << h_current->opposite()->vertex()->point() << std::endl;
       delta = delta + (h_current->opposite()->vertex()->point()-current);
-      std::cout << "    delta: " << (h_current->opposite()->vertex()->point()-current) << std::endl;
+      // std::cout << "    delta: " << (h_current->opposite()->vertex()->point()-current) << std::endl;
       h_current++;
     } while (h_current != h_start);
 
     const Vector_3 Delta = scale_factor*delta/v->vertex_degree();
-    std::cout << "  Delta: " << Delta << " (" << Delta.squared_length() << ")" << std::endl;
+    // std::cout << "  Delta: " << Delta << " (" << Delta.squared_length() << ")" << std::endl;
     return Delta;
   }
 }
@@ -56,40 +56,6 @@ namespace mshr
 class TaubinSmoother
 {
  public:
-
-  template<typename Polyhedron>
-    static void smooth_surface(Polyhedron& p,
-                               double k_pb,
-                               double delta_pb,
-                               double k_sb,
-                               double delta_sb)
-  {
-    if (k_pb <= 0 || k_pb  >= 2)
-      dolfin::dolfin_error("taubin-smoothing.h",
-                           "smooth surface",
-                           "violating precondition: 0 < k_pb < 2");
-    if (k_sb <= 0 || k_sb >= 2)
-      dolfin::dolfin_error("taubin-smoothing.h",
-                           "smooth surface",
-                           "violating precondition0 <  k_sb < 2");
-
-    if (delta_pb >= 0)
-      dolfin::dolfin_error("taubin-smoothing.h",
-                           "smooth surface",
-                           "violating precondition delta_pb > 0");
-
-    if (delta_sb <= 0 || delta_sb >= 1)
-      dolfin::dolfin_error("taubin-smoothing.h",
-                           "smooth surface",
-                           "violating precondition: 0 < delta_pb < 1");
-
-    if (k_pb >= k_sb)
-      dolfin::dolfin_error("taubin-smoothing.h",
-                           "smooth surface",
-                           "violating precondition: k_sb > k_pb");
-
-  }
-
   template<typename Polyhedron>
   static void smooth_surface(Polyhedron& p,
                              double lambda,
@@ -105,11 +71,11 @@ class TaubinSmoother
 
     for (std::size_t i = 0; i < iterations; i++)
     {
-      for (double scale_factor : { lambda, -mu } )
+      for (double scale_factor : { lambda, mu } )
       {
         if (scale_factor != 0)
         {
-          std::cout << "Running smooth step with scale factor = " << scale_factor << std::endl;
+          // std::cout << "Running smooth step with scale factor = " << scale_factor << std::endl;
           for (typename Polyhedron::Vertex_iterator vit = p.vertices_begin(); vit != p.vertices_end(); vit++)
           {
             Vertex_handle v = vit;
@@ -126,6 +92,87 @@ class TaubinSmoother
       }
     }
   }
+
+  template<typename Polyhedron>
+    static void smooth_surface(Polyhedron& p,
+                               double k_pb,
+                               double delta_pb,
+                               double k_sb,
+                               double delta_sb)
+  {
+    std::cout << "Taubin parameters: " << k_pb << ", " << delta_pb << ", " << k_sb << ", " << delta_sb << std::endl;
+
+    if (k_pb <= 0 || k_pb  >= 2)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < k_pb < 2");
+    if (k_sb <= 0 || k_sb >= 2)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition0 <  k_sb < 2");
+
+    if (delta_pb <= 0)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition delta_pb > 0");
+
+    if (delta_sb <= 0 || delta_sb >= 1)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < delta_pb < 1");
+
+    if (k_pb >= k_sb)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: k_sb > k_pb");
+
+    const double lambda = k_pb;
+    const double mu = 1/(k_pb - 1/lambda);
+    std::cout << "taubin lambda = " << lambda << ", mu = " << mu << std::endl;
+
+    if (lambda >= -mu)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: lambda < -mu, lambda=%f, mu=%f", lambda, mu);
+
+    if (lambda >= 1/k_sb)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: lambda < 1/k_sb, lambda=%f, k_sb=%f", lambda, k_sb);
+
+    const double inequality_six_lhs = (lambda-mu)*(lambda-mu)/(-4*lambda*mu);
+    const double inequality_six_rhs = 1 + delta_pb;
+
+    const std::size_t N_six = inequality_six_lhs > inequality_six_rhs ? static_cast<std::size_t>(ceil(log(inequality_six_rhs)/log(inequality_six_lhs))) : 1;
+
+    std::cout << "Equation (6): " << inequality_six_lhs << " < " << inequality_six_rhs << std::endl;
+
+    const double inequality_seven_lhs = (1-lambda*k_sb)*(1 - mu*k_sb);
+    const double inequality_seven_rhs = delta_sb;
+
+    std::cout << "N_seven: " << (log(inequality_seven_rhs)/log(inequality_seven_lhs)) << std::endl;
+    const std::size_t N_seven = static_cast<std::size_t>(ceil(log(inequality_seven_rhs)/log(inequality_seven_lhs)));
+
+    const std::size_t N = std::max(N_six, N_seven);
+    std::cout << "N = " << N << " (" << N_six << ", " << N_seven << ")" << std::endl;
+
+    std::cout << "Equation (7): " << inequality_seven_lhs << " < " << inequality_seven_rhs << std::endl;
+    std::cout << "Equation (7): " << std::pow(inequality_seven_lhs, N) << " < " << inequality_seven_rhs << std::endl;
+
+    if (std::pow(inequality_six_lhs, N) >= inequality_six_rhs)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: ( (lambda-mu)*(lambda-mu)/(-4*lambda*mu))^N < 1 + delta_pb");
+
+    if (std::pow(inequality_seven_lhs, N) >= inequality_seven_rhs)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: (1-lambda*k_sb)*(1 - mu*k_sb)^N < delta_sb");
+
+
+    smooth_surface(p, lambda, mu, N);
+  }
+
 };
 }
 #endif

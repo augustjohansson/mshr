@@ -1977,9 +1977,14 @@ namespace
     return PolyhedronUtils::remove_self_intersections(impl->p);
   }
   //-----------------------------------------------------------------------------
-  void CSGCGALDomain3D::smooth_surface(double factor1, double factor2, int iterations)
+  void CSGCGALDomain3D::smooth_surface(double k_pb, double delta_pb, double k_sb, double delta_sb)
   {
-    TaubinSmoother::smooth_surface(impl->p, factor1, factor2, iterations);
+    TaubinSmoother::smooth_surface(impl->p, k_pb, delta_pb, k_sb, delta_sb);
   }
+
+  // void CSGCGALDomain3D::smooth_surface(double factor1, double factor2, int iterations)
+  // {
+  //   TaubinSmoother::smooth_surface(impl->p, k_factor1, factor2, iterations);
+  // }
 
   } // end namespace mshr
