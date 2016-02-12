@@ -1507,10 +1507,10 @@ namespace
     double CSGCGALDomain3D::volume() const
     {
       double volume = .0;
-      for (Exact_Polyhedron_3::Facet_iterator it = impl->p.facets_begin();
+      for (Exact_Polyhedron_3::Facet_const_iterator it = impl->p.facets_begin();
            it != impl->p.facets_end(); it++)
       {
-        const Exact_Polyhedron_3::Halfedge_handle h = it->halfedge();
+        const Exact_Polyhedron_3::Halfedge_const_handle h = it->halfedge();
         const Vector_3 V0 = h->vertex()->point()-CGAL::ORIGIN;
         const Vector_3 V1 = h->next()->vertex()->point()-CGAL::ORIGIN;
         const Vector_3 V2 = h->next()->next()->vertex()->point()-CGAL::ORIGIN;
@@ -1977,14 +1977,14 @@ namespace
     return PolyhedronUtils::remove_self_intersections(impl->p);
   }
   //-----------------------------------------------------------------------------
-  void CSGCGALDomain3D::smooth_surface(double k_pb, double delta_pb, double k_sb, double delta_sb)
+  void CSGCGALDomain3D::smooth_surface_taubin(double k_pb, double delta_pb, double k_sb, double delta_sb)
   {
     TaubinSmoother::smooth_surface(impl->p, k_pb, delta_pb, k_sb, delta_sb);
   }
-
-  // void CSGCGALDomain3D::smooth_surface(double factor1, double factor2, int iterations)
-  // {
-  //   TaubinSmoother::smooth_surface(impl->p, k_factor1, factor2, iterations);
-  // }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::smooth_surface_gaussian(double l, double mu, std::size_t iterations)
+  {
+    TaubinSmoother::smooth_surface(impl->p, l, mu, iterations);
+  }
 
   } // end namespace mshr

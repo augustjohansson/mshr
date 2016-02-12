@@ -19,6 +19,8 @@
 #ifndef __TAUBIN_SMOOTHING_H
 #define __TAUBIN_SMOOTHING_H
 
+#include <deque>
+
 namespace
 {
   template<typename Polyhedron>
@@ -31,28 +33,61 @@ namespace
 
     const Point_3 current = v->point();
 
-    // std::cout << "Smoothing: " << current << " with scale factor " << scale_factor << std::endl;
-
     Vector_3 delta(0,0,0);
 
     const HV_const_circulator h_start = v->vertex_begin();
+
     HV_const_circulator h_current = h_start;
     do
     {
-      // std::cout << "  Neighbor: " << h_current->opposite()->vertex()->point() << std::endl;
+
       delta = delta + (h_current->opposite()->vertex()->point()-current);
-      // std::cout << "    delta: " << (h_current->opposite()->vertex()->point()-current) << std::endl;
+      // neighbors.push_back(h_current->opposite()->vertex()->point());
       h_current++;
+
     } while (h_current != h_start);
 
     const Vector_3 Delta = scale_factor*delta/v->vertex_degree();
-    // std::cout << "  Delta: " << Delta << " (" << Delta.squared_length() << ")" << std::endl;
+
     return Delta;
   }
 }
 
 namespace mshr
 {
+
+class LaplacianSmoothing
+{
+ public:
+  template<typename Polyhedron>
+  static void smooth(Polyhedron& p, double c=1.0)
+  {
+    typedef typename Polyhedron::Vertex_handle Vertex_handle;
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+    typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+
+    std::deque<std::pair<Vertex_handle, Vector_3>> smoothed_points;
+    // smoothed_points.reserve(p.size_of_vertices());
+    std::cout << "     Running smooth step with scale factor = " << c << std::endl;
+    std::cout << "     Size of polyhedron: " << p.size_of_vertices() << std::endl;
+    for (typename Polyhedron::Vertex_iterator vit = p.vertices_begin(); vit != p.vertices_end(); vit++)
+    {
+      Vertex_handle v = vit;
+      smoothed_points.push_back(std::make_pair(v, smooth_vertex<Polyhedron>(v, c)));
+    }
+
+    // Apply the stored smoothing delta
+    for (std::pair<Vertex_handle, Vector_3>& smoothed : smoothed_points)
+    {
+      Point_3 newpos = smoothed.first->point()+smoothed.second;
+      smoothed.first->point() = newpos;
+
+      // Point_3& vc = smoothed.first->point();
+      // vc = vc + smoothed.second;
+    }
+  }
+};
+
 class TaubinSmoother
 {
  public:
@@ -62,37 +97,41 @@ class TaubinSmoother
                              double mu,
                              std::size_t iterations)
   {
-    typedef typename Polyhedron::Vertex_handle Vertex_handle;
-    typedef typename Polyhedron::Traits::Point_3 Point_3;
-    typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+    // typedef typename Polyhedron::Vertex_handle Vertex_handle;
+    // typedef typename Polyhedron::Traits::Point_3 Point_3;
+    // typedef typename Polyhedron::Traits::Vector_3 Vector_3;
 
+    if (lambda <= 0)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < lambda");
 
-    std::vector<std::pair<Vertex_handle, Vector_3>> smoothed_points;
+    if (mu >= 0)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: 0 < -mu");
+
+    if (lambda >= -mu)
+      dolfin::dolfin_error("taubin-smoothing.h",
+                           "smooth surface",
+                           "violating precondition: lambda < -mu");
+
+    std::cout << "k_pb = " << (1/lambda + 1/mu) << std::endl;
 
     for (std::size_t i = 0; i < iterations; i++)
     {
+      std::cout << "-- Iteration " << i << std::endl;
+
       for (double scale_factor : { lambda, mu } )
       {
         if (scale_factor != 0)
         {
-          // std::cout << "Running smooth step with scale factor = " << scale_factor << std::endl;
-          for (typename Polyhedron::Vertex_iterator vit = p.vertices_begin(); vit != p.vertices_end(); vit++)
-          {
-            Vertex_handle v = vit;
-            smoothed_points.push_back(std::make_pair(v, smooth_vertex<Polyhedron>(v, scale_factor)));
-          }
-        }
-
-        // Apply the stored smoothing delta
-        for (std::pair<Vertex_handle, Vector_3> smoothed : smoothed_points)
-        {
-          Point_3& vc = smoothed.first->point();
-          vc = vc + smoothed.second;
+          LaplacianSmoothing::smooth(p, scale_factor);
         }
       }
     }
   }
-
+  //-----------------------------------------------------------------------------
   template<typename Polyhedron>
     static void smooth_surface(Polyhedron& p,
                                double k_pb,
@@ -169,10 +208,8 @@ class TaubinSmoother
                            "smooth surface",
                            "violating precondition: (1-lambda*k_sb)*(1 - mu*k_sb)^N < delta_sb");
 
-
     smooth_surface(p, lambda, mu, N);
   }
-
 };
 }
 #endif
