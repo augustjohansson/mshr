@@ -31,7 +31,7 @@
 #include "meshclean.h"
 #include "triangulation_refinement.h"
 #include "Polyhedron_utils.h"
-#include "taubin-smoothing.h"
+#include "smoothing.h"
 
 #include <dolfin/geometry/Point.h>
 #include <dolfin/math/basic.h>

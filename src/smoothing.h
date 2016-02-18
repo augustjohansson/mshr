@@ -16,8 +16,8 @@
 // along with mshr. If not, see <http://www.gnu.org/licenses/>.
 //
 
-#ifndef __TAUBIN_SMOOTHING_H
-#define __TAUBIN_SMOOTHING_H
+#ifndef __SMOOTHING_H
+#define __SMOOTHING_H
 
 namespace mshr
 {
