@@ -19,12 +19,10 @@
 #ifndef __TAUBIN_SMOOTHING_H
 #define __TAUBIN_SMOOTHING_H
 
-#include <deque>
-
 namespace
 {
   template<typename Polyhedron>
-    typename Polyhedron::Traits::Vector_3 smooth_vertex(typename Polyhedron::Vertex_handle v,
+    typename Polyhedron::Traits::Vector_3 smooth_vertex(typename Polyhedron::Vertex_const_handle v,
                                                         double scale_factor)
   {
     typedef typename Polyhedron::Halfedge_around_vertex_const_circulator HV_const_circulator;
@@ -65,26 +63,41 @@ class LaplacianSmoothing
     typedef typename Polyhedron::Vertex_handle Vertex_handle;
     typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+    typedef typename Polyhedron::Halfedge_around_vertex_const_circulator HV_const_circulator;
 
-    std::deque<std::pair<Vertex_handle, Vector_3>> smoothed_points;
-    // smoothed_points.reserve(p.size_of_vertices());
-    std::cout << "     Running smooth step with scale factor = " << c << std::endl;
+    assert(p.is_valid());
+
+    std::vector<std::pair<Vertex_handle, Point_3>> smoothed;
+
+    std::cout << "     Running laplacian smoothing step scale factor = " << c << std::endl;
     std::cout << "     Size of polyhedron: " << p.size_of_vertices() << std::endl;
-    for (typename Polyhedron::Vertex_iterator vit = p.vertices_begin(); vit != p.vertices_end(); vit++)
+
+    for (typename Polyhedron::Vertex_iterator vit = p.vertices_begin();
+         vit != p.vertices_end();
+         vit++)
     {
-      Vertex_handle v = vit;
-      smoothed_points.push_back(std::make_pair(v, smooth_vertex<Polyhedron>(v, c)));
+      const Point_3 current = vit->point();
+
+      Vector_3 delta;
+
+      const HV_const_circulator h_start = vit->vertex_begin();
+      HV_const_circulator h_current = h_start;
+      do
+      {
+        delta = delta + (h_current->opposite()->vertex()->point()-current);
+        h_current++;
+      } while (h_current != h_start);
+
+      smoothed.push_back(std::make_pair(Vertex_handle(vit), current + c*delta/vit->vertex_degree()));
     }
 
-    // Apply the stored smoothing delta
-    for (std::pair<Vertex_handle, Vector_3>& smoothed : smoothed_points)
+    // Apply the smoothing
+    for (const std::pair<Vertex_handle, Point_3>& s : smoothed)
     {
-      Point_3 newpos = smoothed.first->point()+smoothed.second;
-      smoothed.first->point() = newpos;
-
-      // Point_3& vc = smoothed.first->point();
-      // vc = vc + smoothed.second;
+      s.first->point() = s.second;
     }
+
+    std::cout << "Updated: " << smoothed.size() << " points" << std::endl;
   }
 };
 
@@ -210,6 +223,8 @@ class TaubinSmoother
 
     smooth_surface(p, lambda, mu, N);
   }
+
+
 };
 }
 #endif

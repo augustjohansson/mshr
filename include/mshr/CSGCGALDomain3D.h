@@ -159,10 +159,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Close and triangulate hole. Experimental.
   void close_hole(std::size_t hole);
 
-  /// @brief Smooth the surface using the taubin smoothing algorithm. Experimental
-  void smooth_surface_taubin(double k_pb, double delta_pb, double k_sb, double delta_sb);
-
-  void smooth_surface_gaussian(double l, double mu, std::size_t iterations);
+  void smooth_laplacian(double c=1.0);
 
   // @brief Reconstruct surface from point set. Experimental
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
