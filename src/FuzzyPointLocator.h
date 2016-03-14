@@ -88,10 +88,10 @@ class FuzzyPointMap
   {
     return points.size();
   }
-
-private:
+  //-----------------------------------------------------------------------------
   template<typename Point>
   std::size_t get_index(const Point& p)
+  //-----------------------------------------------------------------------------
   {
     typedef std::multimap<double, std::size_t>::iterator iterator;
 
@@ -136,6 +136,7 @@ private:
       return points.size();
   }
 
+ private:
   const double tolerance;
   std::array<std::multimap<double, std::size_t>, 3> maps;
   std::vector<std::array<double, 3>> points;
