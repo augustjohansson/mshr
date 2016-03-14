@@ -71,7 +71,6 @@ class PolyhedronUtils
       // Add the component to the output
       typename std::set<Vertex_const_handle>::iterator start_it = v.begin();
       Vertex_const_handle start = *start_it;
-      v.erase(start_it);
 
       *it = start;
       it++;
