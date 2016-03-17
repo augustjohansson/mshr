@@ -138,16 +138,16 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   // Map vertex (geometric) points to index for m1
   FuzzyPointMap vertex_map_inner(1e-14);
-  std::vector<std::size_t> map_to_mesh_index;
+  std::vector<std::size_t> map_to_mesh_index(m1->num_vertices());;
 
-  std::size_t counter = 0;
   for (dolfin::VertexIterator v(*m1); !v.end(); ++v)
   {
     dolfin_assert(!vertex_map_inner.contains(v->point()));
     const std::size_t map_index = vertex_map_inner.insert_point(v->point());
-    dolfin_assert(map_index == counter);
     map_to_mesh_index[map_index] = v->global_index();
   }
+
+  dolfin_assert(m1->num_vertices() == vertex_map_inner.size());
 
   // Count number of shared vertices
   // (We need this to initialize the mesh editor)
@@ -175,7 +175,7 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   // Add vertices from m2
   std::cout << "Adding vertices from m2" << std::endl;
-  std::vector<std::size_t> m2_vertex_map(m2->num_cells());
+  std::vector<std::size_t> m2_vertex_map(m2->num_vertices());
 
   std::size_t m2_vertex_counter = m1->num_vertices();
   for (dolfin::VertexIterator v(*m2); !v.end(); ++v)
