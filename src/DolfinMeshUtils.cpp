@@ -23,6 +23,7 @@
 #include <dolfin/mesh/Vertex.h>
 #include <dolfin/mesh/Facet.h>
 #include <dolfin/mesh/MeshEditor.h>
+#include <dolfin/math/basic.h>
 
 #include <limits>
 
@@ -135,7 +136,7 @@ std::shared_ptr<dolfin::Mesh>
 DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
                               std::shared_ptr<dolfin::Mesh> m2)
 {
-
+  log(dolfin::TRACE, "Merge meshes");
   // Map vertex (geometric) points to index for m1
   FuzzyPointMap vertex_map_inner(1e-14);
   std::vector<std::size_t> map_to_mesh_index(m1->num_vertices());;
@@ -151,6 +152,7 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   // Count number of shared vertices
   // (We need this to initialize the mesh editor)
+  // TOOO: Store these to avoid another lookup?
   std::size_t shared_vertices = 0;
   for (dolfin::VertexIterator v(*m2); !v.end(); ++v)
   {
@@ -158,33 +160,30 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
       shared_vertices++;
   }
 
-  std::cout << "Number of shared vertices: " << shared_vertices << std::endl;
+  log(dolfin::TRACE, "Located %u shared vertices.", shared_vertices);
 
   std::shared_ptr<dolfin::Mesh> outmesh(new dolfin::Mesh);
   dolfin::MeshEditor editor;
   editor.open(*outmesh, 3, 3);
   editor.init_vertices(m1->num_vertices() + m2->num_vertices() - shared_vertices);
-  std::cout << "Total number of vertices: " << (m1->num_vertices() + m2->num_vertices() - shared_vertices) << std::endl;
 
   // Add vertices from m1
-  std::cout << "Adding vertices from m1" << std::endl;
   for (dolfin::VertexIterator v(*m1); !v.end(); ++v)
   {
     editor.add_vertex(v->global_index(), v->point());
   }
 
   // Add vertices from m2
-  std::cout << "Adding vertices from m2" << std::endl;
   std::vector<std::size_t> m2_vertex_map(m2->num_vertices());
 
   std::size_t m2_vertex_counter = m1->num_vertices();
   for (dolfin::VertexIterator v(*m2); !v.end(); ++v)
   {
-    // std::cout << "Index: " << v->global_index() << std::endl;
     std::size_t index;
     if (vertex_map_inner.contains(v->point()))
     {
-      index = map_to_mesh_index[vertex_map_inner.get_index(v->point())];
+      const std::size_t map_index = vertex_map_inner.get_index(v->point());
+      index = map_to_mesh_index[map_index];
     }
     else
     {
@@ -202,7 +201,6 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
   std::size_t cell_counter = 0;
 
   // Add cells from m1
-  std::cout << "Adding cells from m1" << std::endl;
   for (dolfin::CellIterator c(*m1); !c.end(); ++c)
   {
     editor.add_cell(cell_counter,
@@ -213,7 +211,6 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
     cell_counter++;
   }
 
-  std::cout << "Adding cells from m2" << std::endl;
   for (dolfin::CellIterator c(*m2); !c.end(); ++c)
   {
     editor.add_cell(cell_counter,
@@ -223,7 +220,6 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
                     m2_vertex_map[c->entities(0)[3]]);
     cell_counter++;
   }
-  std::cout << "Added " << cell_counter << " cells to mesh" << std::endl;
   editor.close();
 
   // Mark cells from
@@ -238,15 +234,14 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
   }
 
   // Mark facets
-
   // Boundary facets are marked with 1 or 2 depending on the source meshes the
   // origined from. Facets shared by the two source meshes will be marked with
   // 3.
 
   // Compute facet - cell connectivity
-  std::cout << "Compute facet - cell connectivity" << std::endl;
+  // std::cout << "Compute facet - cell connectivity" << std::endl;
   outmesh->init(2, 3);
-  std::cout << "Done" << std::endl;
+  // std::cout << "Done" << std::endl;
   for (dolfin::FacetIterator f(*outmesh); !f.end(); ++f)
   {
     if (f->exterior())
