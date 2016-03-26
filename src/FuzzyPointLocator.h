@@ -22,6 +22,7 @@
 #include <map>
 #include <set>
 #include <algorithm>
+#include <iostream>
 
 // TODO: Template over dimension.
 //template <std::size_t dim>
@@ -88,55 +89,51 @@ class FuzzyPointMap
   {
     return points.size();
   }
-
-private:
+  //-----------------------------------------------------------------------------
   template<typename Point>
   std::size_t get_index(const Point& p)
+  //-----------------------------------------------------------------------------
   {
     typedef std::multimap<double, std::size_t>::iterator iterator;
 
     // Check if a nearby point exists
-    std::array<std::set<std::size_t>, 3> results;
-
-    for (std::size_t i = 0; i < 3; i++)
+    std::array<std::set<std::size_t>, 3> matches;
+    for (int i = 0; i < 3; i++)
     {
       iterator lb = maps[i].lower_bound(p[i]-tolerance);
       iterator ub = maps[i].upper_bound(p[i]+tolerance);
 
-      // Note that we shouldn't check if ub != maps[i].end(), so if. the last
-      // entry in maps[i] one is less than p[i]+tolerance), it will also return
-      // end()
       if (lb != maps[i].end())
       {
         iterator it = lb;
         while (it != ub)
         {
-          results[i].insert(it->second);
+          matches[i].insert(it->second);
           it++;
         }
       }
     }
 
-    // This is a naive implementation. Just iterate the first set repeatedly and
-    // remove elements not present in the other sets.
-    for (std::size_t i = 1; i < 3; i++)
-    {
-      for (std::set<std::size_t>::iterator it = results[0].begin(); it != results[0].end(); it++)
-      {
-        if (results[i].find(*it) == results[i].end())
-          results[0].erase(it);
-      }
-    }
+    std::set<std::size_t> x_y_intersections;
+    std::set_intersection(matches[0].begin(), matches[0].end(),
+                          matches[1].begin(), matches[1].end(),
+                          std::inserter(x_y_intersections, x_y_intersections.begin()));
 
-    // Found (at least one) close point. Return index.
-    if (results[0].size() > 0)
-      return *results[0].begin();
+    std::set<std::size_t> x_y_z_intersections;
+    std::set_intersection(matches[2].begin(), matches[2].end(),
+                          x_y_intersections.begin(), x_y_intersections.end(),
+                          std::inserter(x_y_z_intersections, x_y_z_intersections.begin()));
+
+    if (x_y_z_intersections.size() > 0)
+      return *x_y_z_intersections.begin();
     else
-      // No close point found. Insert new
       return points.size();
   }
 
+ private:
   const double tolerance;
+
+  // Map from component of point to index
   std::array<std::multimap<double, std::size_t>, 3> maps;
   std::vector<std::array<double, 3>> points;
 };
