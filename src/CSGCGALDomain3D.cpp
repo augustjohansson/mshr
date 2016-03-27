@@ -1980,5 +1980,29 @@ namespace
   {
     LaplacianSmoothing::smooth(impl->p, c);
   }
-
-  } // end namespace mshr
+  //-----------------------------------------------------------------------------
+  std::size_t CSGCGALDomain3D::num_disconnected_components() const
+  {
+    std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
+    mshr::PolyhedronUtils::get_disconnected_components(impl->p, std::back_inserter(parts));
+    return parts.size();
+  }
+  //-----------------------------------------------------------------------------
+  std::size_t CSGCGALDomain3D::keep_largest_components(std::size_t n)
+  {
+    return impl->p.keep_largest_connected_components(static_cast<unsigned int>(n));
+  }
+  //-----------------------------------------------------------------------------
+  std::pair<dolfin::Point, dolfin::Point> CSGCGALDomain3D::get_aabb() const
+  {
+    std::pair<Exact_Point_3, Exact_Point_3> aabb = PolyhedronUtils::get_aabb(impl->p);
+    auto res = std::make_pair(dolfin::Point(CGAL::to_double(aabb.first[0]),
+                                            CGAL::to_double(aabb.first[1]),
+                                            CGAL::to_double(aabb.first[2])),
+                              dolfin::Point(CGAL::to_double(aabb.second[0]),
+                                            CGAL::to_double(aabb.second[1]),
+                                            CGAL::to_double(aabb.second[2])));
+    return res;
+  }
+  //-----------------------------------------------------------------------------
+} // end namespace mshr

@@ -60,6 +60,9 @@
 %import "dolfin/swig/mesh/pre.i"
 %import(module="dolfin") "dolfin/mesh/Mesh.h"
 
+%import "dolfin/swig/geometry/pre.i"
+%import(module="dolfin") "dolfin/geometry/Point.h"
+
 %ignore mshr::CSGGeometry::getType;
 %ignore mshr::CSGUnion::_g0;
 %ignore mshr::CSGUnion::_g1;
