@@ -153,6 +153,18 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// A hole is a connected sequence of boundary edges
   std::size_t num_holes() const;
 
+  ///  Disconnected components are parts of the polyhedron that can not be
+  ///  reached through adjacent entities.
+  std::size_t num_disconnected_components() const;
+
+  /// Keep only the n largest disconnected components. Returns the number of
+  /// components removed.
+  std::size_t keep_largest_components(std::size_t n);
+
+  /// get the axis aligned bounding box of the polyhedron, represented as min and
+  /// max points
+  std::pair<dolfin::Point, dolfin::Point> get_aabb() const;
+
   /// @brief Close and triangulate all holes. Experimental.
   void close_holes();
 

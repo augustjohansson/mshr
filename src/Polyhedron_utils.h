@@ -71,7 +71,6 @@ class PolyhedronUtils
       // Add the component to the output
       typename std::set<Vertex_const_handle>::iterator start_it = v.begin();
       Vertex_const_handle start = *start_it;
-      v.erase(start_it);
 
       *it = start;
       it++;
@@ -2593,6 +2592,40 @@ class PolyhedronUtils
     /*   outfile << P; */
     /* } */
   }
+
+//-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static std::pair<typename Polyhedron::Traits::Point_3, typename Polyhedron::Traits::Point_3>
+  get_aabb(const Polyhedron& P)
+  {
+    typedef typename Polyhedron::Vertex_const_iterator Vertex_const_iterator;
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+    typedef typename Polyhedron::Traits::FT FT;
+    Vertex_const_iterator it = P.vertices_begin();
+
+    FT x_min = it->point().x();
+    FT y_min = it->point().y();;
+    FT z_min = it->point().z();
+    FT x_max = x_min;
+    FT y_max = y_min;
+    FT z_max = z_min;
+    it++;
+
+    for (;it != P.vertices_end(); it++)
+    {
+      const Point_3& current = it->point();
+      x_min = std::min(x_min, current.x());
+      y_min = std::min(y_min, current.y());
+      z_min = std::min(z_min, current.z());
+
+      x_max = std::max(x_max, current.x());
+      y_max = std::max(y_max, current.y());
+      z_max = std::max(z_max, current.z());
+    }
+
+    return std::make_pair(Point_3(x_min, y_min, z_min),
+                          Point_3(x_max, y_max, z_max));
+  }
 };
 
 // Taken from demo/Polyhedron/Scene_nef_polyhedron_item.cpp in the
@@ -2664,4 +2697,5 @@ void copy_to(const Poly_A& poly_a, Poly_B& poly_b)
   // CGAL_assertion(poly_b.is_valid());
 }
 }
+
 #endif

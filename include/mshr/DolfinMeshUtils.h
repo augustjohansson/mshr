@@ -1,4 +1,4 @@
-// Copyright (C) 2014 Benjamin Kehlet
+// Copyright (C) 2014-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -19,7 +19,10 @@
 #ifndef __MSHR_DOLFIN_MESH_UTILS_H
 #define __MSHR_DOLFIN_MESH_UTILS_H
 
-#include <dolfin/mesh/Mesh.h>
+#include <utility>
+#include <memory>
+
+namespace dolfin { class Mesh; }
 
 namespace mshr
 {
@@ -42,6 +45,10 @@ class DolfinMeshUtils
   static std::shared_ptr<dolfin::Mesh>
     extract_subdomain(std::shared_ptr<const dolfin::Mesh>,
                       std::size_t cell_domain);
+
+  static std::shared_ptr<dolfin::Mesh>
+    merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
+                 std::shared_ptr<dolfin::Mesh> m2);
 };
 
 }
