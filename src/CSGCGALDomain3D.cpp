@@ -1975,9 +1975,28 @@ namespace
     return PolyhedronUtils::remove_self_intersections(impl->p);
   }
   //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::smooth_taubin(std::size_t iterations)
+  {
+    for (std::size_t i = 0; i < iterations; i++)
+    {
+      LaplacianSmoothing::smooth(impl->p, .8);
+      LaplacianSmoothing::smooth(impl->p, -.805);
+    }
+  }
+  //-----------------------------------------------------------------------------
   void CSGCGALDomain3D::smooth_laplacian(double c)
   {
     LaplacianSmoothing::smooth(impl->p, c);
+  }
+  //-----------------------------------------------------------------------------
+  double CSGCGALDomain3D::sharpest_edge() const
+  {
+    return PolyhedronUtils::sharpest_edge(impl->p);
+  }
+  //-----------------------------------------------------------------------------
+  std::size_t CSGCGALDomain3D::num_sharp_edges(double tolerance) const
+  {
+    return 0;
   }
   //-----------------------------------------------------------------------------
   std::size_t CSGCGALDomain3D::num_disconnected_components() const
@@ -2002,6 +2021,16 @@ namespace
                                             CGAL::to_double(aabb.second[1]),
                                             CGAL::to_double(aabb.second[2])));
     return res;
+  }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::refine_center_vertex()
+  {
+    PolyhedronUtils::center_vertex_refinement(impl->p);
+  }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::refine_edge_split()
+  {
+    PolyhedronUtils::split_edge_refinement(impl->p);
   }
   //-----------------------------------------------------------------------------
 } // end namespace mshr

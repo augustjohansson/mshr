@@ -2626,8 +2626,111 @@ class PolyhedronUtils
     return std::make_pair(Point_3(x_min, y_min, z_min),
                           Point_3(x_max, y_max, z_max));
   }
-};
+  //-----------------------------------------------------------------------------
+  template<typename Polyhedron>
+  static double sharpest_edge(const Polyhedron& P)
+  {
+    typedef typename Polyhedron::Traits Kernel;
+    typedef typename Polyhedron::Edge_const_iterator Edge_const_iterator;
+    typedef typename Kernel::Vector_3 Vector_3;
 
+    double min_cos = 1.0;
+    for (Edge_const_iterator it = P.edges_begin(); it != P.edges_end(); it++)
+    {
+      //const Point_3 a = it->vertex()->point();
+      const Vector_3 n1 = CGAL::normal<Kernel>(it->vertex()->point(),
+                                               it->next()->vertex()->point(),
+                                               it->next()->next()->vertex()->point());
+      const Vector_3 n2 = CGAL::normal<Kernel>(it->opposite()->vertex()->point(),
+                                               it->opposite()->next()->vertex()->point(),
+                                               it->opposite()->next()->next()->vertex()->point());
+      min_cos = std::min(min_cos,
+                         CGAL::to_double(n1*n2)/sqrt(CGAL::to_double(n1.squared_length()*n2.squared_length())));
+    }
+
+    return acos(min_cos);
+  }
+  //-----------------------------------------------------------------------------
+  template<typename Polyhedron>
+  static void center_vertex_refinement(Polyhedron& P)
+  {
+    // Precollect facet handles since we are adding facets within the loop
+    std::vector<typename Polyhedron::Facet_handle> facets;
+    facets.reserve(P.size_of_facets());
+    for (typename Polyhedron::Facet_iterator fit = P.facets_begin();
+         fit != P.facets_end();
+         fit++)
+    {
+      facets.push_back(fit);
+    }
+
+    for (typename Polyhedron::Facet_handle f : facets)
+    {
+      typename Polyhedron::Halfedge_handle h = f->halfedge();
+      typename Polyhedron::Traits::Point_3 c = CGAL::centroid(h->vertex()->point(),
+                                                              h->next()->vertex()->point(),
+                                                              h->next()->next()->vertex()->point());
+      c.exact();
+      typename Polyhedron::Halfedge_handle h_new = P.create_center_vertex(h);
+      h_new->vertex()->point() = c;
+    }
+  }
+  //-----------------------------------------------------------------------------
+  template<typename Polyhedron>
+  static void split_edge_refinement(Polyhedron& P)
+  {
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+
+    // Collect vertices from the original
+    std::set<Halfedge_handle> facets;
+    // facets.reserve(P.size_of_facets());
+    for (typename Polyhedron::Facet_iterator fit = P.facets_begin();
+         fit != P.facets_end();
+         fit++)
+    {
+      const Halfedge_handle h = fit->halfedge();
+      facets.insert(h);
+    }
+
+    // Split all edges
+    {
+      std::vector<Halfedge_handle> edges;
+      for (typename Polyhedron::Edge_iterator eit = P.edges_begin();
+           eit != P.edges_end(); eit++)
+      {
+        edges.push_back(eit);
+      }
+
+      for (Halfedge_handle h : edges)
+      {
+        const Point_3 p = CGAL::midpoint(h->vertex()->point(),
+                                         h->opposite()->vertex()->point());
+        Halfedge_handle opposite = h->opposite();
+        Halfedge_handle h_new = P.split_edge(h);
+        h_new->vertex()->point() = p;
+
+        // This is suboptimal, but split_edge(h) changes h->opposite() to point
+        // to the newly inserted vertex, so we have to check and update if
+        // h->opposite() is stored in facets
+        if (facets.erase(opposite))
+        {
+          facets.insert(h_new->opposite());
+        }
+      }
+    }
+
+    for (Halfedge_handle h : facets)
+    {
+      Halfedge_handle h2 = h->next()->next();
+      Halfedge_handle h3 = h2->next()->next();
+      P.split_facet(h->next(), h->prev());
+      P.split_facet(h2->next(), h2->prev());
+      P.split_facet(h3->next(), h3->prev());
+    }
+  }
+};
+  //-----------------------------------------------------------------------------
 // Taken from demo/Polyhedron/Scene_nef_polyhedron_item.cpp in the
 // CGAL source tree.
 // Quick hacks to convert polyhedra from exact to inexact and

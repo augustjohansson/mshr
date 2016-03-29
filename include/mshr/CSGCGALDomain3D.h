@@ -171,7 +171,18 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Close and triangulate hole. Experimental.
   void close_hole(std::size_t hole);
 
+  double sharpest_edge() const;
+  std::size_t num_sharp_edges(double tolerance) const;
+
+  void smooth_taubin(std::size_t iterations=3);
   void smooth_laplacian(double c=1.0);
+
+  /// Do a simple center vertex refinement
+  /// Note: This decreases the triangle quality
+  void refine_center_vertex();
+
+  /// Refine by splitting all edges
+  void refine_edge_split();
 
   // @brief Reconstruct surface from point set. Experimental
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
