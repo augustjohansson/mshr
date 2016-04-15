@@ -14,6 +14,8 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
+//
+// Modified by Anders Logg 2016
 
 #ifndef FUZZY_POINT_SET_H
 #define FUZZY_POINT_SET_H
@@ -23,6 +25,7 @@
 #include <set>
 #include <algorithm>
 #include <iostream>
+#include <vector>
 
 // TODO: Template over dimension.
 //template <std::size_t dim>
@@ -41,7 +44,7 @@ class FuzzyPointMap
     if (index == points.size())
     {
       // insert the points
-      points.push_back(std::array<double, 3>{p[0], p[1], p[2]});
+      points.push_back(std::array<double, 3>{{p[0], p[1], p[2]}});
       maps[0].insert(std::make_pair(p[0], index));
       maps[1].insert(std::make_pair(p[1], index));
       maps[2].insert(std::make_pair(p[2], index));
@@ -56,7 +59,7 @@ class FuzzyPointMap
   {
     const std::size_t index = points.size();
 
-    points.push_back(std::array<double, 3>{p[0], p[1], p[2]});
+    points.push_back(std::array<double, 3>{{p[0], p[1], p[2]}});
     maps[0].insert(std::make_pair(p[0], index));
     maps[1].insert(std::make_pair(p[1], index));
     maps[2].insert(std::make_pair(p[2], index));
@@ -135,7 +138,7 @@ class FuzzyPointMap
 
   // Map from component of point to index
   std::array<std::multimap<double, std::size_t>, 3> maps;
-  std::vector<std::array<double, 3>> points;
+  std::vector<std::array<double, 3> > points;
 };
 
 #endif
