@@ -106,22 +106,6 @@ namespace mshr
 
 namespace
 {
-
-  bool polyline_is_degenerate(const std::vector<Exact_Point_3>& polyline, double tol)
-  {
-    double length = 0;
-    std::vector<Exact_Point_3>::const_iterator it = polyline.begin();
-    Exact_Point_3 prev = *it;
-    it++;
-    for (;it != polyline.end(); it++)
-    {
-      length += CGAL::to_double((*it-prev).squared_length());
-    }
-    length += CGAL::to_double((polyline.back()-polyline.front()).squared_length());
-
-    return length < tol;
-  }
-
   //-----------------------------------------------------------------------------
   // Convenience routine to make debugging easier. Remove before releasing.
   template<typename Builder>
@@ -1000,6 +984,22 @@ namespace
   }
 //-----------------------------------------------------------------------------
 #ifdef MSHR_ENABLE_EXPERIMENTAL
+  bool polyline_is_degenerate(const std::vector<Exact_Point_3>& polyline, double tol)
+  {
+    double length = 0;
+    std::vector<Exact_Point_3>::const_iterator it = polyline.begin();
+    Exact_Point_3 prev = *it;
+    it++;
+    for (;it != polyline.end(); it++)
+    {
+      length += CGAL::to_double((*it-prev).squared_length());
+    }
+    length += CGAL::to_double((polyline.back()-polyline.front()).squared_length());
+
+    return length < tol;
+  }
+
+
   typedef CGAL::Polyhedron_corefinement<Exact_Polyhedron_3> CGALCSGOperator;
 
   void convertSubTree(const mshr::CSGGeometry* geometry, Exact_Polyhedron_3& P)

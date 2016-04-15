@@ -68,9 +68,9 @@ std::size_t get_vertex_index(std::vector<std::array<double, 3>>& vertices,
   if ( insert_res.second )
   {
     typename Tr::Point p = static_cast<typename Tr::Point>(vh->point());
-    vertices.push_back({CGAL::to_double(p[0]),
-          CGAL::to_double(p[1]),
-          CGAL::to_double(p[2])});
+    vertices.push_back({ {CGAL::to_double(p[0]),
+                          CGAL::to_double(p[1]),
+                          CGAL::to_double(p[2])} });
     ++inum;
   }
   return insert_res.first->second;
@@ -171,9 +171,9 @@ void export_triangulation(const C2t3& c2t3,
                                           inum);
     }
 
-    facets.push_back({ indices[0],
+    facets.push_back({ {indices[0],
                        regular_orientation ? indices[1] : indices[2],
-                       regular_orientation ? indices[2] : indices[1] });
+                       regular_orientation ? indices[2] : indices[1]} });
   }
 }
 }

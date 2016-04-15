@@ -223,7 +223,7 @@ SurfaceConsistency::merge_close_vertices(const std::vector<std::array<std::size_
   std::unique_ptr<std::vector<std::array<std::size_t, 3> > > new_facets(new std::vector<std::array<std::size_t, 3> >);
   for (const std::array<std::size_t, 3>& t : facets)
   {
-    new_facets->push_back(std::array<std::size_t, 3>{vertex_mapping[t[0]], vertex_mapping[t[1]], vertex_mapping[t[2]]});
+    new_facets->push_back({ {vertex_mapping[t[0]], vertex_mapping[t[1]], vertex_mapping[t[2]]} });
   }
 
   return std::make_pair(std::move(new_vertices), std::move(new_facets));
