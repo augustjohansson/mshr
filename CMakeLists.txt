@@ -51,7 +51,7 @@ endif()
 
 # Prevent FindBoost.cmake from looking for system Boost{foo}.cmake files
 set(Boost_NO_BOOST_CMAKE true)
-find_package( Boost REQUIRED system filesystem program_options )
+find_package( Boost REQUIRED system filesystem program_options thread )
 
 include_directories("${Boost_INCLUDE_DIRS}")
 
