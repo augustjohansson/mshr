@@ -27,7 +27,7 @@
 #include <CGAL/Simple_cartesian.h>
 #include <CGAL/Polyhedron_3.h>
 #include <CGAL/boost/graph/graph_traits_Polyhedron_3.h>
-#include <CGAL/Self_intersection_polyhedron_3.h>
+//#include <CGAL/Self_intersection_polyhedron_3.h>
 #include <CGAL/linear_least_squares_fitting_3.h>
 #include <CGAL/Constrained_Delaunay_triangulation_2.h>
 #include <CGAL/Triangulation_vertex_base_with_info_2.h>
@@ -630,7 +630,7 @@ class PolyhedronUtils
           }
 
           // std::cout << "Now creating face" << std::endl;
-          //typedef typename Halfedge::Base HBase;
+          typedef typename Halfedge::Base HBase;
           edges[0]->HBase::set_next(edges[1]);
           decorator.set_prev(edges[1], edges[0]);
           edges[1]->HBase::set_next(edges[2]);
@@ -1194,13 +1194,15 @@ class PolyhedronUtils
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
-  static void print_triangle(typename Polyhedron::Halfedge_handle h)
+  static std::string print_triangle(typename Polyhedron::Halfedge_handle h)
   {
-    std::cout << "Triangle "
+    std::stringstream ss;
+    ss << "Triangle "
               << h->prev()->vertex()->point() << ", "
               << h->vertex()->point() << ", "
               << h->next()->vertex()->point() << std::endl;
-    std::cout << "Area: " << triangle_area<Polyhedron>(h) << std::endl;
+    ss << "Area: " << triangle_area<Polyhedron>(h) << std::endl;
+    return ss.str();
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
@@ -2278,19 +2280,22 @@ class PolyhedronUtils
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
-  static void list_self_intersections(Polyhedron& p)
+  static std::string list_self_intersections(Polyhedron& p)
   {
     typedef typename Polyhedron::Facet_handle Facet_handle;
-    typedef typename Polyhedron::Traits Polyhedron_traits;
+    // typedef typename Polyhedron::Traits Polyhedron_traits;
     std::vector<std::pair<Facet_handle, Facet_handle> > intersections;
-    CGAL::self_intersect<Polyhedron_traits>(p, std::back_inserter(intersections));
+    CGAL::Polygon_mesh_processing::self_intersections(p, std::back_inserter(intersections));
 
+    std::stringstream ss;
     for (auto iit = intersections.begin(); iit != intersections.end(); iit++)
     {
-      std::cout << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit->first, iit->second) ? "Yes" : "No") << ")" << std::endl;
-      print_triangle<Polyhedron>(iit->first->halfedge());
-      print_triangle<Polyhedron>(iit->second->halfedge());
+      ss << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit->first, iit->second) ? "Yes" : "No") << ")" << std::endl;
+      ss << print_triangle<Polyhedron>(iit->first->halfedge());
+      ss << print_triangle<Polyhedron>(iit->second->halfedge());
     }
+
+    return ss.str();
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
@@ -2380,11 +2385,11 @@ class PolyhedronUtils
   {
     std::size_t removed = 0;
 
-    typedef typename Polyhedron::Traits Polyhedron_traits;
+    // typedef typename Polyhedron::Traits Polyhedron_traits;
     typedef typename Polyhedron::Facet_handle Facet_handle;
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
     std::vector<std::pair<Facet_handle, Facet_handle> > intersections;
-    CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
+    CGAL::Polygon_mesh_processing::self_intersections(P, std::back_inserter(intersections));
 
     /* if (intersections.size() > 0) */
     /*   std::cout << "Removing self intersections" << std::endl; */
@@ -2500,7 +2505,7 @@ class PolyhedronUtils
       dolfin_assert(P.is_valid());
 
       intersections.clear();
-      CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
+      //CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
     }
 
     return removed;

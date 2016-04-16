@@ -51,8 +51,8 @@
 #endif
 #include <CGAL/IO/Polyhedron_iostream.h>
 #include <CGAL/Origin.h>
-#include <CGAL/Self_intersection_polyhedron_3.h>
-
+//#include <CGAL/Self_intersection_polyhedron_3.h>
+#include <CGAL/Polygon_mesh_processing/self_intersections.h>
 
 #include <CGAL/AABB_tree.h>
 #include <CGAL/AABB_traits.h>
@@ -1714,10 +1714,23 @@ namespace
 //-----------------------------------------------------------------------------
     bool CSGCGALDomain3D::is_selfintersecting(bool verbose) const
     {
-      const bool selfintersects = CGAL::self_intersect<Exact_Kernel, Exact_Polyhedron_3>(impl->p);
-      if (selfintersects && verbose)
-        mshr::PolyhedronUtils::list_self_intersections(impl->p);
-      return selfintersects;
+      if (verbose)
+      {
+        const std::string s = PolyhedronUtils::list_self_intersections(impl->p);
+        if (s != "")
+        {
+          dolfin::cout << s;
+          return true;
+        }
+        else
+        {
+          return false;
+        }
+      }
+      else
+      {
+        return CGAL::Polygon_mesh_processing::does_self_intersect(impl->p);
+      }
     }
 //-----------------------------------------------------------------------------
     std::size_t CSGCGALDomain3D::num_degenerate_facets(double threshold) const
