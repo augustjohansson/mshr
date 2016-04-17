@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -116,7 +116,7 @@ Polygon_2 make_rectangle(const Rectangle* r)
   pts.push_back(Point_2(x0, y1));
 
   Polygon_2 p(pts.begin(), pts.end());
-  
+
   return p;
 }
 //-----------------------------------------------------------------------------
@@ -160,7 +160,7 @@ std::unique_ptr<CSGCGALDomain2DImpl> do_transformation(const Polygon_set_2& p, E
 CSGCGALDomain2D::CSGCGALDomain2D()
   : impl(new CSGCGALDomain2DImpl)
 {
-  
+
 }
 //-----------------------------------------------------------------------------
 CSGCGALDomain2D::~CSGCGALDomain2D()
@@ -177,7 +177,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
                          "Geometry has dimension %d, expected 2", geometry->dim());
 
 
-  switch (geometry->getType()) 
+  switch (geometry->getType())
   {
     case CSGGeometry::Union:
     {
@@ -188,7 +188,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
       CSGCGALDomain2D b(u->_g1.get());
 
       impl.swap(a.impl);
-      impl->polygon_set.join(b.impl->polygon_set);    
+      impl->polygon_set.join(b.impl->polygon_set);
       break;
     }
     case CSGGeometry::Intersection:
@@ -198,7 +198,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
 
       CSGCGALDomain2D a(u->_g0.get());
       CSGCGALDomain2D b(u->_g1.get());
-      
+
       impl.swap(a.impl);
       impl->polygon_set.intersection(b.impl->polygon_set);
       break;
@@ -209,7 +209,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
       dolfin_assert(u);
       CSGCGALDomain2D a(u->_g0.get());
       CSGCGALDomain2D b(u->_g1.get());
-      
+
       impl.swap(a.impl);
       impl->polygon_set.difference(b.impl->polygon_set);
       break;
@@ -315,7 +315,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGCGALDomain2D &other)
 CSGCGALDomain2D &CSGCGALDomain2D::operator=(const CSGCGALDomain2D &other)
 {
   std::unique_ptr<CSGCGALDomain2DImpl> tmp(new CSGCGALDomain2DImpl(other.impl->polygon_set));
-  
+
   impl.swap(tmp);
 
   return *this;
@@ -330,7 +330,7 @@ double CSGCGALDomain2D::compute_boundingcircle_radius() const
 
   for (std::list<Polygon_with_holes_2>::const_iterator pit = polygon_list.begin();
        pit != polygon_list.end(); ++pit)
-    for (Polygon_2::Vertex_const_iterator vit = pit->outer_boundary().vertices_begin(); 
+    for (Polygon_2::Vertex_const_iterator vit = pit->outer_boundary().vertices_begin();
          vit != pit->outer_boundary().vertices_end(); ++vit)
       points.push_back(*vit);
 
@@ -361,7 +361,7 @@ std::vector<dolfin::Point> CSGCGALDomain2D::get_outer_polygon(std::size_t i) con
     res.push_back(dolfin::Point(CGAL::to_double(p.x()), CGAL::to_double(p.y())));
   }
 
-  return std::move(res);
+  return res;
 }
 //-----------------------------------------------------------------------------
 void CSGCGALDomain2D::join_inplace(const CSGCGALDomain2D& other)

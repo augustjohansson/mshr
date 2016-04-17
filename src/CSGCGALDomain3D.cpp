@@ -1535,7 +1535,7 @@ namespace
         vertices->push_back(::CGAL::to_double( vi->point().z()));
       }
 
-      return std::move(vertices);
+      return vertices;
     }
 //-----------------------------------------------------------------------------
   std::unique_ptr<std::vector<std::size_t>> CSGCGALDomain3D::get_facets() const
@@ -1562,7 +1562,7 @@ namespace
         facets->push_back(index[hc->vertex()]);
       }
 
-      return std::move(facets);
+      return facets;
     }
 //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::get_points_in_holes(std::vector<dolfin::Point>& holes,
