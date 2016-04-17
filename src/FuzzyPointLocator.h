@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
+#include <array>
 
 // TODO: Template over dimension.
 //template <std::size_t dim>
