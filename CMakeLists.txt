@@ -166,18 +166,23 @@ endif()
 
 export(PACKAGE mshr)
 
-add_executable( mshrable app/mshrable.cpp )
-target_link_libraries( mshrable mshr
-                                ${DOLFIN_LIBRARIES}
-                                ${Boost_LIBRARIES}
-                     )
+option(ENABLE_MSHRABLE, "Enable building the command line client, mshrable" ON)
+if (ENABLE_MSHRABLE)
+  add_executable( mshrable app/mshrable.cpp )
+  target_link_libraries( mshrable mshr
+                                  ${DOLFIN_LIBRARIES}
+                                  ${Boost_LIBRARIES}
+                        )
 
-# install library and app
-install(TARGETS mshr mshrable
-  RUNTIME DESTINATION ${INSTALL_BIN_DIR}
-  LIBRARY DESTINATION ${INSTALL_LIB_DIR}
-  ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
-)
+  # install library and app
+  install(TARGETS mshr mshrable
+    RUNTIME DESTINATION ${INSTALL_BIN_DIR}
+    LIBRARY DESTINATION ${INSTALL_LIB_DIR}
+    ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
+    )
+else()
+    message(STATUS "Disabling building command line client mshrable")
+endif()
 
 # install header files
 install(DIRECTORY include/ DESTINATION ${INSTALL_INCLUDE_DIR})
