@@ -22,17 +22,16 @@
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
-#include <CGAL/Polyhedron_3.h>
-#include <CGAL/IO/Polyhedron_iostream.h>
 #include <CGAL/Surface_mesh_default_triangulation_3.h>
 #include <CGAL/make_surface_mesh.h>
 #include <CGAL/Implicit_surface_3.h>
-#include <CGAL/IO/output_surface_facets_to_polyhedron.h>
 #include <CGAL/Poisson_reconstruction_function.h>
 #include <CGAL/Point_with_normal_3.h>
 #include <CGAL/property_map.h>
-#include <CGAL/IO/read_xyz_points.h>
 #include <CGAL/compute_average_spacing.h>
+
+#include <CGAL/Surface_mesh.h>
+#include <CGAL/Polygon_mesh_processing/remesh.h>
 
 // Based on CGAL/Surface_reconstruction_points_3/poisson_reconstruction_example.cpp
 typedef CGAL::Exact_predicates_inexact_constructions_kernel Kernel;
@@ -42,7 +41,6 @@ typedef Kernel::Vector_3 Vector;
 typedef CGAL::Point_with_normal_3<Kernel> Point_with_normal;
 typedef Kernel::Sphere_3 Sphere;
 typedef std::vector<Point_with_normal> PointList;
-typedef CGAL::Polyhedron_3<Kernel> Polyhedron;
 typedef CGAL::Poisson_reconstruction_function<Kernel> Poisson_reconstruction_function;
 typedef CGAL::Surface_mesh_default_triangulation_3 STr;
 typedef CGAL::Surface_mesh_complex_2_in_triangulation_3<STr> C2t3;
@@ -177,11 +175,14 @@ void export_triangulation(const C2t3& c2t3,
   }
 }
 }
+
+namespace mshr
+{
 //-----------------------------------------------------------------------------
-void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
-                                              const std::vector<std::size_t>& facets,
-                                              std::vector<std::array<double, 3>>& reconstructed_vertices,
-                                              std::vector<std::array<std::size_t, 3>>& reconstructed_facets)
+void SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
+                                        const std::vector<std::size_t>& facets,
+                                        std::vector<std::array<double, 3>>& reconstructed_vertices,
+                                        std::vector<std::array<std::size_t, 3>>& reconstructed_facets)
 {
   // Poisson options
   FT sm_angle = 20.0; // Min triangle angle in degrees.
@@ -261,4 +262,57 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
                        reconstructed_vertices,
                        reconstructed_facets);
 }
+  //-----------------------------------------------------------------------------
+void SurfaceReconstruction::remesh(double edge_length,
+                                   const std::vector<double>& vertices,
+                                   const std::vector<std::size_t>& facets,
+                                   std::vector<std::array<double, 3>>& remeshed_vertices,
+                                   std::vector<std::array<std::size_t, 3>>& remeshed_facets)
+{
+  typedef CGAL::Surface_mesh<Point> SurfaceMesh;
+  typedef SurfaceMesh::Vertex_index Vertex_index;
+  // typedef SurfaceMesh::Face_index Face_index;
 
+  SurfaceMesh m;
+  for (std::size_t i = 0; i < vertices.size(); i += 3)
+  {
+    const Vertex_index v = m.add_vertex(Point(vertices[i], vertices[i+1], vertices[i+2]));
+    dolfin_assert(v == i/3);
+  }
+
+  for (std::size_t i = 0; i < facets.size(); i += 3)
+  {
+    m.add_face(static_cast<Vertex_index>(facets[i]), static_cast<Vertex_index>(facets[i+1]), static_cast<Vertex_index>(facets[i+2]));
+  }
+
+  {
+    std::ofstream ofile("to_be_remeshed.off");
+    ofile << m;
+    ofile.close();
+  }
+
+  // std::cout << "Splitting long edges" << std::endl;
+  // CGAL::Polygon_mesh_processing::split_long_edges ( edges(m),
+  //                                                   edge_length,
+  //                                                   m);
+
+  std::cout << "Remeshing" << std::endl;
+  //const unsigned int nb_iter = 1;
+
+  CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
+                                                     edge_length,
+                                                     m);
+//                                                     CGAL::Polygon_mesh_processing::parameters::number_of_iterations(nb_iter));
+
+  for(Vertex_index vd : m.vertices())
+  {
+    const Point& p = m.point(vd);
+    remeshed_vertices.push_back({{CGAL::to_double(p[0]), CGAL::to_double(p[1]), CGAL::to_double(p[2])}});
+  }
+
+  // for (
+
+  std::cout << "  Done" << std::endl;
+}
+
+} // end namespace mshr

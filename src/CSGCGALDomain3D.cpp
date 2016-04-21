@@ -2080,6 +2080,23 @@ namespace
                                                                 new_facets));
   }
   //-----------------------------------------------------------------------------
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double edge_length) const
+  {
+    std::vector<std::array<double, 3>> remeshed_vertices;
+    std::vector<std::array<std::size_t, 3>> remeshed_facets;
+
+    std::unique_ptr<std::vector<double>> vertices = get_vertices();
+    std::unique_ptr<std::vector<std::size_t>> facets = get_facets();
+
+    SurfaceReconstruction::remesh(edge_length,
+                                  *vertices,
+                                  *facets,
+                                  remeshed_vertices,
+                                  remeshed_facets);
+    return std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D(remeshed_vertices,
+                                                                remeshed_facets));
+  }
+  //-----------------------------------------------------------------------------
   std::size_t CSGCGALDomain3D::remove_selfintersections()
   {
     return PolyhedronUtils::remove_self_intersections(impl->p);
