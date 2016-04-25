@@ -1,4 +1,4 @@
-// Copyright (C) 2015 Benjamin Kehlet
+// Copyright (C) 2015-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -271,7 +271,8 @@ void SurfaceReconstruction::remesh(double edge_length,
 {
   typedef CGAL::Surface_mesh<Point> SurfaceMesh;
   typedef SurfaceMesh::Vertex_index Vertex_index;
-  // typedef SurfaceMesh::Face_index Face_index;
+  typedef SurfaceMesh::Face_index Face_index;
+  typedef SurfaceMesh::Halfedge_index Halfedge_index;
 
   SurfaceMesh m;
   for (std::size_t i = 0; i < vertices.size(); i += 3)
@@ -285,34 +286,33 @@ void SurfaceReconstruction::remesh(double edge_length,
     m.add_face(static_cast<Vertex_index>(facets[i]), static_cast<Vertex_index>(facets[i+1]), static_cast<Vertex_index>(facets[i+2]));
   }
 
-  {
-    std::ofstream ofile("to_be_remeshed.off");
-    ofile << m;
-    ofile.close();
-  }
-
-  // std::cout << "Splitting long edges" << std::endl;
-  // CGAL::Polygon_mesh_processing::split_long_edges ( edges(m),
-  //                                                   edge_length,
-  //                                                   m);
-
-  std::cout << "Remeshing" << std::endl;
-  //const unsigned int nb_iter = 1;
-
+  // Remeshing
   CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
                                                      edge_length,
-                                                     m);
+                                                     m//,
 //                                                     CGAL::Polygon_mesh_processing::parameters::number_of_iterations(nb_iter));
+                                                     );
 
+  std::vector<std::size_t> vertex_index_mapping;
+  vertex_index_mapping.resize(m.num_vertices());
+  int i = 0;
   for(Vertex_index vd : m.vertices())
   {
     const Point& p = m.point(vd);
     remeshed_vertices.push_back({{CGAL::to_double(p[0]), CGAL::to_double(p[1]), CGAL::to_double(p[2])}});
+    vertex_index_mapping[vd] = i;
+    i++;
   }
 
-  // for (
-
-  std::cout << "  Done" << std::endl;
+  for (Face_index f : m.faces())
+  {
+    const Halfedge_index h = m.halfedge(f);
+    const Halfedge_index h_next = m.next(h);
+    const Halfedge_index h_next_next = m.next(h_next);
+    remeshed_facets.push_back({{vertex_index_mapping[m.source(h)],
+                                vertex_index_mapping[m.source(h_next)],
+                                vertex_index_mapping[m.source(h_next_next)]}});
+  }
 }
 
 } // end namespace mshr
