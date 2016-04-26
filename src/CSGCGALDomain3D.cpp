@@ -2080,7 +2080,8 @@ namespace
                                                                 new_facets));
   }
   //-----------------------------------------------------------------------------
-  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double edge_length) const
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double edge_length,
+                                                                   double sharp_edge_tolerance) const
   {
     std::vector<std::array<double, 3>> remeshed_vertices;
     std::vector<std::array<std::size_t, 3>> remeshed_facets;
@@ -2089,6 +2090,7 @@ namespace
     std::unique_ptr<std::vector<std::size_t>> facets = get_facets();
 
     SurfaceReconstruction::remesh(edge_length,
+                                  sharp_edge_tolerance,
                                   *vertices,
                                   *facets,
                                   remeshed_vertices,

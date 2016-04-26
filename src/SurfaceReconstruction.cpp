@@ -18,6 +18,7 @@
 
 #include <mshr/SurfaceReconstruction.h>
 #include <dolfin/log/log.h>
+#include <dolfin/common/constants.h>
 
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
@@ -264,34 +265,78 @@ void SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
 }
   //-----------------------------------------------------------------------------
 void SurfaceReconstruction::remesh(double edge_length,
+                                   double sharp_edge_tolerance,
                                    const std::vector<double>& vertices,
                                    const std::vector<std::size_t>& facets,
                                    std::vector<std::array<double, 3>>& remeshed_vertices,
                                    std::vector<std::array<std::size_t, 3>>& remeshed_facets)
 {
-  typedef CGAL::Surface_mesh<Point> SurfaceMesh;
-  typedef SurfaceMesh::Vertex_index Vertex_index;
-  typedef SurfaceMesh::Face_index Face_index;
-  typedef SurfaceMesh::Halfedge_index Halfedge_index;
+  typedef CGAL::Surface_mesh<Point> Surface_mesh;
+  typedef Surface_mesh::Vertex_index Vertex_index;
+  typedef Surface_mesh::Face_index Face_index;
+  typedef Surface_mesh::Edge_index Edge_index;
+  typedef Surface_mesh::Halfedge_index Halfedge_index;
+  typedef boost::graph_traits<Surface_mesh>::face_descriptor face_descriptor;
+  typedef boost::graph_traits<Surface_mesh>::edge_descriptor edge_descriptor;
 
-  SurfaceMesh m;
+  Surface_mesh m;
+  std::vector<Vertex_index> v_index_mapping;
+  v_index_mapping.reserve(vertices.size());
   for (std::size_t i = 0; i < vertices.size(); i += 3)
   {
-    const Vertex_index v = m.add_vertex(Point(vertices[i], vertices[i+1], vertices[i+2]));
-    dolfin_assert(v == i/3);
+    v_index_mapping.push_back(m.add_vertex(Point(vertices[i], vertices[i+1], vertices[i+2])));
   }
 
   for (std::size_t i = 0; i < facets.size(); i += 3)
   {
-    m.add_face(static_cast<Vertex_index>(facets[i]), static_cast<Vertex_index>(facets[i+1]), static_cast<Vertex_index>(facets[i+2]));
+    m.add_face(v_index_mapping[facets[i]],
+               v_index_mapping[facets[i+1]],
+               v_index_mapping[facets[i+2]]);
   }
+
+  // Collect edges that should be protected during remeshing
+  const double cos_tolerance = cos(2*DOLFIN_PI*sharp_edge_tolerance/360);
+
+  Surface_mesh::Property_map<edge_descriptor, bool> edge_constrained_map =
+    m.add_property_map<edge_descriptor, bool>("e:is_constrained", false).first;
+
+  std::size_t num_protected = 0;
+  if (sharp_edge_tolerance > 0)
+  {
+    Surface_mesh::Property_map<face_descriptor, Vector> fnormals =
+      m.add_property_map<face_descriptor, Vector>("f:normals", CGAL::NULL_VECTOR).first;
+
+    CGAL::Polygon_mesh_processing::compute_face_normals(m, fnormals);
+
+    for (Edge_index e : m.edges())
+    {
+      Halfedge_index h = e.halfedge();
+      Face_index f1 = m.face(h);
+      Face_index f2 = m.face(m.opposite(h));
+      const Vector& n1 = fnormals[f1];
+      const Vector& n2 = fnormals[f2];
+
+      if (n1*n2 < cos_tolerance)
+      {
+        edge_constrained_map[e] = true;
+        num_protected++;
+      }
+    }
+
+    m.remove_property_map(fnormals);
+
+    dolfin::log(dolfin::TRACE,
+                "Number of protected edges: %u", num_protected);
+  }
+
+
 
   // Remeshing
   CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
                                                      edge_length,
-                                                     m//,
-//                                                     CGAL::Polygon_mesh_processing::parameters::number_of_iterations(nb_iter));
-                                                     );
+                                                     m,
+                                                     CGAL::Polygon_mesh_processing::parameters::edge_is_constrained_map(edge_constrained_map)
+    );
 
   std::vector<std::size_t> vertex_index_mapping;
   vertex_index_mapping.resize(m.num_vertices());

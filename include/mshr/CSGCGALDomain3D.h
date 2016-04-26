@@ -190,7 +190,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
 
   // @brief Isotropic remeshing. Experimental
-  std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length) const;
+  std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
+                                                  double sharp_edge_tolerance=60) const;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;
