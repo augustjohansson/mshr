@@ -46,9 +46,20 @@ class DolfinMeshUtils
     extract_subdomain(std::shared_ptr<const dolfin::Mesh>,
                       std::size_t cell_domain);
 
+  /// @brief Glue together two meshes by matching boundary vertices.
+  /// @param m1 Mesh 1 to merge
+  /// @param m2 Mesh 2 to merge
+  /// @param m1_boundary_marker Mark boundary facets the belongs to m1. A value < 0 disables marking.
+  /// @param m1_boundary_marker Mark boundary facets the belongs to m2. A value < 0 disables marking.
+  /// @param m1_boundary_marker Mark boundary facets the belongs to the interface between m1 an m2. A value < 0 disables marking.
   static std::shared_ptr<dolfin::Mesh>
     merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
-                 std::shared_ptr<dolfin::Mesh> m2);
+                 std::shared_ptr<dolfin::Mesh> m2,
+                 int m1_marker=1,
+                 int m2_marker=2,
+                 int m1_boundary_marker=1,
+                 int m2_boundary_marker=2,
+                 int interface_marker=3);
 };
 
 }

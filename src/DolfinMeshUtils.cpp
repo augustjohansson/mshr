@@ -134,7 +134,12 @@ std::shared_ptr<dolfin::Mesh>
 //-----------------------------------------------------------------------------
 std::shared_ptr<dolfin::Mesh>
 DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
-                              std::shared_ptr<dolfin::Mesh> m2)
+                              std::shared_ptr<dolfin::Mesh> m2,
+                              int m1_marker,
+                              int m2_marker,
+                              int m1_boundary_marker,
+                              int m2_boundary_marker,
+                              int interface_marker)
 {
   log(dolfin::TRACE, "Merge meshes");
   // Map vertex (geometric) points to index for m1
@@ -229,8 +234,16 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   for (std::size_t i = 0; i < outmesh->num_cells(); ++i)
   {
-    domain_markers.set_marker(std::make_pair(i,
-                                             i < m1->num_cells() ? 1 : 2), 3);
+    if (m1->num_cells())
+    {
+      if (m1_marker >= 0)
+        domain_markers.set_marker(std::make_pair(i, m1_marker), 3);
+    }
+    else
+    {
+      if (m2_marker >= 0)
+        domain_markers.set_marker(std::make_pair(i, m2_marker), 3);
+    }
   }
 
   // Mark facets
@@ -239,23 +252,34 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
   // 3.
 
   // Compute facet - cell connectivity
-  // std::cout << "Compute facet - cell connectivity" << std::endl;
+
   outmesh->init(2, 3);
   // std::cout << "Done" << std::endl;
   for (dolfin::FacetIterator f(*outmesh); !f.end(); ++f)
   {
     if (f->exterior())
     {
-      const std::size_t marker = f->entities(3)[0] < m1->num_cells() ? 1 : 2;
-      domain_markers.set_marker(std::make_pair(f->index(), marker), 2);
+      if (f->entities(3)[0] < m1->num_cells())
+      {
+        if (m1_boundary_marker >= 0)
+          domain_markers.set_marker(std::make_pair(f->index(), m1_boundary_marker), 2);
+      }
+      else
+      {
+        if (m2_boundary_marker >= 0)
+          domain_markers.set_marker(std::make_pair(f->index(), m2_boundary_marker), 2);
+      }
     }
     else
     {
-      const std::size_t cell1 = f->entities(3)[0];
-      const std::size_t cell2 = f->entities(3)[1];
-      if ( (cell1 < m1->num_cells() && cell2 >= m1->num_cells()) ||
-           (cell1 >= m1->num_cells() && cell2 < m1->num_cells()))
-        domain_markers.set_marker(std::make_pair(f->index(), 3), 2);
+      if (interface_marker >= 0)
+      {
+        const std::size_t cell1 = f->entities(3)[0];
+        const std::size_t cell2 = f->entities(3)[1];
+        if ( (cell1 < m1->num_cells() && cell2 >= m1->num_cells()) ||
+             (cell1 >= m1->num_cells() && cell2 < m1->num_cells()))
+          domain_markers.set_marker(std::make_pair(f->index(), 3), 2);
+      }
     }
   }
 
