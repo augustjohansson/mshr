@@ -830,12 +830,15 @@ namespace
 
       builder.begin_surface(0, 0);
 
+      const double min_z = std::min(0., z);
+      const double max_z = std::max(0., z);
+
       // Copy vertices to the new 3d polyhedron
       const std::vector<double>& vertices = mesh2d.coordinates();
       for (std::size_t i = 0; i < vertices.size()/2; i++)
       {
-        builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], 0));
-        builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], z));
+        builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], min_z));
+        builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], max_z));
       }
 
       // Add the triangles from the 2d mesh at z=0 and z=z
