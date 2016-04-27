@@ -279,6 +279,8 @@ void SurfaceReconstruction::remesh(double edge_length,
   typedef boost::graph_traits<Surface_mesh>::face_descriptor face_descriptor;
   typedef boost::graph_traits<Surface_mesh>::edge_descriptor edge_descriptor;
 
+  namespace Parameters = CGAL::Polygon_mesh_processing::parameters;
+
   Surface_mesh m;
   std::vector<Vertex_index> v_index_mapping;
   v_index_mapping.reserve(vertices.size());
@@ -329,14 +331,15 @@ void SurfaceReconstruction::remesh(double edge_length,
                 "Number of protected edges: %u", num_protected);
   }
 
-
-
   // Remeshing
   CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
                                                      edge_length,
                                                      m,
-                                                     CGAL::Polygon_mesh_processing::parameters::edge_is_constrained_map(edge_constrained_map)
+                                                     Parameters::edge_is_constrained_map(edge_constrained_map)
     );
+
+  remeshed_vertices.clear();
+  remeshed_facets.clear();
 
   std::vector<std::size_t> vertex_index_mapping;
   vertex_index_mapping.resize(m.num_vertices());
@@ -354,6 +357,7 @@ void SurfaceReconstruction::remesh(double edge_length,
     const Halfedge_index h = m.halfedge(f);
     const Halfedge_index h_next = m.next(h);
     const Halfedge_index h_next_next = m.next(h_next);
+
     remeshed_facets.push_back({{vertex_index_mapping[m.source(h)],
                                 vertex_index_mapping[m.source(h_next)],
                                 vertex_index_mapping[m.source(h_next_next)]}});
