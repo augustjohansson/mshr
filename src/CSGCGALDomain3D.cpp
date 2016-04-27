@@ -1787,7 +1787,7 @@ namespace
       outfile.close();
     }
 //-----------------------------------------------------------------------------
-    void CSGCGALDomain3D::save(std::string filename) const 
+void CSGCGALDomain3D::save(std::string filename) const
      { 
      boost::filesystem::path fpath(filename);
      if (fpath.extension() == ".off") 
@@ -1874,21 +1874,21 @@ namespace
      } 
     }
 //-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-    double CSGCGALDomain3D::shortest_edge() const
-    {
+  std::pair<double, double> CSGCGALDomain3D::edge_length_range() const
+  {
       Exact_Polyhedron_3::Edge_const_iterator it = impl->p.edges_begin();
-      Exact_Kernel::FT shortest = (it->vertex()->point() - it->opposite()->vertex()->point()).squared_length();
-
+      double shortest = CGAL::to_double((it->vertex()->point() - it->opposite()->vertex()->point()).squared_length());
+      double longest = shortest;
+      it++;
 
       for (; it != impl->p.edges_end(); it++)
       {
-        const Exact_Kernel::FT l = (it->vertex()->point() - it->opposite()->vertex()->point()).squared_length();
-        if (l < shortest)
-          shortest = l;
+        const double l = CGAL::to_double((it->vertex()->point() - it->opposite()->vertex()->point()).squared_length());
+        shortest = std::min(shortest, l);
+        longest = std::max(longest, l);
       }
 
-      return CGAL::to_double(shortest);
+      return std::make_pair(sqrt(shortest), sqrt(longest));
     }
 //-----------------------------------------------------------------------------
     std::size_t CSGCGALDomain3D::num_short_edges(double tolerance) const
@@ -1915,7 +1915,8 @@ namespace
       if (verbose)
       {
         ss << "Volume: " << volume() << std::endl;
-        ss << "Shortest edge: " << shortest_edge() << std::endl;
+        const std::pair<double, double> edge_lengths = edge_length_range();
+        ss << "Edge length range: (" << edge_lengths.first << ", " << edge_lengths.second << ")" << std::endl;
         ss << "Degenerate facets: " << num_degenerate_facets(1e-12) << std::endl;
         ss << "Is inside out:        " << (is_insideout() ? "Yes" : "No") << std::endl;
         ss << "Is self-intersecting: " << (is_selfintersecting() ? "Yes" : "No");

@@ -86,7 +86,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   std::size_t num_degenerate_facets(double threshold) const;
 
   /// @brief get length of shortest edge
-  double shortest_edge() const;
+  std::pair<double, double> edge_length_range() const;
 
   /// @brief count edges with squared length shorter than tolerance
   std::size_t num_short_edges(double tolerance) const;
