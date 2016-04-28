@@ -68,6 +68,7 @@ class CSGCGALDomain2D : public dolfin::Variable
   double compute_boundingcircle_radius() const;
 
   std::size_t num_polygons() const;
+  double shortest_edge() const;
 
   std::vector<dolfin::Point> get_outer_polygon(std::size_t i) const;
 

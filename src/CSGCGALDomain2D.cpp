@@ -565,4 +565,27 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
   return std::make_pair(std::move(v), std::move(s));
 }
 //-----------------------------------------------------------------------------
+double CSGCGALDomain2D::shortest_edge() const
+{
+  FT shortest_edge = std::numeric_limits<double>::max();
+
+  std::list<Polygon_with_holes_2> polygon_list;
+  impl->polygon_set.polygons_with_holes(std::back_inserter(polygon_list));
+
+  // FIXME: For now it looks only at the outer boundary.
+  // Should take holes into account as well
+  for (const Polygon_with_holes_2& p : polygon_list)
+  {
+    const Polygon_2& bdr = p.outer_boundary();
+    Point_2 prev = bdr.container().back();
+    for (Polygon_2::Vertex_const_iterator vit = bdr.vertices_begin();
+         vit != bdr.vertices_end(); vit++)
+    {
+      shortest_edge = std::min(shortest_edge, (*vit-prev).squared_length());
+      prev = *vit;
+    }
+  }
+
+  return sqrt(CGAL::to_double(shortest_edge));
+}
 }
