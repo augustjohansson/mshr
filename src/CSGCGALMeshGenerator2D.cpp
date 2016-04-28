@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -146,7 +146,7 @@ void explore_subdomain(CDT &ct,
         {
           // Reached a border
           other_domains.push_back(n);
-        } 
+        }
         else
         {
           // Set neighbor interface to the same and push to queue
@@ -260,21 +260,24 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
          ++it)
     {
       const std::size_t current_index = it->first;
-      // std::cout << "Handling subdomain: " << current_index << std::endl;
+      std::cout << "Handling subdomain: " << current_index << std::endl;
       std::shared_ptr<const CSGGeometry> current_subdomain = it->second;
 
       CSGCGALDomain2D cgal_geometry(current_subdomain.get());
-      // std::cout << "Current subdomain: " << cgal_geometry.str(true) << std::endl;
+
+      std::cout << "Current subdomain: " << cgal_geometry.str(true) << std::endl;
 
       // Only the part inside the total domain
-      cgal_geometry.intersect_inplace(total_domain);
+      cgal_geometry.intersect_inplace(total_domain, 1e-15);
 
-      // std::cout << "Subdomain intersecting total: " << cgal_geometry.str(true) << std::endl;
+      std::cout << "Subdomain intersecting total: " << cgal_geometry.str(true) << std::endl;
+      std::cout << "Longest edge: " << cgal_geometry.shortest_edge() << std::endl;
 
       // Only the part outside overlaying subdomains
       cgal_geometry.difference_inplace(overlaying);
 
-      // std::cout << "Subdomain minus overlays: " << cgal_geometry.str(true) << std::endl;
+      std::cout << "Subdomain minus overlays: " << cgal_geometry.str(true) << std::endl;
+      std::cout << "Shortest edge: " << cgal_geometry.shortest_edge() << std::endl;
 
       subdomain_geometries.push_back(std::make_pair(current_index,
                                                     cgal_geometry));
@@ -285,7 +288,8 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
     CSGCGALDomain2D remaining(total_domain);
     remaining.difference_inplace(overlaying);
 
-    // std::cout << "Remaining part of total domain: " << remaining.str(true) << std::endl;
+    std::cout << "Remaining part of total domain: " << remaining.str(true) << std::endl;
+    std::cout << "Shortest edge: " << remaining.shortest_edge() << std::endl;
 
     subdomain_geometries.push_back(std::make_pair(0, remaining));
 
@@ -311,9 +315,8 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
               std::vector<std::pair<std::size_t, std::size_t>>> pslg =
       CSGCGALDomain2D::compute_pslg(subdomain_geometries,
                                     truncate_tolerance < 0 ? cell_size/200 : truncate_tolerance);
-    // PSLG pslg(subdomain_geometries,
-    //           pixel_size,
-    //           truncate_tolerance < 0 ? cell_size/200 : truncate_tolerance);
+
+
 
     // Create empty CGAL triangulation and copy data from the PSLG
     CDT cdt;
@@ -325,7 +328,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
         vertices.reserve(pslg.first.size());
         for (const dolfin::Point& vertex : pslg.first)
         {
-          // std::cout << "Inserting vertex: " << vertex.str() << std::endl;
+          std::cout << "Inserting vertex: " << vertex.str() << std::endl;
           vertices.push_back(cdt.insert(Point_2(vertex.x(), vertex.y())));
         }
       }
@@ -333,14 +336,10 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
       // Insert the edges as constraints
       for (const std::pair<std::size_t, size_t>& edge : pslg.second)
       {
-        // std::cout << "Inserting edge: (" << edge.first << ", " << edge.second << ")" << std::endl;
+        std::cout << "Inserting edge: (" << edge.first << ", " << edge.second << ")" << std::endl;
         cdt.insert_constraint(vertices[edge.first], vertices[edge.second]);
       }
     }
-  
-
-    // log(dolfin::TRACE, "Exploring subdomains in triangulation");
-    // explore_subdomains(cdt, total_domain, subdomain_geometries);
 
     log(dolfin::TRACE, "Initializing mesh refinement");
 
@@ -374,7 +373,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
 
     // Refine CGAL mesh/triangulation
     mesher.refine_mesh();
-  
+
     // Make sure triangulation is valid
     dolfin_assert(cdt.is_valid());
 

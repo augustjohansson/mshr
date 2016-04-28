@@ -56,7 +56,8 @@ class CSGCGALDomain2D : public dolfin::Variable
   void join_inplace(const CSGCGALDomain2D& other);
 
   /// @brief Boolean intersection
-  void intersect_inplace(const CSGCGALDomain2D& other);
+  void intersect_inplace(const CSGCGALDomain2D& other,
+                         double truncate_tolerance=-1.);
 
   /// @brief Boolean difference
   void difference_inplace(const CSGCGALDomain2D& other);

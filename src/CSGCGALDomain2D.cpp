@@ -41,8 +41,8 @@
 
 // Polygon typedefs
 //typedef CGAL::Exact_predicates_exact_constructions_kernel Exact_Kernel;
-typedef CGAL::Quotient<CGAL::MP_Float>                    Quotient;
-typedef CGAL::Cartesian<Quotient>                         Exact_Kernel;
+typedef CGAL::Quotient<CGAL::MP_Float>                    FT;
+typedef CGAL::Cartesian<FT>                               Exact_Kernel;
 
 typedef Exact_Kernel::Point_2                             Point_2;
 typedef Exact_Kernel::Vector_2                            Vector_2;
@@ -374,9 +374,131 @@ void CSGCGALDomain2D::difference_inplace(const CSGCGALDomain2D& other)
   impl->polygon_set.difference(other.impl->polygon_set);
 }
 //-----------------------------------------------------------------------------
-void CSGCGALDomain2D::intersect_inplace(const CSGCGALDomain2D &other)
+void CSGCGALDomain2D::intersect_inplace(const CSGCGALDomain2D &other,
+                                        double truncate_tolerance)
 {
-  impl->polygon_set.intersection(other.impl->polygon_set);
+  std::cout << "Inplace intersection" << std::endl;
+
+  if (truncate_tolerance > 0)
+  {
+    // store
+    std::set<Point_2> original_vertices;
+    {
+      std::list<Polygon_with_holes_2> polygon_list;
+      impl->polygon_set.polygons_with_holes(std::back_inserter(polygon_list));
+
+      // FIXME: For now it looks only at the outer boundary.
+      // Should take holes into account as well
+      for (const Polygon_with_holes_2& p : polygon_list)
+      {
+        const Polygon_2& bdr = p.outer_boundary();
+        for (Polygon_2::Vertex_const_iterator vit = bdr.vertices_begin();
+             vit != bdr.vertices_end(); vit++)
+        {
+          original_vertices.insert(*vit);
+        }
+
+      }
+    }
+    std::cout << "Number of vertices stored: " << original_vertices.size() << std::endl;
+
+    // Do the actual intersection
+    impl->polygon_set.intersection(other.impl->polygon_set);
+
+    FT shortest_edge = std::numeric_limits<double>::max();
+
+    {
+      std::list<Polygon_with_holes_2> polygon_list;
+      impl->polygon_set.polygons_with_holes(std::back_inserter(polygon_list));
+
+      // FIXME: For now it looks only at the outer boundary.
+      // Should take holes into account as well
+      for (const Polygon_with_holes_2& p : polygon_list)
+      {
+        const Polygon_2& bdr = p.outer_boundary();
+        Point_2 prev = bdr.container().back();
+        for (Polygon_2::Vertex_const_iterator vit = bdr.vertices_begin();
+             vit != bdr.vertices_end(); vit++)
+        {
+          original_vertices.insert(*vit);
+          shortest_edge = std::min(shortest_edge, (*vit-prev).squared_length());
+          prev = *vit;
+        }
+      }
+    }
+
+    const FT tolerance_squared = truncate_tolerance*truncate_tolerance;
+    if (shortest_edge < tolerance_squared)
+    {
+      std::cout << "Shortest edge: " << CGAL::to_double(shortest_edge) << std::endl;
+
+      Polygon_set_2 truncated_set;
+      std::list<Polygon_with_holes_2> polygon_list;
+      impl->polygon_set.polygons_with_holes(std::back_inserter(polygon_list));
+
+      // FIXME: For now it looks only at the outer boundary.
+      // Should take holes into account as well
+      for (const Polygon_with_holes_2& p : polygon_list)
+      {
+        Polygon_2 bdr = p.outer_boundary();
+        std::cout << "  Outer polygon: " << bdr.size() << std::endl;
+
+        bool changed = true;
+        while(changed)
+        {
+          std::cout << "  iteration, size: " << bdr.size() << std::endl;
+          changed = false;
+
+          Polygon_2::Vertex_iterator prev = bdr.vertices_end()-1;
+          std::cout << "  Back: " << *prev << std::endl;
+
+          for (Polygon_2::Vertex_iterator vit = bdr.vertices_begin();
+               vit != bdr.vertices_end(); vit++)
+          {
+            std::cout << "  Vertex: " << *vit << ", prev: " << *prev << ", length: " << CGAL::to_double((*vit-*prev).squared_length()) << std::endl;
+            if ( (*vit-*prev).squared_length() < tolerance_squared)
+            {
+              std::cout << "    Short" << std::endl;
+              if (original_vertices.find(*vit) != original_vertices.end())
+              {
+                std::cout << "Erasing vit" << std::endl;
+                bdr.erase(vit);
+                changed = true;
+                break;
+              }
+              else if (original_vertices.find(*prev) != original_vertices.end())
+              {
+                std::cout << "Erasing prev" << std::endl;
+                bdr.erase(prev);
+                changed = true;
+                break;
+              }
+              else
+              {
+                std::cout << "Couldn't erase vertex" << std::endl;
+              }
+            } // end if short edge
+            prev = vit;
+          } // end vertex iteration
+        } // end while(changed)
+
+
+        Polygon_with_holes_2 pwh(bdr);
+        for (Hole_const_iterator hit = p.holes_begin(); hit != p.holes_end(); ++hit)
+        {
+          pwh.add_hole(*hit);
+        }
+
+        truncated_set.insert(pwh);
+      }
+
+      impl->polygon_set = truncated_set;
+    } // end
+  }
+  else
+  {
+    impl->polygon_set.intersection(other.impl->polygon_set);
+  }
 }
 //-----------------------------------------------------------------------------
 bool CSGCGALDomain2D::point_in_domain(dolfin::Point p) const
@@ -400,13 +522,28 @@ std::string CSGCGALDomain2D::str(bool verbose) const
     {
       ss << "  Polygon " << std::endl;
       const Polygon_2& bdr = p.outer_boundary();
-      ss << "[" << bdr.size() << "] ";
+      ss << "[" << bdr.size() << "] Vertices: ";
+
       for (Polygon_2::Vertex_const_iterator vit = bdr.vertices_begin();
            vit != bdr.vertices_end(); vit++)
       {
         ss << "(" << CGAL::to_double(vit->x()) << ", " << CGAL::to_double(vit->y()) << ") ";
       }
       ss << std::endl;
+
+      Point_2 prev = bdr.container().back();
+      ss << "Edge lengths:";
+      for (Polygon_2::Vertex_const_iterator vit = bdr.vertices_begin();
+           vit != bdr.vertices_end(); vit++)
+      {
+        ss << " "  << sqrt(CGAL::to_double((*vit-prev).squared_length()));
+        prev = *vit;
+      }
+      ss << std::endl;
+
+
+
+      ss << "[" << p.number_of_holes() << " holes]" << std::endl;
     }
   }
 
@@ -538,7 +675,9 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
                          segments,
                          num_vertices,
                          pwh.outer_boundary(),
-                         truncate_tolerance);
+                         // truncate_tolerance
+                         -1.
+                        );
 
       // Add holes
       Hole_const_iterator hit;
@@ -548,7 +687,9 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
                            segments,
                            num_vertices,
                            *hit,
-                           truncate_tolerance);
+                           //truncate_tolerance
+                           -1.
+                          );
       }
     }
   }
@@ -561,6 +702,26 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
   }
 
   std::vector<std::pair<std::size_t, std::size_t>> s(segments.begin(), segments.end());
+
+  {
+    double shortest_segment = std::numeric_limits<double>::max();
+    for (std::pair<std::size_t, std::size_t> segment : s)
+    {
+      shortest_segment = std::min(shortest_segment, (v[segment.first]-v[segment.second]).norm());
+    }
+
+    double closest_points = std::numeric_limits<double>::max();
+    for (auto i = v.begin(); i != v.end(); i++)
+    {
+      for (auto j = i+1; j != v.end(); j++)
+      {
+        closest_points = std::min(closest_points, (*i-*j).norm());
+      }
+    }
+
+    std::cout << "Num vertices: " << v.size() << ", num edges: " << s.size() << std::endl;
+    std::cout << "Shortest edge: " << shortest_segment << ", closest: " << closest_points << std::endl;
+  }
 
   return std::make_pair(std::move(v), std::move(s));
 }
