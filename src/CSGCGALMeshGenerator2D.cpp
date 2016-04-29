@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Johannes Ring, 2012-2014 Benjamin Kehlet
+// Copyright (C) 2012 Johannes Ring, 2012-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -19,6 +19,7 @@
 #include <vector>
 #include <cmath>
 #include <limits>
+#include <fstream>
 
 #include <CGAL/compiler_config.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
@@ -245,9 +246,11 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
 
     log(dolfin::TRACE, "Converting geometry to CGAL polygon");
     CSGCGALDomain2D total_domain(&geometry);
+    std::cout << "Total domain: " << total_domain.str(true) << std::endl;
 
     // Empty polygon, will be populated when traversing the subdomains
     CSGCGALDomain2D overlaying;
+
 
     // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
     // added subdomain on top
@@ -283,6 +286,8 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
                                                     cgal_geometry));
 
       overlaying.join_inplace(cgal_geometry);
+
+      std::cout << "Current total overlay: " << overlaying.str(true) << std::endl;
     }
 
     CSGCGALDomain2D remaining(total_domain);
@@ -317,6 +322,19 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
                                     truncate_tolerance < 0 ? cell_size/200 : truncate_tolerance);
 
 
+    for (dolfin::Point p : pslg.first)
+    {
+      std::cout << "\"Point " << p.x() << " " << p.y() << "\" ";
+    }
+    std::cout << std::endl;
+
+    for (std::pair<std::size_t, std::size_t> s : pslg.second)
+    {
+      dolfin::Point p0 = pslg.first[s.first];
+      dolfin::Point p1 = pslg.first[s.second];
+      std::cout << "\"Segment " << p0.x() << " " << p0.y() << ", " << p1.x() << " " << p1.y() << "\" ";
+    }
+    std::cout << std::endl;
 
     // Create empty CGAL triangulation and copy data from the PSLG
     CDT cdt;
@@ -328,15 +346,19 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
         vertices.reserve(pslg.first.size());
         for (const dolfin::Point& vertex : pslg.first)
         {
-          std::cout << "Inserting vertex: " << vertex.str() << std::endl;
-          vertices.push_back(cdt.insert(Point_2(vertex.x(), vertex.y())));
+          //std::cout << "Inserting vertex: " << vertex.str() << std::endl;
+          const Point_2 p(vertex.x(), vertex.y());
+          std::cout << "Point " << p[0] << " " << p[1] << ", ";
+          vertices.push_back(cdt.insert(p));
         }
+        std::cout << std::endl;
       }
 
       // Insert the edges as constraints
       for (const std::pair<std::size_t, size_t>& edge : pslg.second)
       {
-        std::cout << "Inserting edge: (" << edge.first << ", " << edge.second << ")" << std::endl;
+        // std::cout << "Inserting edge: (" << edge.first << ", " << edge.second << ")" << std::endl;
+
         cdt.insert_constraint(vertices[edge.first], vertices[edge.second]);
       }
     }
@@ -358,13 +380,22 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
       const double x = (p0[0] + p1[0] + p2[0]) / 3;
       const double y = (p0[1] + p1[1] + p2[1]) / 3;
 
+      std::cout << "\"Point " << x << " " << y << "\" ";
+
       if (total_domain.point_in_domain(dolfin::Point(x, y)))
       {
         list_of_seeds.push_back(Point_2(x, y));
       }
     }
 
-    // log(dolfin::TRACE, "Added %d seed points", list_of_seeds.size());
+    std::cout << std::endl;
+
+    {
+      std::ofstream ofile("triangulation.txt");
+      ofile << cdt;
+    }
+
+    log(dolfin::TRACE, "Added %d seed points", list_of_seeds.size());
     mesher.set_seeds(list_of_seeds.begin(), list_of_seeds.end(), true);
 
     // Set shape and size criteria
