@@ -314,34 +314,14 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
     CGAL_Mesher_2 mesher(cdt);
 
     // Add seeds for all faces in the total domain
-    std::list<Point_2> list_of_seeds;
-    for(CDT::Finite_faces_iterator fit = cdt.finite_faces_begin();
-        fit != cdt.finite_faces_end(); ++fit)
-    {
-      // Calculate center of triangle and add to list of seeds
-      Point_2 p0 = fit->vertex(0)->point();
-      Point_2 p1 = fit->vertex(1)->point();
-      Point_2 p2 = fit->vertex(2)->point();
-      const double x = (p0[0] + p1[0] + p2[0]) / 3;
-      const double y = (p0[1] + p1[1] + p2[1]) / 3;
+    std::vector<dolfin::Point> hole_points;
+    total_domain.get_points_in_holes(hole_points);
+    std::vector<Point_2> seed_points;
+    for (dolfin::Point p : hole_points)
+      seed_points.push_back(Point_2(p.x(), p.y()));
 
-      std::cout << "\"Point " << x << " " << y << "\" ";
-
-      if (total_domain.point_in_domain(dolfin::Point(x, y)))
-      {
-        list_of_seeds.push_back(Point_2(x, y));
-      }
-    }
-
-    std::cout << std::endl;
-
-    {
-      std::ofstream ofile("triangulation.txt");
-      ofile << cdt;
-    }
-
-    log(dolfin::TRACE, "Added %d seed points", list_of_seeds.size());
-    mesher.set_seeds(list_of_seeds.begin(), list_of_seeds.end(), true);
+    log(dolfin::TRACE, "Added %d seed points", seed_points.size());
+    mesher.set_seeds(seed_points.begin(), seed_points.end(), false);
 
     // Set shape and size criteria
     const double shape_bound = parameters["triangle_shape_bound"];

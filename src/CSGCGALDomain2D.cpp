@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2014 Benjamin Kehlet
+// Copyright (C) 2013-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -47,6 +47,9 @@ typedef CGAL::Cartesian<FT>                               Exact_Kernel;
 typedef Exact_Kernel::Point_2                             Point_2;
 typedef Exact_Kernel::Vector_2                            Vector_2;
 typedef Exact_Kernel::Segment_2                           Segment_2;
+typedef Exact_Kernel::Ray_2                               Ray_2;
+typedef Exact_Kernel::Direction_2                         Direction_2;
+typedef Exact_Kernel::Aff_transformation_2                Aff_transformation_2;
 typedef CGAL::Polygon_2<Exact_Kernel>                     Polygon_2;
 typedef Polygon_2::Vertex_const_iterator                  Vertex_const_iterator;
 typedef CGAL::Polygon_with_holes_2<Exact_Kernel>          Polygon_with_holes_2;
@@ -82,6 +85,64 @@ FT get_shortest_edge(const Polygon_set_2& polygon_set)
     }
   }
   return shortest_edge;
+}
+//-----------------------------------------------------------------------------
+Point_2 point_in_polygon(const Polygon_2& p)
+{
+  // Take the midpoint, s,  of a segment, then do a ray shooting in the inwards
+  // normal direction and return the midpoint between s and the closest ray hit.
+
+  Polygon_2::Edge_const_iterator eit = p.edges_begin();
+  const Point_2 source = CGAL::midpoint(eit->source(), eit->target());
+  const Aff_transformation_2 tr = Aff_transformation_2(CGAL::ROTATION,
+                                                       p.orientation() == CGAL::COUNTERCLOCKWISE ? 1 : -1, 0);
+
+  const Ray_2 r(source, tr(Direction_2(*eit)));
+  Point_2 closest;
+  FT min_squared_distance = std::numeric_limits<double>::max();
+
+  eit++;
+  for (; eit != p.edges_end(); eit++)
+  {
+    auto ii = CGAL::intersection(r, *eit);
+    if (ii)
+    {
+      if (const Point_2* p = boost::get<Point_2>(&*ii))
+      {
+        const FT squared_distance = CGAL::squared_distance(source, *p);
+        if (squared_distance < min_squared_distance)
+        {
+          closest = *p;
+          min_squared_distance = squared_distance;
+        }
+      }
+      else if (const Segment_2* s = boost::get<Segment_2>(&*ii))
+      {
+        // If the intersection is a segment, an edge in the polygon is paralell
+        // to the ray. Simply check both the source and the target point of the
+        // segment.
+
+        {
+          const FT squared_distance = CGAL::squared_distance(source, s->source());
+          if (squared_distance < min_squared_distance)
+          {
+            closest = *p;
+            min_squared_distance = squared_distance;
+          }
+        }
+
+        {
+          const FT squared_distance = CGAL::squared_distance(source, s->target());
+          if (squared_distance < min_squared_distance)
+          {
+            closest = *p;
+            min_squared_distance = squared_distance;
+          }
+        }
+      } // end intersection is Segment_2
+    }
+  }
+  return CGAL::midpoint(source, closest);
 }
 //-----------------------------------------------------------------------------
 void truncate_short_edges(Polygon_set_2& polygon_set,
@@ -767,5 +828,21 @@ double CSGCGALDomain2D::shortest_edge() const
   }
 
   return sqrt(CGAL::to_double(shortest_edge));
+}
+//-----------------------------------------------------------------------------
+void CSGCGALDomain2D::get_points_in_holes(std::vector<dolfin::Point>& holes) const
+{
+  std::list<Polygon_with_holes_2> polygon_list;
+  impl->polygon_set.polygons_with_holes(std::back_inserter(polygon_list));
+
+  for (const Polygon_with_holes_2& pwh : polygon_list)
+  {
+    Hole_const_iterator hit;
+    for (hit = pwh.holes_begin(); hit != pwh.holes_end(); ++hit)
+    {
+      const Point_2 p = point_in_polygon(*hit);
+      holes.push_back(dolfin::Point(CGAL::to_double(p.x()), CGAL::to_double(p.y())));
+    }
+  }
 }
 }

@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -32,7 +32,7 @@ struct CSGCGALDomain2DImpl;
 /// @brief Polygonal meshing domain
 ///
 /// Represents the polygonal meshing domain to be sent to the mesh
-/// generator. It uses CGAL's Polygon_2 as backend and utilizied CGAL's 
+/// generator. It uses CGAL's Polygon_2 as backend and utilizied CGAL's
 /// 2D Regularized Boolean Set-Operations package.
 class CSGCGALDomain2D : public dolfin::Variable
 {
@@ -72,6 +72,10 @@ class CSGCGALDomain2D : public dolfin::Variable
   double shortest_edge() const;
 
   std::vector<dolfin::Point> get_outer_polygon(std::size_t i) const;
+
+  /// @brief get one point per hole, strictly inside the hole.
+  /// @param holes the returned points
+  void get_points_in_holes(std::vector<dolfin::Point>& holes) const;
 
   /// @brief Informal string representation
   /// @param verbose Verbosity level
