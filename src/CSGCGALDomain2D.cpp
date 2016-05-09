@@ -160,12 +160,10 @@ void truncate_short_edges(Polygon_set_2& polygon_set,
   for (const Polygon_with_holes_2& p : polygon_list)
   {
     Polygon_2 bdr = p.outer_boundary();
-    std::cout << "  Outer polygon: " << bdr.size() << std::endl;
 
     bool changed = true;
     while(changed)
     {
-      std::cout << "  iteration, size: " << bdr.size() << std::endl;
       changed = false;
 
       Polygon_2::Vertex_iterator prev = bdr.vertices_end()-1;
@@ -173,27 +171,23 @@ void truncate_short_edges(Polygon_set_2& polygon_set,
       for (Polygon_2::Vertex_iterator vit = bdr.vertices_begin();
            vit != bdr.vertices_end(); vit++)
       {
-        // std::cout << "  Vertex: " << *vit << ", prev: " << *prev << ", length: " << CGAL::to_double((*vit-*prev).squared_length()) << std::endl;
         if ( (*vit-*prev).squared_length() < tolerance_squared)
         {
-          std::cout << "    Short" << std::endl;
           if (collapsable_vertices.size() == 0 || collapsable_vertices.find(*vit) != collapsable_vertices.end())
           {
-            std::cout << "Erasing vit" << std::endl;
             bdr.erase(vit);
             changed = true;
             break;
           }
           else if (collapsable_vertices.size() == 0 || collapsable_vertices.find(*prev) != collapsable_vertices.end())
           {
-            std::cout << "Erasing prev" << std::endl;
             bdr.erase(prev);
             changed = true;
             break;
           }
           else
           {
-            std::cout << "Couldn't erase vertex" << std::endl;
+            // std::cout << "Couldn't erase vertex" << std::endl;
           }
         } // end if short edge
         prev = vit;
@@ -460,10 +454,10 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
   }
 
   // Truncate short edges
-  std::cout << "Creating domain, shortest edge: " << CGAL::to_double(get_shortest_edge(impl->polygon_set)) << std::endl;
+  // std::cout << "Creating domain, shortest edge: " << CGAL::to_double(get_shortest_edge(impl->polygon_set)) << std::endl;
 
   truncate_short_edges(impl->polygon_set, 1e-15);
-  std::cout << "Truncated, shortest edge: " << CGAL::to_double(get_shortest_edge(impl->polygon_set)) << std::endl;
+  // std::cout << "Truncated, shortest edge: " << CGAL::to_double(get_shortest_edge(impl->polygon_set)) << std::endl;
 }
 //-----------------------------------------------------------------------------
 CSGCGALDomain2D::CSGCGALDomain2D(const CSGCGALDomain2D &other)
@@ -536,8 +530,6 @@ void CSGCGALDomain2D::difference_inplace(const CSGCGALDomain2D& other)
 void CSGCGALDomain2D::intersect_inplace(const CSGCGALDomain2D &other,
                                         double truncate_tolerance)
 {
-  std::cout << "Inplace intersection" << std::endl;
-
   if (truncate_tolerance > 0)
   {
     // store
@@ -559,8 +551,6 @@ void CSGCGALDomain2D::intersect_inplace(const CSGCGALDomain2D &other,
 
       }
     }
-    std::cout << "Number of vertices stored: " << original_vertices.size() << std::endl;
-
     // Do the actual intersection
     impl->polygon_set.intersection(other.impl->polygon_set);
 
@@ -568,8 +558,6 @@ void CSGCGALDomain2D::intersect_inplace(const CSGCGALDomain2D &other,
     const FT tolerance_squared = truncate_tolerance*truncate_tolerance;
     if (shortest_edge < tolerance_squared)
     {
-      std::cout << "Shortest edge: " << CGAL::to_double(shortest_edge) << std::endl;
-
       truncate_short_edges(impl->polygon_set,
                            truncate_tolerance,
                            original_vertices);
@@ -752,7 +740,6 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
 
   for (const std::pair<std::size_t, CSGCGALDomain2D>& domain : domains)
   {
-    std::cout << "PSLG: Adding domain: " << domain.first << std::endl;
     const Polygon_set_2& p = domain.second.impl->polygon_set;
 
     std::list<Polygon_with_holes_2> polygon_list;
@@ -772,16 +759,12 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
         pslg_add_simple_polygon(vertex_map,
                                 vertices,
                                 segments,
-                                *hit//,
-                                //truncate_tolerance
-                                //-1.
-          );
+                                *hit);
       }
     }
   }
 
   std::vector<dolfin::Point> v(vertices.size());
-  // std::set<std::size_t> v_inserted;
   for (const std::pair<Point_2, std::size_t>& vertex : vertex_map)
   {
     v[vertex.second] = dolfin::Point(CGAL::to_double(vertex.first.x()), CGAL::to_double(vertex.first.y()));
@@ -805,8 +788,8 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
       }
     }
 
-    std::cout << "Num vertices: " << v.size() << ", num edges: " << s.size() << std::endl;
-    std::cout << "Shortest edge: " << shortest_segment << ", closest: " << closest_points << std::endl;
+    // std::cout << "Num vertices: " << v.size() << ", num edges: " << s.size() << std::endl;
+    // std::cout << "Shortest edge: " << shortest_segment << ", closest: " << closest_points << std::endl;
   }
 
   return std::make_pair(std::move(v), std::move(s));

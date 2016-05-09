@@ -213,37 +213,22 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
 
       CSGCGALDomain2D cgal_geometry(current_subdomain.get());
 
-      std::cout << "Current subdomain: " << cgal_geometry.str(true) << std::endl;
-
       // Only the part inside the total domain
       cgal_geometry.intersect_inplace(total_domain, 1e-15);
 
-      std::cout << "Subdomain intersecting total: " << cgal_geometry.str(true) << std::endl;
-      std::cout << "Longest edge: " << cgal_geometry.shortest_edge() << std::endl;
-
       // Only the part outside overlaying subdomains
       cgal_geometry.difference_inplace(overlaying);
-
-      std::cout << "Subdomain minus overlays: " << cgal_geometry.str(true) << std::endl;
-      std::cout << "Shortest edge: " << cgal_geometry.shortest_edge() << std::endl;
 
       subdomain_geometries.push_back(std::make_pair(current_index,
                                                     cgal_geometry));
 
       overlaying.join_inplace(cgal_geometry);
-
-      std::cout << "Current total overlay: " << overlaying.str(true) << std::endl;
     }
 
     CSGCGALDomain2D remaining(total_domain);
     remaining.difference_inplace(overlaying);
 
-    std::cout << "Remaining part of total domain: " << remaining.str(true) << std::endl;
-    std::cout << "Shortest edge: " << remaining.shortest_edge() << std::endl;
-
     subdomain_geometries.push_back(std::make_pair(0, remaining));
-
-    // const double pixel_size = parameters["pixel_size"];
 
     // Compute cell size
     double cell_size;
@@ -265,19 +250,19 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
       CSGCGALDomain2D::compute_pslg(subdomain_geometries);
 
 
-    for (dolfin::Point p : pslg.first)
-    {
-      std::cout << "\"Point " << p.x() << " " << p.y() << "\" ";
-    }
-    std::cout << std::endl;
+    // for (dolfin::Point p : pslg.first)
+    // {
+    //   std::cout << "\"Point " << p.x() << " " << p.y() << "\" ";
+    // }
+    // std::cout << std::endl;
 
-    for (std::pair<std::size_t, std::size_t> s : pslg.second)
-    {
-      dolfin::Point p0 = pslg.first[s.first];
-      dolfin::Point p1 = pslg.first[s.second];
-      std::cout << "\"Segment " << p0.x() << " " << p0.y() << ", " << p1.x() << " " << p1.y() << "\" ";
-    }
-    std::cout << std::endl;
+    // for (std::pair<std::size_t, std::size_t> s : pslg.second)
+    // {
+    //   dolfin::Point p0 = pslg.first[s.first];
+    //   dolfin::Point p1 = pslg.first[s.second];
+    //   std::cout << "\"Segment " << p0.x() << " " << p0.y() << ", " << p1.x() << " " << p1.y() << "\" ";
+    // }
+    // std::cout << std::endl;
 
     // Create empty CGAL triangulation and copy data from the PSLG
     CDT cdt;
@@ -289,19 +274,14 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
         vertices.reserve(pslg.first.size());
         for (const dolfin::Point& vertex : pslg.first)
         {
-          //std::cout << "Inserting vertex: " << vertex.str() << std::endl;
           const Point_2 p(vertex.x(), vertex.y());
-          std::cout << "Point " << p[0] << " " << p[1] << ", ";
           vertices.push_back(cdt.insert(p));
         }
-        std::cout << std::endl;
       }
 
       // Insert the edges as constraints
       for (const std::pair<std::size_t, size_t>& edge : pslg.second)
       {
-        // std::cout << "Inserting edge: (" << edge.first << ", " << edge.second << ")" << std::endl;
-
         cdt.insert_constraint(vertices[edge.first], vertices[edge.second]);
       }
     }
