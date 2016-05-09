@@ -1,5 +1,5 @@
 import mshr
-import tempfile, os
+import tempfile, os, sys
 
 # A simple unit cube but with some vertices perturbed slightly to test the FuzzyPointMap
 cube = """
@@ -92,12 +92,17 @@ endfacet
 endsolid
 """
 
+# In python 3 convert the text from unicode to a "classic" str
+if sys.version_info[0] >= 3 :
+    cube = cube.encode("ascii")
+
 fd, filename = tempfile.mkstemp(suffix=".stl")
 os.write(fd, cube)
+os.close(fd)
 
 s = mshr.Surface3D(filename)
 d = mshr.CSGCGALDomain3D(s)
-os.close(fd)
+
 os.remove(filename)
 
 assert d.num_holes() == 0
