@@ -681,129 +681,70 @@ static inline void pslg_add_simple_polygon(std::map<Point_2, std::size_t>& verte
                                            std::set<std::pair<std::size_t, std::size_t>>& segments,
                                            const Polygon_2& p)
 {
-  // NOTE: For now this function assumes that segment do not intersect except
-  // exactly in the endpoints.
-  std::cout << "Adding simple polygon" << std::endl;
+  // Note that this function assumes that all edges are sufficiently long. Short
+  // edges should be filtered out when preparing the domain (and subdomain)
+  // polygon_set_2s.
 
-  std::size_t offset = 0;
-  // while (p.edge(offset).squared_length() < truncate_tolerance)
-  // {
-  //   offset++;
-  //   dolfin_assert(offset < p.size());
-  // }
-
-  Point_2 prev = p.vertex(offset);
-  offset++;
+  Point_2 prev = p.vertex(p.size()-1);
 
   for (std::size_t i = 0; i < p.size(); i++)
   {
-    Point_2 current = p.vertex((i+offset)%p.size());
-    Segment_2 s(prev, current);
+    const Point_2 current = p.vertex(i);
+    const Segment_2 s(prev, current);
 
-    // if (s.squared_length() < truncate_tolerance)
-    // {
-    //   // std::cout << "Short edge (" << s << ") skipped" << std::endl;
-
-    //   // Insert both points into the vertex map, pointing to the same vertex
-
-    //   // Check if vertex exists
-    //   VertexMapIterator sit = vertex_map.find(s.source());
-    //   if (sit != vertex_map.end())
-    //   {
-    //     // source point exists in vertex_map. Insert the target point with the same vertex number
-    //     const std::size_t vertex_number = sit->second;;
-
-    //     /* std::pair<Iterator, bool> i = */ vertex_map.insert(std::make_pair(s.target(), vertex_number));
-    //     //dolfin_assert(!i.second);
-    //   }
-    //   else
-    //   {
-    //     VertexMapIterator tit = vertex_map.find(s.target());
-    //     if (tit != vertex_map.end())
-    //     {
-    //       // target points exists in vertex_map. Insert the source point with the same vertex number
-    //       const std::size_t vertex_number = tit->second;
-    //       /* std::pair<Iterator, bool> i = */ vertex_map.insert(std::make_pair(s.source(), vertex_number));
-    //       //dolfin_assert(i.second);
-    //     }
-    //     else
-    //     {
-    //       // No points exists in the vertex_map.
-    //       // Insert both
-    //       /* std::pair<Iterator, bool> i = */ vertex_map.insert(std::make_pair(s.source(), vertex_map.size()));
-    //       vertices.push_back(s.source());
-    //       /* std::pair<Iterator, bool> j = */ vertex_map.insert(std::make_pair(s.target(), vertex_map.size()));
-    //       vertices.push_back(s.target());
-    //     }
-    //   }
-    // }
-    // else
-    // {
-    std::cout << "  Segment: " << s << " (" << sqrt(CGAL::to_double(s.squared_length())) << ")" << std::endl;
-
-      VertexMapIterator sit = vertex_map.find(s.source());
-      if (sit == vertex_map.end())
+    VertexMapIterator sit = vertex_map.find(s.source());
+    if (sit == vertex_map.end())
+    {
+      // Did not find vertex
+      SegmentIterator si = pslg_segment_intersection(s.source(), vertices, segments);
+      if (si != segments.end())
       {
-        // Did not find vertex
-        std::cout << "Searching for intersections" << std::endl;
-        SegmentIterator si = pslg_segment_intersection(s.source(), vertices, segments);
-        if (si != segments.end())
-        {
-          sit = pslg_split_edge(si,
-                                s.source(),
-                                vertex_map,
-                                vertices,
-                                segments);
-          std::cout << "Found intersection in segment interior" << std::endl;
-        }
-        else
-        {
-          std::pair<VertexMapIterator, bool> i = vertex_map.insert(std::make_pair(s.source(), vertex_map.size()));
-          vertices.push_back(s.source());
-          dolfin_assert(i.second);
-          sit = i.first;
-        }
+        sit = pslg_split_edge(si,
+                              s.source(),
+                              vertex_map,
+                              vertices,
+                              segments);
       }
-      // std::cout << "Point " << sit->first << " is " << sit->second << std::endl;
-
-      VertexMapIterator tit = vertex_map.find(s.target());
-      if (tit == vertex_map.end())
+      else
       {
-        SegmentIterator si = pslg_segment_intersection(s.target(), vertices, segments);
-        if (si != segments.end())
-        {
-          std::cout << "Found intersection in segment interior" << std::endl;
-          tit = pslg_split_edge(si,
-                                s.target(),
-                                vertex_map,
-                                vertices,
-                                segments);
-        }
-        else
-        {
-          /* const std::size_t vertex_number = vertex_map.size(); */
-          std::pair<VertexMapIterator, bool> i = vertex_map.insert(std::make_pair(s.target(), vertex_map.size()));
-          vertices.push_back(s.target());
-          dolfin_assert(i.second);
-          tit = i.first;
-        }
+        std::pair<VertexMapIterator, bool> i = vertex_map.insert(std::make_pair(s.source(), vertex_map.size()));
+        vertices.push_back(s.source());
+        dolfin_assert(i.second);
+        sit = i.first;
       }
-      // std::cout << "Point " << tit->first << " is " << tit->second << std::endl;
-
-      if (segments.count(std::make_pair(tit->second, sit->second)) == 0)
-        segments.insert(std::make_pair(sit->second, tit->second));
-
-      prev = current;
     }
-//}
+
+    VertexMapIterator tit = vertex_map.find(s.target());
+    if (tit == vertex_map.end())
+    {
+      SegmentIterator si = pslg_segment_intersection(s.target(), vertices, segments);
+      if (si != segments.end())
+      {
+        tit = pslg_split_edge(si,
+                              s.target(),
+                              vertex_map,
+                              vertices,
+                              segments);
+      }
+      else
+      {
+        std::pair<VertexMapIterator, bool> i = vertex_map.insert(std::make_pair(s.target(), vertex_map.size()));
+        vertices.push_back(s.target());
+        dolfin_assert(i.second);
+        tit = i.first;
+      }
+    }
+
+    if (segments.count(std::make_pair(tit->second, sit->second)) == 0)
+      segments.insert(std::make_pair(sit->second, tit->second));
+
+    prev = current;
+  }
 }
 //-----------------------------------------------------------------------------
 std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::size_t>>>
-  CSGCGALDomain2D::compute_pslg(const std::vector<std::pair<std::size_t, CSGCGALDomain2D>>& domains,
-                   double truncate_tolerance)
+  CSGCGALDomain2D::compute_pslg(const std::vector<std::pair<std::size_t, CSGCGALDomain2D>>& domains)
 {
-  std::cout << "compute_pslg(), truncate_tolerance " << truncate_tolerance << std::endl;
-
   std::vector<Point_2> vertices;
   std::map<Point_2, std::size_t> vertex_map;
   std::set<std::pair<std::size_t, std::size_t>> segments;
@@ -819,14 +760,10 @@ std::pair<std::vector<dolfin::Point>, std::vector<std::pair<std::size_t, std::si
 
     for (const Polygon_with_holes_2& pwh : polygon_list)
     {
-      // std::cout << "  Adding polygon" << std::endl;
       pslg_add_simple_polygon(vertex_map,
                               vertices,
                               segments,
-                              pwh.outer_boundary()//,
-                              // truncate_tolerance
-                              //-1.
-        );
+                              pwh.outer_boundary());
 
       // Add holes
       Hole_const_iterator hit;
