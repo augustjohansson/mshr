@@ -178,10 +178,11 @@ install(TARGETS mshr
   ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
   )
 
-option(ENABLE_MSHRABLE, "Enable building the command line client, mshrable" ON)
+option(ENABLE_MSHRABLE "Enable building the command line client, mshrable" ON)
 if (ENABLE_MSHRABLE)
   add_executable( mshrable app/mshrable.cpp )
   target_link_libraries( mshrable
+    mshr
     ${DOLFIN_LIBRARIES}
     ${Boost_LIBRARIES}
     )
