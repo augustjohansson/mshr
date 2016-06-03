@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -98,7 +98,10 @@ void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
   }
 
   // Create and initialize mesh editor
-  mesh.clear();
+
+  // dolfin::Mesh::clear has been removed
+  // mesh.clear();
+
   dolfin::MeshEditor mesh_editor;
   mesh_editor.open(mesh, 3, 3);
   mesh_editor.init_vertices(vertex_id_map.size());
@@ -183,7 +186,7 @@ struct Copy_polyhedron_to
 private:
   const mshr::CSGCGALDomain3D& _in_poly;
   const bool flip;
-}; 
+};
 
 static void convert_to_inexact(const mshr::CSGCGALDomain3D &exact_domain,
                                MeshPolyhedron_3 &inexact_domain,

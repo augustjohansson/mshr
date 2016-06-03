@@ -318,7 +318,8 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
       explore_subdomains(cdt, total_domain, subdomain_geometries);
 
     // Clear mesh
-    mesh.clear();
+    // This function has been removed from dolfin.
+    // mesh.clear();
 
     const std::size_t gdim = cdt.finite_vertices_begin()->point().dimension();
     const std::size_t tdim = cdt.dimension();

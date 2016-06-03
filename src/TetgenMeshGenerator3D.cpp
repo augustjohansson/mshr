@@ -38,7 +38,8 @@ namespace
 void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
 {
   // Clear mesh
-  dolfinmesh.clear();
+  // dolfin::Mesh::clear has been removed
+  // dolfinmesh.clear();
 
   // Create and initialize mesh editor
   dolfin::MeshEditor mesh_editor;
