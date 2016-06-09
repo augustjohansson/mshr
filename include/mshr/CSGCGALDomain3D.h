@@ -100,6 +100,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @param filename Filename to write to
   void save_off(std::string filename) const;
 
+  void save_asc(std::string filename) const; // ADDED
+
   // TODO: Define iterators to be more memory friendly
 
   /// @brief Output vertices in double precision
