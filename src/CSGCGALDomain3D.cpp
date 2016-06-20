@@ -1786,7 +1786,7 @@ namespace
       outfile.close();
     }
 //-----------------------------------------------------------------------------
-    void CSGCGALDomain3D::save_asc(std::string filename) const // ADDED Lars M.Valnes 
+    void CSGCGALDomain3D::save_asc(std::string filename) const 
      { 
      boost::filesystem::path fpath(filename);
      if  (fpath.extension() == ".asc") 
