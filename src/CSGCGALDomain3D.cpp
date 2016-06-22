@@ -823,7 +823,8 @@ namespace
         mshr::CSGCGALMeshGenerator2D generator;
         generator.parameters["mesh_resolution"] = 2.0;
 
-        generator.generate(polygon, mesh2d);
+        // Generate 2D mesh (on all nodes if in parallel)
+        generator.generate(polygon, mesh2d, false);
       }
 
       CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);

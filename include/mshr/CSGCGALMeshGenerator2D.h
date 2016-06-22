@@ -47,7 +47,12 @@ namespace mshr
     /// @brief Generate mesh
     /// @param geometry The geometry to be meshed
     /// @param mesh The Dolfin mesh object to be returned. Will ble cleared.
-    void generate(const CSGGeometry& geometry, dolfin::Mesh& mesh);
+    /// @param partition (experimental) If true then generate mesh on process 0 and partition and distribute
+    ///   it. If false, then a full mesh is generated on all processes.(only
+    ///   relevant when running in parallel)
+    void generate(const CSGGeometry& geometry,
+                  dolfin::Mesh& mesh,
+                  bool partition=true);
 
     /// Default parameter values
     static dolfin::Parameters default_parameters()
