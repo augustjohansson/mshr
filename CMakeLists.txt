@@ -1,11 +1,11 @@
 project( MSHR )
 set(MSHR_VERSION_RELEASE 0)
 set(MSHR_VERSION_MAJOR "2016")
-set(MSHR_VERSION_MINOR "1")
+set(MSHR_VERSION_MINOR "2")
 set(MSHR_VERSION_MICRO "0")
 set(MSHR_VERSION "${MSHR_VERSION_MAJOR}.${MSHR_VERSION_MINOR}.${MSHR_VERSION_MICRO}")
 if (NOT MSHR_VERSION_RELEASE)
-  set(MSHR_VERSION "${MSHR_VERSION}dev")
+  set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
 
 ########################## Initialize cmake ############################

@@ -181,11 +181,14 @@ double shortest_constrained_edge(const CDT &cdt)
   return min_length;
 }
 //-----------------------------------------------------------------------------
-void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh& mesh)
+void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
+                                      dolfin::Mesh& mesh,
+                                      bool partition)
 {
   // Note that if not in parallel (ie. size() == 0)
   // then both receiver and broadcaster will return false
-  if (!dolfin::MPI::is_receiver(mesh.mpi_comm()))
+  // If not partition, then generate the mesh on all processes
+  if (!partition || !dolfin::MPI::is_receiver(mesh.mpi_comm()))
   {
 
     std::vector<std::pair<std::size_t, CSGCGALDomain2D> >
@@ -396,7 +399,8 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry, dolfin::Mesh&
   }
 
   // Distribute the mesh (if in parallel)
-  dolfin::MeshPartitioning::build_distributed_mesh(mesh);
+  if (partition)
+    dolfin::MeshPartitioning::build_distributed_mesh(mesh);
 }
 }
 //-----------------------------------------------------------------------------
