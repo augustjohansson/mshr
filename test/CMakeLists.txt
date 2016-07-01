@@ -60,8 +60,11 @@ add_test("Python-Meshes" "python" "${CMAKE_SOURCE_DIR}/test/test-meshes.py")
 set_property(TEST "Python-Meshes" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
-
-
+############# Test the ASCFileReader ##########################################################
+add_test("Python-ASCFileReader" "python" "${CMAKE_SOURCE_DIR}/test/test-ASCFileReader.py")
+set_property(TEST "Python-ASCFileReader" PROPERTY
+    ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
+)
 
 
 ############# Try meshing some surface files found in the cgal source ########################

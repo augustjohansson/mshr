@@ -21,8 +21,12 @@
 
 #ifdef MSHR_HAS_VTK
 #include <vtkXMLPolyDataReader.h>
+#include <vtkXMLPolyDataWriter.h>
+#include <vtkSmartPointer.h>
 #include <vtkPolyData.h>
 #include <vtkCellArray.h>
+#include <vtkTriangle.h>
+#include <vtkPoints.h>
 #endif
 
 
@@ -79,4 +83,43 @@ dolfin::dolfin_error("VTPFileReader.cpp",
 #endif
 
 }
+void VTPFileReader::write(const std::string filename, 
+                         std::vector<std::array<double, 3> >& vertices,
+                         std::vector<std::array<std::size_t, 3> >& facets)
+
+{
+    vtkSmartPointer<vtkPoints> points = vtkSmartPointer<vtkPoints>::New();
+    vtkSmartPointer<vtkCellArray> triangles = vtkSmartPointer<vtkCellArray>::New();
+  
+    
+    for (const std::array<double, 3>& v : vertices)
+    {
+       points->InsertNextPoint( v[0],v[1] ,v[2] );
+    }
+    for (const std::array<std::size_t, 3>& f : facets)
+    {
+      vtkSmartPointer<vtkTriangle> triangle = vtkSmartPointer<vtkTriangle>::New();
+      triangle->GetPointIds()->SetId(0,f[0]);
+      triangle->GetPointIds()->SetId(1,f[1]);
+      triangle->GetPointIds()->SetId(2,f[2]);
+      triangles->InsertNextCell(triangle);
+    }
+
+    vtkSmartPointer<vtkPolyData> polydata = vtkSmartPointer<vtkPolyData>::New();
+    polydata->SetPoints(points);
+    polydata->SetPolys(triangles);
+  
+    vtkXMLPolyDataWriter* writer = vtkXMLPolyDataWriter::New();
+    writer->SetFileName(filename.c_str());
+
+
+    #if VTK_MAJOR_VERSION <= 5
+      writer->SetInput(polydata);
+    #else
+      writer->SetInputData(polydata);
+    #endif
+
+    writer->Write();
+}
+
 }
