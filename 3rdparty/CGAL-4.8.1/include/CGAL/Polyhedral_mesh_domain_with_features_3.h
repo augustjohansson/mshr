@@ -71,10 +71,10 @@ class Polyhedral_mesh_domain_with_features_3
     Polyhedral_mesh_domain_3<
       Polyhedron_, IGT_, TriangleAccessor,
       Use_patch_id_tag, Use_exact_intersection_construction_tag > > Base;
-  
-  typedef Polyhedron_ Polyhedron;
-  
+
 public:
+  typedef Polyhedron_ Polyhedron;
+
   // Index types
   typedef typename Base::Index                Index;
   typedef typename Base::Corner_index         Corner_index;
@@ -129,6 +129,9 @@ public:
 
 private:
   Polyhedron polyhedron_;
+
+public:
+  const Polyhedron& polyhedron() const { return polyhedron_; }
 
 private:
   // Disabled copy constructor & assignment operator
