@@ -36,7 +36,7 @@
 #include <algorithm>
 #include <string>
 #include <map>
-
+#include <math.h> 
 namespace
 {
 inline double strToDouble(const std::string& s)
@@ -274,6 +274,62 @@ void STLFileReader::read(const std::string filename,
   dolfin::log(dolfin::TRACE, "Done reading surface");
 
   // closest_vertices(vertex_map);
+}
+void STLFileReader::write(const std::string filename,
+                         std::vector<std::array<double, 3> >& vertices,
+                         std::vector<std::array<std::size_t, 3> >& facets)
+{
+
+    std::ofstream file(filename);
+    file.precision(6);
+
+    if (!file.is_open())
+    {
+       dolfin::dolfin_error("STLFileReader.cpp",
+                         "open file to write stl data",
+                         "Failed to open file");
+    }
+
+    file << "solid "<< filename << std::endl;
+    
+
+    
+    
+    for (const std::array<std::size_t, 3>& f : facets)
+    {
+
+       std::array<double,3> n;
+       float vec1x,vec1y,vec1z;
+       float vec2x,vec2y,vec2z;
+       float size;
+      
+       std::array<double, 3>& v0 = vertices[f[0]];
+       std::array<double, 3>& v1 = vertices[f[1]];
+       std::array<double, 3>& v2 = vertices[f[2]];
+       
+       vec1x = v1[0] - v0[0];
+       vec1y = v1[1] - v0[1];
+       vec1z = v1[2] - v0[2];
+
+       vec2x = v2[0] - v0[0];
+       vec2y = v2[1] - v0[1];
+       vec2z = v2[2] - v0[2];
+       
+       n[0] = vec1y*vec2z-vec1z*vec2y;
+       n[1] = vec1z*vec2x-vec1x*vec2z;
+       n[2] = vec1x*vec2y-vec1y*vec2x; 		
+       size = sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+
+       file << "facet normal " << n[0]/size << " " << n[1]/size  << " " << n[2]/size <<std::endl;
+       file << "outer loop"<< std::endl;
+       file << "\t" << "vertex " << v0[0] << " " << v0[1]<< " " << v0[2] << std::endl;
+       file << "\t" << "vertex " << v1[0] << " " << v1[1]<< " " << v1[2] << std::endl;
+       file << "\t" << "vertex " << v2[0] << " " << v2[1]<< " " << v2[2] << std::endl;
+       file <<"endloop" << std::endl;
+       file <<"endfacet"<< std::endl;
+    }
+    file << "endsolid"  << std::endl;
+
 }
 
 }

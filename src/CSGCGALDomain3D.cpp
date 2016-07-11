@@ -1842,6 +1842,30 @@ namespace
      }
      mshr::VTPFileReader::write(filename,new_vertices,new_facets);
      }
+     else if (fpath.extension() == ".stl")
+     {
+       std::vector<std::array<double, 3>> new_vertices;
+       std::vector<std::array<std::size_t, 3>> new_facets;    
+       std::vector<double> vertices = *get_vertices(); 
+       std::vector<std::size_t> facets = *get_facets();
+       for (std::size_t i = 0; i < vertices.size(); i += 3)
+       {
+         std::array<double, 3> vertex; 
+         vertex[0] = vertices[i];
+         vertex[1] =vertices[i+1];
+         vertex[2] = vertices[i+2];
+         new_vertices.push_back(vertex);
+       }
+       for (std::size_t i = 0; i < facets.size(); i += 3)
+       {
+         std::array<std::size_t, 3> facet;
+         facet[0] = facets[i];
+         facet[1] = facets[i+1];
+         facet[2] = facets[i+2];
+         new_facets.push_back(facet);
+       }
+       mshr::STLFileReader::write(filename,new_vertices,new_facets);
+     } 
      else
      {
      dolfin::dolfin_error("CSGCGALDomain3D",
