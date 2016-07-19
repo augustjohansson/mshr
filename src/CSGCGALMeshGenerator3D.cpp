@@ -26,10 +26,12 @@
 #include <dolfin/mesh/MeshEditor.h>
 #include <dolfin/mesh/MeshPartitioning.h>
 
+#include <chrono>
+#include <thread>
 #include <memory>
 
 #define CGAL_NO_DEPRECATED_CODE
-#define CGAL_MESH_3_VERBOSE
+//#define CGAL_MESH_3_VERBOSE
 //#define PROTECTION_DEBUG
 
 #define CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX
@@ -73,8 +75,15 @@ typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
 
 namespace
 {
-
-
+//-----------------------------------------------------------------------------
+void output_num_vertices(Tr* cgal_mesh, bool* stop)
+{
+  while (!*stop)
+  {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    dolfin::cout << "Generating mesh - number of vertices: " << cgal_mesh->number_of_vertices() << dolfin::endl;
+  }
+}
 //-----------------------------------------------------------------------------
 void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
 {
@@ -305,17 +314,22 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
     // Mesh generation
     log(dolfin::TRACE, "Generating mesh");
     C3t3 c3t3;
-    make_multicomponent_mesh_3_impl<C3t3>(c3t3,
-                                          domain,
-                                          *criteria,
-                                          CGAL::parameters::no_exude(),
-                                          CGAL::parameters::no_perturb(),
-                                          CGAL::parameters::no_odt(),
-                                          CGAL::parameters::no_lloyd(),
-                                          true);
+    {
+      bool done = false;
+      std::thread output_thread(output_num_vertices, &c3t3.triangulation(), &done);
+      make_multicomponent_mesh_3_impl<C3t3>(c3t3,
+                                            domain,
+                                            *criteria,
+                                            CGAL::parameters::no_exude(),
+                                            CGAL::parameters::no_perturb(),
+                                            CGAL::parameters::no_odt(),
+                                            CGAL::parameters::no_lloyd(),
+                                            true);
+      done = true;
+      output_thread.join();
+    }
 
-
-
+    log(dolfin::TRACE, "Done");
     if (parameters["odt_optimize"])
     {
       log(dolfin::TRACE, "Optimizing mesh by odt optimization");
