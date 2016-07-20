@@ -31,8 +31,6 @@
 #include <memory>
 
 #define CGAL_NO_DEPRECATED_CODE
-//#define CGAL_MESH_3_VERBOSE
-//#define PROTECTION_DEBUG
 
 #define CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX
 #define CGAL_MESH_3_NO_DEPRECATED_C3T3_ITERATORS
@@ -76,12 +74,14 @@ typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
 namespace
 {
 //-----------------------------------------------------------------------------
-void output_num_vertices(Tr* cgal_mesh, bool* stop)
+void output_num_vertices(Tr& triangulation, bool& stop)
 {
-  while (!*stop)
+  while (!stop)
   {
     std::this_thread::sleep_for(std::chrono::seconds(1));
-    dolfin::cout << "Generating mesh - number of vertices: " << cgal_mesh->number_of_vertices() << dolfin::endl;
+    dolfin::cout << "Generating mesh: [ Approx. "
+                 << triangulation.number_of_vertices() << " vertices, "
+                 << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
   }
 }
 //-----------------------------------------------------------------------------
@@ -316,7 +316,8 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
     C3t3 c3t3;
     {
       bool done = false;
-      std::thread output_thread(output_num_vertices, &c3t3.triangulation(), &done);
+      std::thread output_thread(output_num_vertices,
+                                std::ref(c3t3.triangulation()), std::ref(done));
       make_multicomponent_mesh_3_impl<C3t3>(c3t3,
                                             domain,
                                             *criteria,
