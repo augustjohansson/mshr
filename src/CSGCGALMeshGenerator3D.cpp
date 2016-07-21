@@ -80,24 +80,17 @@ void output_num_vertices(Tr& triangulation, std::timed_mutex& mutex)
 {
   std::chrono::seconds timeout(1);
 
-  while (true)
+  while (!mutex.try_lock_for(timeout))
   {
-    if (mutex.try_lock_for(timeout))
-    {
-      break;
-    }
-    else
-    {
-      // Be carefull to only call functions which are thread safe.
-      // Inspecting the triangulation data structure reveals that both
-      // Tr::number_of_vertices() and Tr::number_of_cells() just reads an
-      // int. Both Tr::number_of_finite_cells and
-      // Tr::number_of_finite_vertices() count by iterating through the data
-      // (which creates a race condition).
-      dolfin::cout << "Generating mesh: [ Approx. "
-                   << triangulation.number_of_vertices() << " vertices, "
-                   << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
-    }
+    // Be carefull to only call functions which are thread safe.
+    // Inspecting the triangulation data structure reveals that both
+    // Tr::number_of_vertices() and Tr::number_of_cells() just reads an
+    // int. Both Tr::number_of_finite_cells and
+    // Tr::number_of_finite_vertices() count by iterating through the data
+    // (which creates a race condition).
+    dolfin::cout << "Generating mesh: [ Approx. "
+                 << triangulation.number_of_vertices() << " vertices, "
+                 << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
   }
 }
 //-----------------------------------------------------------------------------
