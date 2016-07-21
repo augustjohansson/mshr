@@ -74,14 +74,30 @@ typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
 namespace
 {
 //-----------------------------------------------------------------------------
-void output_num_vertices(Tr& triangulation, bool& stop)
+// Repeatedly output some data from the triangulation. Return when the mutex is
+// released.
+void output_num_vertices(Tr& triangulation, std::timed_mutex& mutex)
 {
-  while (!stop)
+  std::chrono::seconds timeout(1);
+
+  while (true)
   {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
-    dolfin::cout << "Generating mesh: [ Approx. "
-                 << triangulation.number_of_vertices() << " vertices, "
-                 << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
+    if (mutex.try_lock_for(timeout))
+    {
+      break;
+    }
+    else
+    {
+      // Be carefull to only call functions which are thread safe.
+      // Inspecting the triangulation data structure reveals that both
+      // Tr::number_of_vertices() and Tr::number_of_cells() just reads an
+      // int. Both Tr::number_of_finite_cells and
+      // Tr::number_of_finite_vertices() count by iterating through the data
+      // (which creates a race condition).
+      dolfin::cout << "Generating mesh: [ Approx. "
+                   << triangulation.number_of_vertices() << " vertices, "
+                   << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
+    }
   }
 }
 //-----------------------------------------------------------------------------
@@ -315,9 +331,10 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
     log(dolfin::TRACE, "Generating mesh");
     C3t3 c3t3;
     {
-      bool done = false;
+      std::timed_mutex mutex;
+      mutex.lock();
       std::thread output_thread(output_num_vertices,
-                                std::ref(c3t3.triangulation()), std::ref(done));
+                                std::ref(c3t3.triangulation()), std::ref(mutex));
       make_multicomponent_mesh_3_impl<C3t3>(c3t3,
                                             domain,
                                             *criteria,
@@ -326,7 +343,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
                                             CGAL::parameters::no_odt(),
                                             CGAL::parameters::no_lloyd(),
                                             true);
-      done = true;
+      mutex.unlock();
       output_thread.join();
     }
 
