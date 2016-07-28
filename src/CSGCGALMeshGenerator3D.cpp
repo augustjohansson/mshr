@@ -88,9 +88,10 @@ void output_num_vertices(Tr& triangulation, std::timed_mutex& mutex)
     // int. Both Tr::number_of_finite_cells and
     // Tr::number_of_finite_vertices() count by iterating through the data
     // (which creates a race condition).
-    dolfin::cout << "Generating mesh: [ Approx. "
-                 << triangulation.number_of_vertices() << " vertices, "
-                 << triangulation.number_of_cells() << " cells ]" << dolfin::endl;
+    dolfin::log(dolfin::PROGRESS,
+                "Generating mesh: Currently approx. %ld vertices and %ld cells",
+                triangulation.number_of_vertices(),
+                triangulation.number_of_cells());
   }
 }
 //-----------------------------------------------------------------------------
@@ -328,6 +329,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
       mutex.lock();
       std::thread output_thread(output_num_vertices,
                                 std::ref(c3t3.triangulation()), std::ref(mutex));
+      dolfin::begin("Generating mesh with CGAL 3D mesh generator");
       make_multicomponent_mesh_3_impl<C3t3>(c3t3,
                                             domain,
                                             *criteria,
@@ -338,6 +340,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
                                             true);
       mutex.unlock();
       output_thread.join();
+      dolfin::end();
     }
 
     log(dolfin::TRACE, "Done");
