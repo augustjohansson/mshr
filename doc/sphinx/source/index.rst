@@ -6,6 +6,8 @@
 Welcome to mshr's documentation!
 ================================
 
+Testing
+
 Contents:
 
 .. toctree::
