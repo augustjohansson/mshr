@@ -26,11 +26,11 @@
 #include <dolfin/mesh/MeshEditor.h>
 #include <dolfin/mesh/MeshPartitioning.h>
 
+#include <chrono>
+#include <thread>
 #include <memory>
 
 #define CGAL_NO_DEPRECATED_CODE
-#define CGAL_MESH_3_VERBOSE
-//#define PROTECTION_DEBUG
 
 #define CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX
 #define CGAL_MESH_3_NO_DEPRECATED_C3T3_ITERATORS
@@ -73,8 +73,27 @@ typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
 
 namespace
 {
+//-----------------------------------------------------------------------------
+// Repeatedly output some data from the triangulation. Return when the mutex is
+// released.
+void output_num_vertices(Tr& triangulation, std::timed_mutex& mutex)
+{
+  std::chrono::seconds timeout(1);
 
-
+  while (!mutex.try_lock_for(timeout))
+  {
+    // Be carefull to only call functions which are thread safe.
+    // Inspecting the triangulation data structure reveals that both
+    // Tr::number_of_vertices() and Tr::number_of_cells() just reads an
+    // int. Both Tr::number_of_finite_cells and
+    // Tr::number_of_finite_vertices() count by iterating through the data
+    // (which creates a race condition).
+    dolfin::log(dolfin::PROGRESS,
+                "Generating mesh: Currently approx. %ld vertices and %ld cells",
+                triangulation.number_of_vertices(),
+                triangulation.number_of_cells());
+  }
+}
 //-----------------------------------------------------------------------------
 void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
 {
@@ -305,17 +324,26 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
     // Mesh generation
     log(dolfin::TRACE, "Generating mesh");
     C3t3 c3t3;
-    make_multicomponent_mesh_3_impl<C3t3>(c3t3,
-                                          domain,
-                                          *criteria,
-                                          CGAL::parameters::no_exude(),
-                                          CGAL::parameters::no_perturb(),
-                                          CGAL::parameters::no_odt(),
-                                          CGAL::parameters::no_lloyd(),
-                                          true);
+    {
+      std::timed_mutex mutex;
+      mutex.lock();
+      std::thread output_thread(output_num_vertices,
+                                std::ref(c3t3.triangulation()), std::ref(mutex));
+      dolfin::begin("Generating mesh with CGAL 3D mesh generator");
+      make_multicomponent_mesh_3_impl<C3t3>(c3t3,
+                                            domain,
+                                            *criteria,
+                                            CGAL::parameters::no_exude(),
+                                            CGAL::parameters::no_perturb(),
+                                            CGAL::parameters::no_odt(),
+                                            CGAL::parameters::no_lloyd(),
+                                            true);
+      mutex.unlock();
+      output_thread.join();
+      dolfin::end();
+    }
 
-
-
+    log(dolfin::TRACE, "Done");
     if (parameters["odt_optimize"])
     {
       log(dolfin::TRACE, "Optimizing mesh by odt optimization");
