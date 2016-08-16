@@ -28,7 +28,9 @@
 #include <CGAL/Triangulation_face_base_with_info_2.h>
 #include <CGAL/Delaunay_mesher_2.h>
 #include <CGAL/Delaunay_mesh_face_base_2.h>
+#include <CGAL/Delaunay_mesh_vertex_base_2.h>
 #include <CGAL/Delaunay_mesh_size_criteria_2.h>
+#include <CGAL/lloyd_optimize_mesh_2.h>
 
 #include <dolfin/common/constants.h>
 #include <dolfin/common/MPI.h>
@@ -49,7 +51,7 @@
 
 
 typedef CGAL::Exact_predicates_inexact_constructions_kernel             Inexact_Kernel;
-typedef CGAL::Triangulation_vertex_base_2<Inexact_Kernel>               Vertex_base;
+typedef CGAL::Delaunay_mesh_vertex_base_2<Inexact_Kernel>               Vertex_base;
 typedef CGAL::Delaunay_mesh_face_base_2<Inexact_Kernel>                 Face_base;
 typedef CGAL::Triangulation_data_structure_2<Vertex_base, Face_base>    TDS;
 typedef CGAL::Constrained_Delaunay_triangulation_2<Inexact_Kernel, TDS> CDT;
@@ -310,6 +312,16 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
 
     // Refine CGAL mesh/triangulation
     mesher.refine_mesh();
+
+    // Lloyd optimization
+    const int max_lloyd_steps = parameters["max_lloyd_steps"];
+    std::cout << "max_lloyd_steps " << max_lloyd_steps << std::endl;
+    if (max_lloyd_steps > 0) {
+      CGAL::lloyd_optimize_mesh_2(
+          cdt,
+          CGAL::parameters::max_iteration_number = max_lloyd_steps
+          );
+    }
 
     // Make sure triangulation is valid
     dolfin_assert(cdt.is_valid());

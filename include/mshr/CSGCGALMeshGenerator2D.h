@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -63,6 +63,8 @@ namespace mshr
       p.add("cell_size", 0.25);
 
       p.add("pixel_size", 1e-16);
+
+      p.add("max_lloyd_steps", 7);
 
       // shorter edges in the domain will be collapsed before meshing
       p.add("edge_truncate_tolerance", 1e-16);
