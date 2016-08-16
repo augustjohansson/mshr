@@ -314,13 +314,9 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
     mesher.refine_mesh();
 
     // Lloyd optimization
-    const int max_lloyd_steps = parameters["max_lloyd_steps"];
-    std::cout << "max_lloyd_steps " << max_lloyd_steps << std::endl;
-    if (max_lloyd_steps > 0) {
-      CGAL::lloyd_optimize_mesh_2(
-          cdt,
-          CGAL::parameters::max_iteration_number = max_lloyd_steps
-          );
+    if (parameters["lloyd_optimize"]) {
+      log(dolfin::TRACE, "Optimizing mesh by Lloyd smoothing");
+      CGAL::lloyd_optimize_mesh_2(cdt);
     }
 
     // Make sure triangulation is valid

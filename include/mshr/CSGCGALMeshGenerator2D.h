@@ -64,7 +64,7 @@ namespace mshr
 
       p.add("pixel_size", 1e-16);
 
-      p.add("max_lloyd_steps", 7);
+      p.add("lloyd_optimize", false);
 
       // shorter edges in the domain will be collapsed before meshing
       p.add("edge_truncate_tolerance", 1e-16);
