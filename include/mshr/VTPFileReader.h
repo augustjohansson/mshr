@@ -1,4 +1,4 @@
-// Copyright (C) 2014-2015 Benjamin Kehlet
+// Copyright (C) 2014-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -38,8 +38,8 @@ public:
                    std::vector<std::array<std::size_t, 3> >& facets);
 
   static void write(const std::string filename, 
-                   std::vector<std::array<double, 3> >& vertices,
-                   std::vector<std::array<std::size_t, 3> >& facets);
+                    const std::vector<std::array<double, 3> >& vertices,
+                    const std::vector<std::array<std::size_t, 3> >& facets);
 };
 
 }
