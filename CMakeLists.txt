@@ -82,16 +82,16 @@ find_package(DOLFIN REQUIRED)
 include_directories(${DOLFIN_PYTHON_INCLUDE_DIRS})
 include(${DOLFIN_USE_FILE})
 
-# If MSHR_ENABLE_VTK is defined (ie. on the command line), it will
-# take precedence. Otherwise, mshr, will check if Dolfin is configured
-# with VTK and do the same.
 LIST_CONTAINS(DOLFIN_HAS_VTK "-DHAS_VTK" ${DOLFIN_CXX_DEFINITIONS})
-if ( MSHR_ENABLE_VTK OR
-    (NOT DEFINED MSHR_ENABLE_VTK AND DOLFIN_HAS_VTK) )
+option(MSHR_ENABLE_VTK "Build mshr with suport for vtk file reading and writing" ON)
+if ( MSHR_ENABLE_VTK )
   find_package(VTK)
   if (VTK_FOUND)
+    message(STATUS "Found VTK")
     add_definitions( -DMSHR_HAS_VTK )
     include(${VTK_USE_FILE})
+  else()
+    message(STATUS "VTK not found")
   endif()
 endif()
 
