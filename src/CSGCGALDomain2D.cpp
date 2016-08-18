@@ -246,13 +246,32 @@ Polygon_2 make_circle(
   return Polygon_2(pts.begin(), pts.end());
 }
 //-----------------------------------------------------------------------------
-Polygon_2 make_ellipse(const Ellipse* e)
+Polygon_2 make_ellipse(
+    const Ellipse* e,
+    const double segment_granularity
+    )
 {
-  std::vector<Point_2> pts;
+  unsigned int num_segments = 0;
+  if (e->segments() > 0) {
+    num_segments = e->segments();
+  } else {
+    dolfin_assert(segment_granularity > 0.0);
+    // https://en.wikipedia.org/wiki/Ellipse#Circumference
+    const double a_min_b = e->a() - e->b();
+    const double a_plus_b = e->a() + e->b();
+    const double h = (a_min_b*a_min_b) / (a_plus_b*a_plus_b);
+    const double arc_length_ellipse_approx = DOLFIN_PI * a_plus_b * (
+        1.0 + 3.0*h / (10 + sqrt(4.0 - 3.0*h))
+        );
+    num_segments = std::round(arc_length_ellipse_approx / segment_granularity);
+  }
 
-  for (std::size_t i = 0; i < e->segments(); i++)
+  std::vector<Point_2> pts;
+  pts.reserve(num_segments);
+
+  for (std::size_t i = 0; i < num_segments; i++)
   {
-    const double phi = (2*DOLFIN_PI*i) / e->segments();
+    const double phi = (2*DOLFIN_PI*i) / num_segments;
     const double x = e->center().x() + e->a()*cos(phi);
     const double y = e->center().y() + e->b()*sin(phi);
     pts.push_back(Point_2(x, y));
@@ -445,7 +464,7 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     {
       const Ellipse* c = dynamic_cast<const Ellipse*>(geometry);
       dolfin_assert(c);
-      impl->polygon_set.insert(make_ellipse(c));
+      impl->polygon_set.insert(make_ellipse(c, segment_granularity));
       break;
     }
     case CSGGeometry::Rectangle:

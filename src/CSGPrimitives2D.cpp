@@ -55,7 +55,7 @@ Circle::Circle(dolfin::Point(c), double r, std::size_t segments)
   {
     dolfin::dolfin_error("CSGPrimitives2D.cpp",
                          "create circle",
-                         "Unable to create circle with less than 3 segments");
+                         "Unable to create circle with fewer than 3 segments");
   }
 }
 //-----------------------------------------------------------------------------
@@ -90,11 +90,11 @@ Ellipse::Ellipse(dolfin::Point c, double a, double b,
                          s.str());
   }
 
-  if (_segments < 3)
+  if (0 < _segments && _segments < 3)
   {
     dolfin::dolfin_error("CSGPrimitives2D.cpp",
                  "create ellipse",
-                 "Unable to create ellipse with less than 3 segmentss");
+                 "Unable to create ellipse with fewer than 3 segments");
   }
 }
 //-----------------------------------------------------------------------------

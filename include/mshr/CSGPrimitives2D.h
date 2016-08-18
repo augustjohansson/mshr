@@ -91,7 +91,7 @@ namespace mshr
     /// @param a        the horizontal semi-axis
     /// @param b        the vertical semi-axis
     /// @param segments the resolution when computing polygonal approximation
-    Ellipse(dolfin::Point c, double a, double b, std::size_t segments=32);
+    Ellipse(dolfin::Point c, double a, double b, std::size_t segments=0);
 
     /// @brief get informal string representation
     /// @param verbose  Verbosity level
