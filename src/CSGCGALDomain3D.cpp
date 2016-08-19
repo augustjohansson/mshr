@@ -822,7 +822,7 @@ namespace
       {
         mshr::CSGCGALMeshGenerator2D generator;
         generator.parameters["mesh_resolution"] = 2.0;
-        generator.parameters["partiotion"] = false;
+        generator.parameters["partition"] = false;
 
         // Generate 2D mesh (on all nodes if in parallel)
         std::shared_ptr<mshr::CSGCGALDomain2D>
