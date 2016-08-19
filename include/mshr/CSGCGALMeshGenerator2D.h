@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Benjamin Kehlet
+// Copyright (C) 2012-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -22,15 +22,17 @@
 
 #include <dolfin/common/Variable.h>
 
+#include <vector>
+#include <memory>
+
 // Forward declaration
 namespace dolfin{ class Mesh; }
 
 namespace mshr
 {
 
-  // Forward declarations
-
-  class CSGGeometry;
+  // Forward declaration
+  class CSGCGALDomain2D;
 
   /// @brief Mesh generator for Constructive Solid Geometry (CSG)
   /// utilizing CGALs 2D Regularized Boolean Set-Operations
@@ -50,9 +52,9 @@ namespace mshr
     /// @param partition (experimental) If true then generate mesh on process 0 and partition and distribute
     ///   it. If false, then a full mesh is generated on all processes.(only
     ///   relevant when running in parallel)
-    void generate(const CSGGeometry& geometry,
-                  dolfin::Mesh& mesh,
-                  bool partition=true);
+    std::shared_ptr<dolfin::Mesh> generate(std::shared_ptr<const CSGCGALDomain2D> domain,
+                                           const std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>>& subdomains
+                                           = std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>>());
 
     /// Default parameter values
     static dolfin::Parameters default_parameters()
@@ -61,13 +63,11 @@ namespace mshr
       p.add("mesh_resolution", 64.0);
       p.add("triangle_shape_bound", 0.125);
       p.add("cell_size", 0.25);
-
-      p.add("pixel_size", 1e-16);
-
       p.add("lloyd_optimize", false);
 
       // shorter edges in the domain will be collapsed before meshing
       p.add("edge_truncate_tolerance", 1e-16);
+      p.add("partition", true);
 
       return p;
     }

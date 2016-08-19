@@ -64,7 +64,7 @@ namespace mshr
     bool has_subdomains() const;
 
     /// @brief Return const list of subdomain geometries
-    const std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > >& get_subdomains() const { return subdomains; }
+    const std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>>& get_subdomains() const { return subdomains; }
 
     enum Type { Box,
                 Sphere,

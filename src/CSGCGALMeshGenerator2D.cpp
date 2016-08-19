@@ -183,43 +183,39 @@ double shortest_constrained_edge(const CDT &cdt)
   return min_length;
 }
 //-----------------------------------------------------------------------------
-void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
-                                      dolfin::Mesh& mesh,
-                                      bool partition)
+std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared_ptr<const CSGCGALDomain2D> total_domain,
+                                                               const std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>>& subdomains)
 {
+  const bool partition = parameters["partition"];
+
+  std::shared_ptr<dolfin::Mesh> mesh(new dolfin::Mesh);
+
   // Note that if not in parallel (ie. size() == 0)
   // then both receiver and broadcaster will return false
   // If not partition, then generate the mesh on all processes
-  if (!partition || !dolfin::MPI::is_receiver(mesh.mpi_comm()))
+  if (!partition || !dolfin::MPI::is_receiver(mesh->mpi_comm()))
   {
 
     std::vector<std::pair<std::size_t, CSGCGALDomain2D> >
       subdomain_geometries;
 
-    log(dolfin::TRACE, "Converting geometry to CGAL polygon");
-    CSGCGALDomain2D total_domain(&geometry);
-
     // Empty polygon, will be populated when traversing the subdomains
     CSGCGALDomain2D overlaying;
-
 
     // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
     // added subdomain on top
     std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > >::const_reverse_iterator it;
 
-    if (!geometry.get_subdomains().empty())
+    if (!subdomains.empty())
       log(dolfin::TRACE, "Processing subdomains");
 
-    for (it = geometry.get_subdomains().rbegin(); it != geometry.get_subdomains().rend();
-         ++it)
+    for (const std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>& current_subdomain : subdomains)
     {
-      const std::size_t current_index = it->first;
-      std::shared_ptr<const CSGGeometry> current_subdomain = it->second;
-
-      CSGCGALDomain2D cgal_geometry(current_subdomain.get());
+      const std::size_t current_index = current_subdomain.first;
+      CSGCGALDomain2D cgal_geometry = *current_subdomain.second;
 
       // Only the part inside the total domain
-      cgal_geometry.intersect_inplace(total_domain, 1e-15);
+      cgal_geometry.intersect_inplace(*total_domain, 1e-15);
 
       // Only the part outside overlaying subdomains
       cgal_geometry.difference_inplace(overlaying);
@@ -230,7 +226,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
       overlaying.join_inplace(cgal_geometry);
     }
 
-    CSGCGALDomain2D remaining(total_domain);
+    CSGCGALDomain2D remaining(*total_domain);
     remaining.difference_inplace(overlaying);
 
     subdomain_geometries.push_back(std::make_pair(0, remaining));
@@ -240,7 +236,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
     const double mesh_resolution = parameters["mesh_resolution"];
     if (mesh_resolution > 0)
     {
-      const double min_radius = total_domain.compute_boundingcircle_radius();
+      const double min_radius = total_domain->compute_boundingcircle_radius();
       cell_size = 2.0*min_radius/mesh_resolution;
     }
     else
@@ -298,7 +294,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
 
     // Add seeds for all faces in the total domain
     std::vector<dolfin::Point> hole_points;
-    total_domain.get_points_in_holes(hole_points);
+    total_domain->get_points_in_holes(hole_points);
     std::vector<Point_2> seed_points;
     for (dolfin::Point p : hole_points)
       seed_points.push_back(Point_2(p.x(), p.y()));
@@ -326,7 +322,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
     log(dolfin::TRACE, "Exploring subdomains in mesh");
 
     std::map<Face_handle, unsigned int> subdomain_map =
-      explore_subdomains(cdt, total_domain, subdomain_geometries);
+      explore_subdomains(cdt, *total_domain, subdomain_geometries);
 
     // Clear mesh
     // This function has been removed from dolfin.
@@ -352,7 +348,7 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
 
     // Create a MeshEditor and open
     dolfin::MeshEditor mesh_editor;
-    mesh_editor.open(mesh, tdim, gdim);
+    mesh_editor.open(*mesh, tdim, gdim);
     mesh_editor.init_vertices(num_vertices);
     mesh_editor.init_cells(num_cells);
 
@@ -378,9 +374,9 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
     dolfin_assert(vertex_index == num_vertices);
 
     // Add cells to mesh and build domain marker mesh function
-    dolfin::MeshDomains &domain_markers = mesh.domains();
+    dolfin::MeshDomains &domain_markers = mesh->domains();
     std::size_t cell_index = 0;
-    const bool mark_cells = geometry.has_subdomains();
+    const bool mark_cells = !subdomains.empty();
     for (CDT::Finite_faces_iterator cgal_cell = cdt.finite_faces_begin();
          cgal_cell != cdt.finite_faces_end(); ++cgal_cell)
     {
@@ -408,7 +404,9 @@ void CSGCGALMeshGenerator2D::generate(const CSGGeometry& geometry,
 
   // Distribute the mesh (if in parallel)
   if (partition)
-    dolfin::MeshPartitioning::build_distributed_mesh(mesh);
+    dolfin::MeshPartitioning::build_distributed_mesh(*mesh);
+
+  return mesh;
 }
 }
 //-----------------------------------------------------------------------------
