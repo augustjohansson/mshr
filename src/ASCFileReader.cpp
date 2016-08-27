@@ -94,6 +94,7 @@ void ASCFileReader::read(const std::string filename,
   const std::size_t num_vertices = convert_string<std::size_t>(*tok_iter);
   tok_iter++;
   const std::size_t num_facets   = convert_string<std::size_t>(*tok_iter);
+  tok_iter++;
   dolfin_assert(tok_iter == tokens.end());
 
   vertices.reserve(num_vertices);
