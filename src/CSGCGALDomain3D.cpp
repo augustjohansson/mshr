@@ -823,13 +823,16 @@ namespace
     void operator()(HDS& hds)
     {
       // Let the 2d mesh generator triangulate the polygon
-      dolfin::Mesh mesh2d;
+      std::shared_ptr<dolfin::Mesh> mesh2d(new dolfin::Mesh());
       {
         mshr::CSGCGALMeshGenerator2D generator;
         generator.parameters["mesh_resolution"] = 2.0;
+        generator.parameters["partition"] = false;
 
         // Generate 2D mesh (on all nodes if in parallel)
-        generator.generate(polygon, mesh2d, false);
+        std::shared_ptr<mshr::CSGCGALDomain2D>
+          d2(new mshr::CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(polygon)));
+        mesh2d = generator.generate(d2);
       }
 
       CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
@@ -840,7 +843,7 @@ namespace
       const double max_z = std::max(0., z);
 
       // Copy vertices to the new 3d polyhedron
-      const std::vector<double>& vertices = mesh2d.coordinates();
+      const std::vector<double>& vertices = mesh2d->coordinates();
       for (std::size_t i = 0; i < vertices.size()/2; i++)
       {
         builder.add_vertex(Exact_Point_3(vertices[2*i], vertices[2*i+1], min_z));
@@ -848,7 +851,7 @@ namespace
       }
 
       // Add the triangles from the 2d mesh at z=0 and z=z
-      for (dolfin::CellIterator c(mesh2d); !c.end(); ++c)
+      for (dolfin::CellIterator c(*mesh2d); !c.end(); ++c)
       {
         const unsigned int* v_indices = c->entities(0);
         const bool flip = Exact_Triangle_2(Exact_Point_2(vertices[2*v_indices[0]], vertices[2*v_indices[0]+1]),
@@ -885,7 +888,7 @@ namespace
       }
 
       // Connect the two polygons
-      dolfin::BoundaryMesh bdr(mesh2d, "exterior", false);
+      dolfin::BoundaryMesh bdr(*mesh2d, "exterior", false);
       const dolfin::MeshFunction<std::size_t>& vertex_map = bdr.entity_map(0);
       for (dolfin::CellIterator cell(bdr); !cell.end(); ++cell)
       {

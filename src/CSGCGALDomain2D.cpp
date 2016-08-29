@@ -314,7 +314,7 @@ CSGCGALDomain2D::~CSGCGALDomain2D()
 {
 }
 //-----------------------------------------------------------------------------
-CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
+CSGCGALDomain2D::CSGCGALDomain2D(std::shared_ptr<const CSGGeometry> geometry)
 : impl(new CSGCGALDomain2DImpl)
 {
 
@@ -328,11 +328,11 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
   {
     case CSGGeometry::Union:
     {
-      const CSGUnion *u = dynamic_cast<const CSGUnion*>(geometry);
+      const CSGUnion *u = dynamic_cast<const CSGUnion*>(geometry.get());
       dolfin_assert(u);
 
-      CSGCGALDomain2D a(u->_g0.get());
-      CSGCGALDomain2D b(u->_g1.get());
+      CSGCGALDomain2D a(u->_g0);
+      CSGCGALDomain2D b(u->_g1);
 
       impl.swap(a.impl);
       impl->polygon_set.join(b.impl->polygon_set);
@@ -340,11 +340,11 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Intersection:
     {
-      const CSGIntersection* u = dynamic_cast<const CSGIntersection*>(geometry);
+      const CSGIntersection* u = dynamic_cast<const CSGIntersection*>(geometry.get());
       dolfin_assert(u);
 
-      CSGCGALDomain2D a(u->_g0.get());
-      CSGCGALDomain2D b(u->_g1.get());
+      CSGCGALDomain2D a(u->_g0);
+      CSGCGALDomain2D b(u->_g1);
 
       impl.swap(a.impl);
       impl->polygon_set.intersection(b.impl->polygon_set);
@@ -352,10 +352,10 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Difference:
     {
-      const CSGDifference* u = dynamic_cast<const CSGDifference*>(geometry);
+      const CSGDifference* u = dynamic_cast<const CSGDifference*>(geometry.get());
       dolfin_assert(u);
-      CSGCGALDomain2D a(u->_g0.get());
-      CSGCGALDomain2D b(u->_g1.get());
+      CSGCGALDomain2D a(u->_g0);
+      CSGCGALDomain2D b(u->_g1);
 
       impl.swap(a.impl);
       impl->polygon_set.difference(b.impl->polygon_set);
@@ -363,9 +363,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Translation :
     {
-      const CSGTranslation* t = dynamic_cast<const CSGTranslation*>(geometry);
+      const CSGTranslation* t = dynamic_cast<const CSGTranslation*>(geometry.get());
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g.get());
+      CSGCGALDomain2D a(t->g);
       Exact_Kernel::Aff_transformation_2 translation(CGAL::TRANSLATION, Vector_2(t->t.x(), t->t.y()));
       std::unique_ptr<CSGCGALDomain2DImpl> transformed = do_transformation(a.impl->polygon_set, translation);
       impl.swap(transformed);
@@ -373,9 +373,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Scaling :
     {
-      const CSGScaling* t = dynamic_cast<const CSGScaling*>(geometry);
+      const CSGScaling* t = dynamic_cast<const CSGScaling*>(geometry.get());
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g.get());
+      CSGCGALDomain2D a(t->g);
       Exact_Kernel::Aff_transformation_2 tr(CGAL::IDENTITY);
 
       // Translate if requested
@@ -397,9 +397,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Rotation :
     {
-      const CSGRotation* t = dynamic_cast<const CSGRotation*>(geometry);
+      const CSGRotation* t = dynamic_cast<const CSGRotation*>(geometry.get());
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g.get());
+      CSGCGALDomain2D a(t->g);
       Exact_Kernel::Aff_transformation_2 tr(CGAL::IDENTITY);
 
       // Translate if requested
@@ -421,28 +421,28 @@ CSGCGALDomain2D::CSGCGALDomain2D(const CSGGeometry *geometry)
     }
     case CSGGeometry::Circle:
     {
-      const Circle* c = dynamic_cast<const Circle*>(geometry);
+      const Circle* c = dynamic_cast<const Circle*>(geometry.get());
       dolfin_assert(c);
       impl->polygon_set.insert(make_circle(c));
       break;
     }
     case CSGGeometry::Ellipse:
     {
-      const Ellipse* c = dynamic_cast<const Ellipse*>(geometry);
+      const Ellipse* c = dynamic_cast<const Ellipse*>(geometry.get());
       dolfin_assert(c);
       impl->polygon_set.insert(make_ellipse(c));
       break;
     }
     case CSGGeometry::Rectangle:
     {
-      const Rectangle* r = dynamic_cast<const Rectangle*>(geometry);
+      const Rectangle* r = dynamic_cast<const Rectangle*>(geometry.get());
       dolfin_assert(r);
       impl->polygon_set.insert(make_rectangle(r));
       break;
     }
     case CSGGeometry::Polygon:
     {
-      const Polygon* p = dynamic_cast<const Polygon*>(geometry);
+      const Polygon* p = dynamic_cast<const Polygon*>(geometry.get());
       dolfin_assert(p);
       impl->polygon_set.insert(make_polygon(p));
       break;

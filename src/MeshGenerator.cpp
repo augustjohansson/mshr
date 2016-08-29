@@ -21,6 +21,8 @@
 #include <mshr/CSGCGALMeshGenerator3D.h>
 #include <mshr/TetgenMeshGenerator3D.h>
 
+#include <mshr/CSGCGALDomain2D.h>
+
 #include <dolfin/log/log.h>
 #include <dolfin/mesh/BoundaryMesh.h>
 
@@ -42,12 +44,17 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
                            "generate mesh of 2D geometry",
                            e);
 }
-
-    std::shared_ptr<dolfin::Mesh> mesh(new dolfin::Mesh());
     CSGCGALMeshGenerator2D generator;
     generator.parameters["mesh_resolution"] = resolution;
-    generator.generate(geometry, *mesh);
-    return mesh;
+
+    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(geometry)));
+    std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;
+    for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry.get_subdomains())
+    {
+      subdomain_geometries.push_back(std::make_pair(subdomain.first,
+                                                    std::shared_ptr<CSGCGALDomain2D>(new CSGCGALDomain2D(subdomain.second))));
+    }
+    return generator.generate(total_domain, subdomain_geometries);
   }
   else if (geometry.dim() == 3)
   {
