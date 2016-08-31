@@ -46,7 +46,14 @@ namespace mshr
       p.add("mesh_resolution", 64.0);
 
       p.add("disable_quality_improvement", false);
+
+      // Remesh the surface using CGAL's isotropic remesher
+      p.add("remesh_surface", true);
+
+      // Don't allow Tetgen to modify the surface during volume meshing
+      // This may lead to bad quality cells
       p.add("preserve_surface", false);
+
       p.add("max_radius_edge_ratio", 2.);
       p.add("min_dihedral_angle", 12.);
 

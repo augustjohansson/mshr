@@ -1,4 +1,4 @@
-// Copyright (C) 2014 Benjamin Kehlet
+// Copyright (C) 2014-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -114,15 +114,43 @@ TetgenMeshGenerator3D::~TetgenMeshGenerator3D()
 std::shared_ptr<dolfin::Mesh>
 TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) const
 {
-  tetgenio in;
 
   double r;
   {
-    // Copy the vertices to the tetgen structure
-    dolfin::log(dolfin::TRACE, "Copying vertices");
     std::unique_ptr<const std::vector<double>> vertices = domain->get_vertices();
     r = bounding_sphere_radius(*vertices);
 
+    dolfin::log(dolfin::TRACE, "Radius of bounding sphere of domain is %f", r);
+  }
+
+  double max_edge_length, max_cell_size;
+  if (double(parameters["max_tet_volume"]) > 0)
+  {
+    max_cell_size = double(parameters["max_tet_volume"]);
+    max_edge_length = max_cell_size*8.5;
+  }
+  else
+  {
+    max_edge_length = r/double(parameters["mesh_resolution"]);
+    max_cell_size = max_edge_length/8.5;
+  }
+
+
+  if (parameters["remesh_surface"])
+  {
+    std::cout << domain->str(true) << std::endl;
+    dolfin::log(dolfin::TRACE, "Remeshing surface with max edge length %f", max_edge_length);
+    std::shared_ptr<CSGCGALDomain3D> remeshed = domain->remesh_surface(max_edge_length);
+    domain = remeshed;
+    std::cout << domain->str(true) << std::endl;
+    domain->save("remeshed.off");
+  }
+
+  tetgenio in;
+
+  {
+    dolfin::log(dolfin::TRACE, "Copying vertices");
+    std::unique_ptr<const std::vector<double>> vertices = domain->get_vertices();
     in.numberofpoints = vertices->size()/3;
     in.pointlist = new REAL[in.numberofpoints * 3];
 
@@ -131,6 +159,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
       in.pointlist[i] = (*vertices)[i];
     }
   }
+
 
   // Copy the facets to the tetgen structure
   {
@@ -197,21 +226,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
     const double angle = parameters["min_dihedral_angle"];
     tetgenparams << "q" << ratio << "/" << angle;
 
-    tetgenparams << "a";
-    if (double(parameters["max_tet_volume"]) > 0)
-    {
-      // set maximum cell volume
-      tetgenparams << double(parameters["max_tet_volume"]);
-    }
-    else
-    {
-      const double resolution = parameters["mesh_resolution"];
-
-      // try to compute reasonable parameters
-      //const double r = bounding_sphere_radius(vertices);
-      const double cell_size = r/static_cast<double>(resolution)*2.0;
-      tetgenparams << cell_size;
-    }
+    tetgenparams << "a" << max_cell_size;
 
     if (parameters["preserve_surface"])
     {
