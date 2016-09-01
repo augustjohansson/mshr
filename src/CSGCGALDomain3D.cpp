@@ -1464,7 +1464,8 @@ namespace
       // Do nothing
     }
     //-----------------------------------------------------------------------------
-    CSGCGALDomain3D::CSGCGALDomain3D() : impl(new CSGCGALDomain3DImpl)
+    CSGCGALDomain3D::CSGCGALDomain3D()
+     : impl(new CSGCGALDomain3DImpl)
     {
       parameters = default_parameters();
     }
@@ -1494,6 +1495,12 @@ namespace
       // Create the polyhedron
       BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, {});
       impl->p.delegate(builder);
+    }
+    //-----------------------------------------------------------------------------
+    CSGCGALDomain3D::CSGCGALDomain3D(const CSGCGALDomain3D& other)
+      : impl(new CSGCGALDomain3DImpl)
+    {
+      impl->p = other.impl->p;
     }
     //-----------------------------------------------------------------------------
     CSGCGALDomain3D::~CSGCGALDomain3D(){}
@@ -2166,4 +2173,57 @@ void CSGCGALDomain3D::save(std::string filename) const
     PolyhedronUtils::split_edge_refinement(impl->p);
   }
   //-----------------------------------------------------------------------------
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::outside(std::shared_ptr<CSGCGALDomain3D> s) const
+  {
+    std::shared_ptr<CSGCGALDomain3D> res(new CSGCGALDomain3D(*this));
+
+    std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = s->get_query_structure();
+
+    // Collect vertices inside s (to be removed)
+    std::set<Exact_Polyhedron_3::Facet_handle> facets_to_be_removed;
+
+    for (Exact_Polyhedron_3::Facet_iterator fit = res->impl->p.facets_begin();
+         fit != res->impl->p.facets_end(); fit++)
+    {
+      const Exact_Polyhedron_3::Halfedge_handle h = fit->halfedge();
+      const Exact_Point_3& origin = CGAL::centroid(h->vertex()->point(),
+                                                   h->next()->vertex()->point(),
+                                                   h->next()->next()->vertex()->point());
+      // shoot a ray from the vertex and count the number of hits
+      const Ray_3 ray(origin, Exact_Point_3(1,0,0));
+
+      std::list<AABB_Tree::Object_and_primitive_id> intersections;
+      qs->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
+
+      // Collect unique intersection points not including the origin point
+      bool is_on_boundary = false;
+      std::set<Exact_Point_3> intersection_points;
+      for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
+             iit = intersections.begin();
+           iit != intersections.end(); iit++)
+      {
+        if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
+        {
+          if (*p == origin)
+          {
+            is_on_boundary = true;
+          }
+          else
+            intersection_points.insert(*p);
+        }
+      }
+
+      if (is_on_boundary || intersection_points.size() % 2)
+      {
+        facets_to_be_removed.insert(fit);
+      }
+    }
+
+    for (Exact_Polyhedron_3::Facet_handle f : facets_to_be_removed)
+    {
+      res->impl->p.erase_facet(f->halfedge());
+    }
+
+    return res;
+  }
 } // end namespace mshr

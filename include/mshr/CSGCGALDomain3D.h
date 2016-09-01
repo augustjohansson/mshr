@@ -57,6 +57,9 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
                   const std::vector<std::array<std::size_t, 3>>& facets);
 
+  // Copy constructor
+  CSGCGALDomain3D(const CSGCGALDomain3D& other);
+
   /// @brief Destructor
   ~CSGCGALDomain3D();
 
@@ -195,6 +198,11 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;
+
+  // Return part of surface outside a (ie. remove the vertices strictly within s)
+  // The returned surface may not be closed.
+  // Experimental
+  std::shared_ptr<CSGCGALDomain3D> outside(std::shared_ptr<CSGCGALDomain3D> s) const;
 
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const std::vector<std::array<double, 3>>& point_set);
