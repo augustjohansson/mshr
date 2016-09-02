@@ -33,6 +33,7 @@
 #include "triangulation_refinement.h"
 #include "Polyhedron_utils.h"
 #include "smoothing.h"
+#include "FuzzyPointLocator.h"
 
 #include <dolfin/geometry/Point.h>
 #include <dolfin/math/basic.h>
@@ -2092,7 +2093,8 @@ void CSGCGALDomain3D::save(std::string filename) const
   }
   //-----------------------------------------------------------------------------
   std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double edge_length,
-                                                                   double sharp_edge_tolerance) const
+                                                                   double sharp_edge_tolerance,
+                                                                   bool protect_constraints) const
   {
     std::vector<std::array<double, 3>> remeshed_vertices;
     std::vector<std::array<std::size_t, 3>> remeshed_facets;
@@ -2105,7 +2107,8 @@ void CSGCGALDomain3D::save(std::string filename) const
                                   *vertices,
                                   *facets,
                                   remeshed_vertices,
-                                  remeshed_facets);
+                                  remeshed_facets,
+				  protect_constraints);
     return std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D(remeshed_vertices,
                                                                 remeshed_facets));
   }
@@ -2240,8 +2243,8 @@ void CSGCGALDomain3D::save(std::string filename) const
       const std::vector<std::array<std::size_t, 3>>& outside_facets_casted = reinterpret_cast<std::vector<std::array<std::size_t,3>>&>(*outside_facets);
 
       BuildFromFacetList<Exact_HalfedgeDS> builder(outside_vertices_casted,
-						   outside_facets_casted,
-						   facets_outside_indices);
+                                                   outside_facets_casted,
+                                                   facets_outside_indices);
       inside->impl->p.delegate(builder);
     }
 
@@ -2253,4 +2256,61 @@ void CSGCGALDomain3D::save(std::string filename) const
 
     return std::make_pair(outside, inside);
   }
+  //-----------------------------------------------------------------------------
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::glue(std::shared_ptr<CSGCGALDomain3D> a,
+                                                         std::shared_ptr<CSGCGALDomain3D> b)
+  {
+    // FIXME: Do this with exact numbers
+
+    std::vector<std::array<std::size_t, 3>> facets;
+    FuzzyPointMap pm(1e-14);
+
+    {
+      std::unique_ptr<std::vector<double>> a_vertices = a->get_vertices();
+      for ( std::size_t i = 0; i < a_vertices->size(); i += 3)
+      {
+	const dolfin::Point vertex( 3, &a_vertices->at(i) );
+	/* const std::size_t  index = */ pm.insert_point(vertex);
+      }
+    }
+
+    {
+      std::unique_ptr<std::vector<std::size_t>> a_facets = a->get_facets();
+      for (std::size_t i = 0; i < a_facets->size(); i += 3)
+      {
+	facets.push_back( { a_facets->at(i),
+                            a_facets->at(i+1),
+                            a_facets->at(i+2)});
+      }
+    }
+
+    {
+      std::unique_ptr<std::vector<double>> b_vertices = b->get_vertices();
+      std::unique_ptr<std::vector<std::size_t>> b_facets = b->get_facets();
+
+      for (std::size_t i = 0; i < b_facets->size(); i += 3)
+      {
+	const dolfin::Point v1(3, &b_vertices->at(b_facets->at(i)*3));
+	const dolfin::Point v2(3, &b_vertices->at(b_facets->at(i+1)*3 ));
+	const dolfin::Point v3(3, &b_vertices->at(b_facets->at(i+2)*3 ));
+
+	const std::size_t v1_index = pm.insert_point(v1);
+	const std::size_t v2_index = pm.insert_point(v2);
+	const std::size_t v3_index = pm.insert_point(v3);
+
+	facets.push_back( {v1_index, v2_index, v3_index} );
+      }
+    }
+
+    std::shared_ptr<CSGCGALDomain3D> res(new CSGCGALDomain3D());
+    BuildFromFacetList<Exact_HalfedgeDS> builder(pm.get_points(),
+						 facets,
+						 std::set<std::size_t>());
+    res->impl->p.delegate(builder);
+
+    return res;
+  }
+
+
+
 } // end namespace mshr

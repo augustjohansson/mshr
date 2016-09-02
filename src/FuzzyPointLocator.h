@@ -139,7 +139,7 @@ class FuzzyPointMap
 
   // Map from component of point to index
   std::array<std::multimap<double, std::size_t>, 3> maps;
-  std::vector<std::array<double, 3> > points;
+  std::vector<std::array<double, 3>> points;
 };
 
 #endif

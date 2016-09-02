@@ -336,8 +336,10 @@ void SurfaceReconstruction::remesh(double edge_length,
   CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
                                                      edge_length,
                                                      m,
-                                                     Parameters::edge_is_constrained_map(edge_constrained_map)
-                                                     .protect_constraints(protect_constraints)
+						     Parameters::edge_is_constrained_map(edge_constrained_map)
+						     .protect_constraints(protect_constraints
+
+									  )
     );
 
   remeshed_vertices.clear();

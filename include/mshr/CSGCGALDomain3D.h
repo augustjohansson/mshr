@@ -109,9 +109,11 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   /// @brief Output vertices in double precision
   /// This outputs as a flattened array
+  /// FIXME: Change return type to std::vector<std::array<double, 3>>
   std::unique_ptr<std::vector<double>> get_vertices() const;
 
   /// @brief Output facets as indices to the vertices array
+  /// FIXME: Change return type to std::vector<std::array<std::size_t, 3>>
   std::unique_ptr<std::vector<std::size_t>> get_facets() const;
 
   /// @brief get one point per hole, strictly inside the hole.
@@ -194,7 +196,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   // @brief Isotropic remeshing. Experimental
   std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
-                                                  double sharp_edge_tolerance=60) const;
+                                                  double sharp_edge_tolerance=60,
+                                                  bool protect_constraints=false) const;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;
@@ -209,6 +212,13 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const std::vector<std::array<double, 3>>& point_set);
+
+  // Glue together the boundaries of two (non-closed surfaces)
+  // Experimental, mostly for internal use
+  static std::shared_ptr<CSGCGALDomain3D>
+    glue(std::shared_ptr<CSGCGALDomain3D> a,
+	 std::shared_ptr<CSGCGALDomain3D> b);
+
 
   // FIXME: Make this private again
   // private :
