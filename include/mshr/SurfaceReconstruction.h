@@ -37,7 +37,8 @@ namespace mshr
                        const std::vector<double>& vertices,
                        const std::vector<std::size_t>& facets,
                        std::vector<std::array<double, 3>>& remeshed_vertices,
-                       std::vector<std::array<std::size_t, 3>>& remeshed_facets);
+                       std::vector<std::array<std::size_t, 3>>& remeshed_facets,
+                       bool protect_constraints=false);
   };
 
 }

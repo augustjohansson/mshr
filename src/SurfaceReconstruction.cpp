@@ -269,7 +269,8 @@ void SurfaceReconstruction::remesh(double edge_length,
                                    const std::vector<double>& vertices,
                                    const std::vector<std::size_t>& facets,
                                    std::vector<std::array<double, 3>>& remeshed_vertices,
-                                   std::vector<std::array<std::size_t, 3>>& remeshed_facets)
+                                   std::vector<std::array<std::size_t, 3>>& remeshed_facets,
+                                   bool protect_constraints)
 {
   typedef CGAL::Surface_mesh<Point> Surface_mesh;
   typedef Surface_mesh::Vertex_index Vertex_index;
@@ -336,6 +337,7 @@ void SurfaceReconstruction::remesh(double edge_length,
                                                      edge_length,
                                                      m,
                                                      Parameters::edge_is_constrained_map(edge_constrained_map)
+                                                     .protect_constraints(protect_constraints)
     );
 
   remeshed_vertices.clear();

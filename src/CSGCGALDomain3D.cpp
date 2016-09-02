@@ -2173,17 +2173,17 @@ void CSGCGALDomain3D::save(std::string filename) const
     PolyhedronUtils::split_edge_refinement(impl->p);
   }
   //-----------------------------------------------------------------------------
-  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::outside(std::shared_ptr<CSGCGALDomain3D> s) const
+  std::pair<std::shared_ptr<CSGCGALDomain3D>,
+            std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::outside(std::shared_ptr<CSGCGALDomain3D> s) const
   {
-    std::shared_ptr<CSGCGALDomain3D> res(new CSGCGALDomain3D(*this));
-
+    std::shared_ptr<CSGCGALDomain3D> outside(new CSGCGALDomain3D(*this));
     std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = s->get_query_structure();
 
     // Collect vertices inside s (to be removed)
     std::set<Exact_Polyhedron_3::Facet_handle> facets_to_be_removed;
 
-    for (Exact_Polyhedron_3::Facet_iterator fit = res->impl->p.facets_begin();
-         fit != res->impl->p.facets_end(); fit++)
+    for (Exact_Polyhedron_3::Facet_iterator fit = outside->impl->p.facets_begin();
+         fit != outside->impl->p.facets_end(); fit++)
     {
       const Exact_Polyhedron_3::Halfedge_handle h = fit->halfedge();
       const Exact_Point_3& origin = CGAL::centroid(h->vertex()->point(),
@@ -2219,11 +2219,14 @@ void CSGCGALDomain3D::save(std::string filename) const
       }
     }
 
+    std::set<Exact_Point_3> outside_vertices;
+    std::shared_ptr<CSGCGALDomain3D> inside(new CSGCGALDomain3D());
+
     for (Exact_Polyhedron_3::Facet_handle f : facets_to_be_removed)
     {
-      res->impl->p.erase_facet(f->halfedge());
+      outside->impl->p.erase_facet(f->halfedge());
     }
 
-    return res;
+    return std::make_pair(inside, outside);
   }
 } // end namespace mshr
