@@ -40,6 +40,9 @@
 // STL SWIG string class
 %include <std_string.i>
 
+ // SWIG's std::pair support
+%include <std_pair.i>
+
 // Local shared_ptr declarations
 %include <std_shared_ptr.i>
 %shared_ptr(dolfin::Variable)
@@ -194,7 +197,9 @@
   $1 = &tmp;
 }
 
-
+//namespace std {
+%template(DomainPair) std::pair<std::shared_ptr<mshr::CSGCGALDomain3D>, std::shared_ptr<mshr::CSGCGALDomain3D>>;
+//};
 
 %include <mshr/CSGGeometry.h>
 %include <mshr/CSGPrimitive.h>

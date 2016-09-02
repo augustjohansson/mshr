@@ -2174,13 +2174,13 @@ void CSGCGALDomain3D::save(std::string filename) const
   }
   //-----------------------------------------------------------------------------
   std::pair<std::shared_ptr<CSGCGALDomain3D>,
-            std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::outside(std::shared_ptr<CSGCGALDomain3D> s) const
+            std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::split(std::shared_ptr<CSGCGALDomain3D> s) const
   {
     std::shared_ptr<CSGCGALDomain3D> outside(new CSGCGALDomain3D(*this));
     std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = s->get_query_structure();
 
     // Collect vertices inside s (to be removed)
-    std::set<Exact_Polyhedron_3::Facet_handle> facets_to_be_removed;
+    std::set<Exact_Polyhedron_3::Facet_handle> facets_inside;
 
     for (Exact_Polyhedron_3::Facet_iterator fit = outside->impl->p.facets_begin();
          fit != outside->impl->p.facets_end(); fit++)
@@ -2213,20 +2213,44 @@ void CSGCGALDomain3D::save(std::string filename) const
         }
       }
 
-      if (is_on_boundary || intersection_points.size() % 2)
+      // add if facets is on boundary or if the number of hits is odd
+      if (is_on_boundary || intersection_points.size() % 2 == 1)
       {
-        facets_to_be_removed.insert(fit);
+        facets_inside.insert(fit);
       }
     }
 
-    std::set<Exact_Point_3> outside_vertices;
-    std::shared_ptr<CSGCGALDomain3D> inside(new CSGCGALDomain3D());
 
-    for (Exact_Polyhedron_3::Facet_handle f : facets_to_be_removed)
+    std::shared_ptr<CSGCGALDomain3D> inside(new CSGCGALDomain3D());
+    {
+      std::set<std::size_t> facets_outside_indices;
+      std::size_t counter = 0;
+      for (Exact_Polyhedron_3::Facet_iterator fit = outside->impl->p.facets_begin();
+	   fit != outside->impl->p.facets_end(); fit++)
+	{
+	  if (facets_inside.find(fit) == facets_inside.end())
+	    facets_outside_indices.insert(counter);
+
+	  counter++;
+	}
+
+      const std::unique_ptr<std::vector<double>> outside_vertices = outside->get_vertices();
+      const std::vector<std::array<double, 3>>& outside_vertices_casted = reinterpret_cast<std::vector<std::array<double, 3>>&>(*outside_vertices);
+      const std::unique_ptr<std::vector<std::size_t>> outside_facets = outside->get_facets();
+      const std::vector<std::array<std::size_t, 3>>& outside_facets_casted = reinterpret_cast<std::vector<std::array<std::size_t,3>>&>(*outside_facets);
+
+      BuildFromFacetList<Exact_HalfedgeDS> builder(outside_vertices_casted,
+						   outside_facets_casted,
+						   facets_outside_indices);
+      inside->impl->p.delegate(builder);
+    }
+
+
+    for (Exact_Polyhedron_3::Facet_handle f : facets_inside)
     {
       outside->impl->p.erase_facet(f->halfedge());
     }
 
-    return std::make_pair(inside, outside);
+    return std::make_pair(outside, inside);
   }
 } // end namespace mshr

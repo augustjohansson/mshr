@@ -199,12 +199,13 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;
 
-  // Return part of surface outside a (ie. remove the vertices strictly within s)
-  // The returned surface may not be closed.
-  // Experimental
+  // Split surface in the parts (strictly) outside and inside s
+  // The returned surfaces may not be closed.
+  // Experimental - for now assumes that intersection polyline between
+  // this and s is present as edges in this.
   std::pair<std::shared_ptr<CSGCGALDomain3D>,
             std::shared_ptr<CSGCGALDomain3D>>
-    outside(std::shared_ptr<CSGCGALDomain3D> s) const;
+    split(std::shared_ptr<CSGCGALDomain3D> s) const;
 
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const std::vector<std::array<double, 3>>& point_set);
