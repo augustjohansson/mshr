@@ -163,9 +163,8 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
 
   // Copy the facets to the tetgen structure
   {
-    dolfin::log(dolfin::TRACE, "Copying facets");
     std::unique_ptr<const std::vector<std::size_t>> facets = domain->get_facets();
-
+    dolfin::log(dolfin::TRACE, "Copying %u facets", facets->size());
     in.numberoffacets = facets->size()/3;
     in.facetlist = new tetgenio::facet[in.numberoffacets];
     //in.facetmarkerlist = new int[in.numberoffacets];
@@ -190,11 +189,11 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
   // TODO: Check if there are more than one disconnected part
   // before creating the query structure.
   {
-    dolfin::log(dolfin::TRACE, "Marking holes");
     std::vector<dolfin::Point> holes;
     std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = domain->get_query_structure();
     domain->get_points_in_holes(holes, qs);
 
+    dolfin::log(dolfin::TRACE, "Marking %u holes", holes.size());
     in.numberofholes = holes.size();
     in.holelist = new REAL[in.numberofholes*3];
     std::size_t i = 0;
