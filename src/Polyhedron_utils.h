@@ -1,4 +1,4 @@
-// Copyright (C) 2014-2015 Benjamin Kehlet
+// Copyright (C) 2014-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -2738,8 +2738,40 @@ class PolyhedronUtils
       P.split_facet(h3->next(), h3->prev());
     }
   }
+
+  template<typename Polyhedron>
+  static typename Polyhedron::Traits::FT  component_volume(typename Polyhedron::Facet_const_handle f)
+  {
+    std::vector<typename Polyhedron::Facet_const_handle> queue;
+    std::set<typename Polyhedron::Facet_const_handle> visited;
+    queue.push_back(f);
+
+    typename Polyhedron::Traits::FT volume = 0;
+
+    while (!queue.empty())
+    {
+      typename Polyhedron::Facet_const_handle current = queue.back();
+      queue.pop_back();
+
+      if (visited.find(current) == visited.end())
+      {
+        typename Polyhedron::Halfedge_const_handle h = current->halfedge();
+        typename Polyhedron::Traits::Vector_3 V0 = h->vertex()->point()-CGAL::ORIGIN;
+        typename Polyhedron::Traits::Vector_3 V1 = h->next()->vertex()->point()-CGAL::ORIGIN;
+        typename Polyhedron::Traits::Vector_3 V2 = h->next()->next()->vertex()->point()-CGAL::ORIGIN;
+
+        volume += V0*CGAL::cross_product(V1, V2);
+
+        visited.insert(current);
+        queue.push_back(h->opposite()->facet());
+        queue.push_back(h->next()->opposite()->facet());
+        queue.push_back(h->next()->next()->opposite()->facet());
+      }
+    }
+    return volume/6;
+  }
 };
-  //-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 // Taken from demo/Polyhedron/Scene_nef_polyhedron_item.cpp in the
 // CGAL source tree.
 // Quick hacks to convert polyhedra from exact to inexact and
