@@ -112,7 +112,8 @@ TetgenMeshGenerator3D::~TetgenMeshGenerator3D()
 }
 //-----------------------------------------------------------------------------
 std::shared_ptr<dolfin::Mesh>
-TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) const
+TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
+                                std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>> subdomains) const
 {
 
   double r;

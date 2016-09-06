@@ -197,9 +197,10 @@
   $1 = &tmp;
 }
 
-//namespace std {
-%template(DomainPair) std::pair<std::shared_ptr<mshr::CSGCGALDomain3D>, std::shared_ptr<mshr::CSGCGALDomain3D>>;
-//};
+%template(DomainPair3D) std::pair<std::shared_ptr<mshr::CSGCGALDomain3D>, std::shared_ptr<mshr::CSGCGALDomain3D>>;
+%template(SubdomainPair3D) std::pair<size_t, std::shared_ptr<mshr::CSGCGALDomain3D>>;
+%template(SubDomains3D) std::vector<std::pair<size_t, std::shared_ptr<mshr::CSGCGALDomain3D>>>;
+
 
 %include <mshr/CSGGeometry.h>
 %include <mshr/CSGPrimitive.h>

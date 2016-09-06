@@ -37,11 +37,6 @@ CSGGeometry::~CSGGeometry()
 //-----------------------------------------------------------------------------
 void CSGGeometry::set_subdomain(std::size_t i, std::shared_ptr<CSGGeometry> s)
 {
-  if (dim() != 2)
-    dolfin::dolfin_error("CSGGeometry.cpp",
-                 "setting subdomain",
-                 "Subdomains are currently supported only in 2D");
-
   if (s->dim() != dim())
     dolfin::dolfin_error("CSGGeometry.cpp",
                  "setting subdomain",
@@ -72,10 +67,6 @@ void CSGGeometry::set_subdomain(std::size_t i, std::shared_ptr<CSGGeometry> s)
   subdomains.push_back(std::make_pair(i, s));
 }
 //-----------------------------------------------------------------------------
-void CSGGeometry::set_subdomain(std::size_t i, CSGGeometry& s)
-{
-  set_subdomain(i, reference_to_no_delete_pointer(s));
-}
 //-----------------------------------------------------------------------------
 bool CSGGeometry::has_subdomains() const
 {

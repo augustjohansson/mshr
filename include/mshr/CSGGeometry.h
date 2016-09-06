@@ -58,7 +58,6 @@ namespace mshr
     /// The subdomain is itself a CSGGeometry and the corresponding
     /// cells in the resulting will be marked with i
     /// If subdomains overlap, the latest added will take precedence.
-    void set_subdomain(std::size_t i, CSGGeometry& s);
 
     /// @brief Has subdomains been set
     bool has_subdomains() const;
