@@ -113,7 +113,7 @@ TetgenMeshGenerator3D::~TetgenMeshGenerator3D()
 //-----------------------------------------------------------------------------
 std::shared_ptr<dolfin::Mesh>
 TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
-                                std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>> subdomains) const
+                                const std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>>& subdomains) const
 {
 
   double r;
@@ -139,15 +139,25 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
   if (parameters["remesh_surface"])
   {
-    std::cout << domain->str(true) << std::endl;
     dolfin::log(dolfin::TRACE, "Remeshing surface with max edge length %f", max_edge_length);
     std::shared_ptr<CSGCGALDomain3D> remeshed = domain->remesh_surface(max_edge_length);
     domain = remeshed;
-    std::cout << domain->str(true) << std::endl;
-    domain->save("remeshed.off");
   }
 
   tetgenio in;
+
+  CSGCGALDomain3D current_domain;
+
+  // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
+  // added subdomain on top
+  std::vector<std::pair<std::size_t,
+                        std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator it;
+  for (it = subdomains.rbegin(); it != subdomains.rend(); it++)
+  {
+    std::shared_ptr<const CSGCGALDomain3D> subdomain = it->second;
+
+  }
+
 
   {
     dolfin::log(dolfin::TRACE, "Copying vertices");
