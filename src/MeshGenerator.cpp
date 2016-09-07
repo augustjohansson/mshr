@@ -64,10 +64,10 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
 
     if (backend == "cgal")
     {
-      if (domain->has_subdomains())
+      if (geometry->has_subdomains())
         dolfin::dolfin_error("MeshGenerator.cpp",
-                             "Generate multidomain mesh from 3D geometry",
-                             "subdomains are supported only with Tetgen backend");
+                             "generate multidomain mesh from 3D geometry",
+                             "Subdomains are supported only with Tetgen backend");
       CSGCGALMeshGenerator3D generator;
       generator.parameters["mesh_resolution"] = resolution;
       return generator.generate(std::move(domain));
