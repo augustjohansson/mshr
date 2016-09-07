@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg and 2013-2014 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg and 2013-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -53,11 +53,6 @@ namespace mshr
     /// cells in the resulting will be marked with i
     /// If subdomains overlap, the latest added will take precedence.
     void set_subdomain(std::size_t i, std::shared_ptr<CSGGeometry> s);
-
-    /// Define subdomain. This feature is 2D only.
-    /// The subdomain is itself a CSGGeometry and the corresponding
-    /// cells in the resulting will be marked with i
-    /// If subdomains overlap, the latest added will take precedence.
 
     /// @brief Has subdomains been set
     bool has_subdomains() const;

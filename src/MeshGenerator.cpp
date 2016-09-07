@@ -32,11 +32,11 @@ namespace mshr
 {
 
 //-----------------------------------------------------------------------------
-std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
+std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> geometry,
                                             double resolution,
                                             std::string backend)
 {
-  if (geometry.dim() == 2)
+  if (geometry->dim() == 2)
   {
     if (backend != "cgal")
     {
@@ -48,16 +48,16 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
     CSGCGALMeshGenerator2D generator;
     generator.parameters["mesh_resolution"] = resolution;
 
-    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(geometry)));
+    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry));
     std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;
-    for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry.get_subdomains())
+    for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry->get_subdomains())
     {
       subdomain_geometries.push_back(std::make_pair(subdomain.first,
                                                     std::shared_ptr<CSGCGALDomain2D>(new CSGCGALDomain2D(subdomain.second))));
     }
     return generator.generate(total_domain, subdomain_geometries);
   }
-  else if (geometry.dim() == 3)
+  else if (geometry->dim() == 3)
   {
     std::shared_ptr<CSGCGALDomain3D> domain(new CSGCGALDomain3D(geometry));
     domain->ensure_meshing_preconditions();
@@ -75,10 +75,10 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
     else if (backend == "tetgen")
     {
       std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>> subdomains;
-      for (std::pair<std::size_t, std::shared_ptr<const CSGGeometry>> subdomain : geometry.get_subdomains())
+      for (std::pair<std::size_t, std::shared_ptr<const CSGGeometry>> subdomain : geometry->get_subdomains())
       {
         subdomains.push_back(std::make_pair(subdomain.first,
-                                            std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D( *(subdomain.second) ))));
+                                            std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D( subdomain.second ))));
       }
 
       TetgenMeshGenerator3D generator;
@@ -98,7 +98,7 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
   {
     dolfin::dolfin_error("MeshGenerator.cpp",
                          "create mesh from CSG geometry",
-                         "Unhandled geometry dimension %d", geometry.dim());
+                         "Unhandled geometry dimension %d", geometry->dim());
     return std::shared_ptr<dolfin::Mesh>();
   }
 }

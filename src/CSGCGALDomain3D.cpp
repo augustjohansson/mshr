@@ -1,4 +1,4 @@
-// Copyright (C) 2012-2015 Benjamin Kehlet
+// Copyright (C) 2012-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -22,7 +22,7 @@
 #include <mshr/STLFileReader.h>
 #include <mshr/VTPFileReader.h>
 #include <mshr/OFFFileReader.h>
-#include <mshr/ASCFileReader.h>   // ADDED
+#include <mshr/ASCFileReader.h>
 #include <mshr/SurfaceConsistency.h>
 #include <mshr/CSGCGALDomain2D.h>
 #include <mshr/CSGCGALMeshGenerator2D.h>
@@ -1471,19 +1471,19 @@ namespace
       parameters = default_parameters();
     }
     //-----------------------------------------------------------------------------
-    CSGCGALDomain3D::CSGCGALDomain3D(const mshr::CSGGeometry &csg)
+    CSGCGALDomain3D::CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg)
       : impl(new CSGCGALDomain3DImpl)
     {
       parameters = default_parameters();
 
-      if (csg.dim() != 3)
+      if (csg->dim() != 3)
       {
         dolfin::dolfin_error("CSGCGALDomain3D.cpp",
                              "Creating polyhedral domain",
-                             "Geometry has dimension %d, expected 3", csg.dim());
+                             "Geometry has dimension %d, expected 3", csg->dim());
       }
 
-      convert(csg, impl->p);
+      convert(*csg, impl->p);
 
     }
     //-----------------------------------------------------------------------------
