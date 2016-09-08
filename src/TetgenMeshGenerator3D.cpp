@@ -17,6 +17,7 @@
 //
 
 #include <mshr/TetgenMeshGenerator3D.h>
+#include <mshr/CSGOperators.h>
 
 #include <dolfin/mesh/Mesh.h>
 #include <dolfin/mesh/MeshEditor.h>
@@ -146,7 +147,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
   tetgenio in;
 
-  CSGCGALDomain3D current_domain;
+  std::shared_ptr<CSGCGALDomain3D> previously_added_subdomains(new CSGCGALDomain3D());
 
   // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
   // added subdomain on top
@@ -154,9 +155,25 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
                         std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator it;
   for (it = subdomains.rbegin(); it != subdomains.rend(); it++)
   {
-    std::shared_ptr<const CSGCGALDomain3D> subdomain = it->second;
+    std::shared_ptr<const CSGCGALDomain3D> subdomain;
+    {
+      std::shared_ptr<CSGCGALDomain3D> current = it->second;
+      std::shared_ptr<CSGGeometry> intersection(new CSGIntersection(domain,
+                                                                    current));
+      subdomain.reset(new CSGCGALDomain3D(intersection));
+    }
 
+    std::pair<std::shared_ptr<CSGCGALDomain3D>,
+              std::shared_ptr<CSGCGALDomain3D>> splitted = subdomain->split(previously_added_subdomains);
+
+    std::shared_ptr<CSGGeometry> join(new CSGUnion(previously_added_subdomains, subdomain));
+    std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
+    previously_added_subdomains = added;
   }
+
+  // Add the remaining part of the total domain
+  std::pair<std::shared_ptr<CSGCGALDomain3D>,
+            std::shared_ptr<CSGCGALDomain3D>> splitted = domain->split(previously_added_subdomains);
 
 
   {

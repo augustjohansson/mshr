@@ -50,8 +50,8 @@ namespace mshr
     /// @brief Create union of two geometries
     /// @param g0 a CSG geometry
     /// @param g1 a CSG geometry
-    CSGUnion(std::shared_ptr<CSGGeometry> g0,
-             std::shared_ptr<CSGGeometry> g1);
+    CSGUnion(std::shared_ptr<const CSGGeometry> g0,
+             std::shared_ptr<const CSGGeometry> g1);
 
     /// @brief get informal string representation
     /// @param verbose vervosity level
@@ -59,8 +59,8 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Union; }
 
-    const std::shared_ptr<CSGGeometry> _g0;
-    const std::shared_ptr<CSGGeometry> _g1;
+    const std::shared_ptr<const CSGGeometry> _g0;
+    const std::shared_ptr<const CSGGeometry> _g1;
   };
 
   /// @brief Difference of CSG geometries
@@ -92,16 +92,16 @@ namespace mshr
     /// @brief Create intersection of two geometries
     /// @param g0 a CSG geometry
     /// @param g1 a CSG geometry
-    CSGIntersection(std::shared_ptr<CSGGeometry> g0,
-                    std::shared_ptr<CSGGeometry> g1);
+    CSGIntersection(std::shared_ptr<const CSGGeometry> g0,
+                    std::shared_ptr<const CSGGeometry> g1);
 
     /// @brief get informal string representation
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Intersection; }
 
-    const std::shared_ptr<CSGGeometry> _g0;
-    const std::shared_ptr<CSGGeometry> _g1;
+    const std::shared_ptr<const CSGGeometry> _g0;
+    const std::shared_ptr<const CSGGeometry> _g1;
 
   };
 

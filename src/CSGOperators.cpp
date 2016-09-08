@@ -38,8 +38,8 @@ CSGOperator::CSGOperator()
 //-----------------------------------------------------------------------------
 // CSGUnion
 //-----------------------------------------------------------------------------
-CSGUnion::CSGUnion(std::shared_ptr<CSGGeometry> g0,
-                   std::shared_ptr<CSGGeometry> g1)
+CSGUnion::CSGUnion(std::shared_ptr<const CSGGeometry> g0,
+                   std::shared_ptr<const CSGGeometry> g1)
   : _g0(g0), _g1(g1)
 {
   assert(g0);
@@ -128,8 +128,8 @@ std::string CSGDifference::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // CSGIntersection
 //-----------------------------------------------------------------------------
-CSGIntersection::CSGIntersection(std::shared_ptr<CSGGeometry> g0,
-                                 std::shared_ptr<CSGGeometry> g1)
+CSGIntersection::CSGIntersection(std::shared_ptr<const CSGGeometry> g0,
+                                 std::shared_ptr<const CSGGeometry> g1)
   : _g0(g0), _g1(g1)
 {
   assert(g0);
