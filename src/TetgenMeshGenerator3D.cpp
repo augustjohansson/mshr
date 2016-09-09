@@ -18,6 +18,7 @@
 
 #include <mshr/TetgenMeshGenerator3D.h>
 #include <mshr/CSGOperators.h>
+#include "FuzzyPointLocator.h"
 
 #include <dolfin/mesh/Mesh.h>
 #include <dolfin/mesh/MeshEditor.h>
@@ -97,6 +98,31 @@ double bounding_sphere_radius(const std::vector<double>& vertices)
 
   return ms.radius();
 }
+//-----------------------------------------------------------------------------
+void add_surface_to_plc(FuzzyPointMap& vertices,
+                        std::vector<std::array<std::size_t, 3>>& facets,
+                        const std::vector<double>& vertices_to_be_inserted,
+                        const std::vector<std::size_t>& facets_to_be_inserted)
+{
+  std::vector<std::size_t> subdomain_vertex_mapping;
+  {
+    subdomain_vertex_mapping.resize(vertices_to_be_inserted.size()/3);
+    for (std::size_t i = 0; i < vertices_to_be_inserted.size()/3; i++)
+    {
+      dolfin::Point p( vertices_to_be_inserted[i*3],
+                       vertices_to_be_inserted[i*3+1],
+                       vertices_to_be_inserted[i*3+2]);
+      subdomain_vertex_mapping[i] = vertices.insert_point(p);
+    }
+  }
+
+  for (std::size_t i = 0; i < facets_to_be_inserted.size()/3; i++)
+  {
+    facets.push_back({subdomain_vertex_mapping[facets_to_be_inserted[i*3  ]],
+                      subdomain_vertex_mapping[facets_to_be_inserted[i*3+1]],
+                      subdomain_vertex_mapping[facets_to_be_inserted[i*3+2]]});
+  }
+}
 
 } // end anonymous namespace
 //-----------------------------------------------------------------------------
@@ -147,7 +173,12 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
   tetgenio in;
 
-  std::shared_ptr<CSGCGALDomain3D> previously_added_subdomains(new CSGCGALDomain3D());
+  // Start with a empty polyhedron and extend when new subdomains are added
+  std::shared_ptr<CSGCGALDomain3D>
+    previously_added_subdomains(new CSGCGALDomain3D());
+
+  FuzzyPointMap vertices(1e-14);
+  std::vector<std::array<std::size_t, 3>> facets;
 
   // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
   // added subdomain on top
@@ -165,16 +196,31 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
     std::pair<std::shared_ptr<CSGCGALDomain3D>,
               std::shared_ptr<CSGCGALDomain3D>> splitted = subdomain->split(previously_added_subdomains);
+    {
+      std::shared_ptr<CSGGeometry> join(new CSGUnion(previously_added_subdomains, subdomain));
+      std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
+      previously_added_subdomains = added;
+    }
 
-    std::shared_ptr<CSGGeometry> join(new CSGUnion(previously_added_subdomains, subdomain));
-    std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
-    previously_added_subdomains = added;
+    std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
+    std::unique_ptr<std::vector<std::size_t>> subdomain_facets = splitted.first->get_facets();
+    add_surface_to_plc(vertices, facets,
+                       *subdomain_vertices,
+                       *subdomain_facets);
   }
 
   // Add the remaining part of the total domain
   std::pair<std::shared_ptr<CSGCGALDomain3D>,
             std::shared_ptr<CSGCGALDomain3D>> splitted = domain->split(previously_added_subdomains);
 
+  {
+    std::unique_ptr<std::vector<double>> total_domain_vertices = splitted.first->get_vertices();
+    std::unique_ptr<std::vector<std::size_t>> total_domain_facets = splitted.first->get_facets();
+
+    add_surface_to_plc(vertices, facets,
+                       *total_domain_vertices,
+                       *total_domain_facets);
+  }
 
   {
     dolfin::log(dolfin::TRACE, "Copying vertices");
