@@ -99,10 +99,10 @@ double bounding_sphere_radius(const std::vector<double>& vertices)
   return ms.radius();
 }
 //-----------------------------------------------------------------------------
-void add_surface_to_plc(FuzzyPointMap& vertices,
-                        std::vector<std::array<std::size_t, 3>>& facets,
-                        const std::vector<double>& vertices_to_be_inserted,
-                        const std::vector<std::size_t>& facets_to_be_inserted)
+void add_surface_patch_to_plc(FuzzyPointMap& vertices,
+                              std::vector<std::array<std::size_t, 3>>& facets,
+                              const std::vector<double>& vertices_to_be_inserted,
+                              const std::vector<std::size_t>& facets_to_be_inserted)
 {
   std::vector<std::size_t> subdomain_vertex_mapping;
   {
@@ -186,16 +186,22 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
                         std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator it;
   for (it = subdomains.rbegin(); it != subdomains.rend(); it++)
   {
+    // Remove parts of subdomain outside of total domain
     std::shared_ptr<const CSGCGALDomain3D> subdomain;
     {
       std::shared_ptr<CSGCGALDomain3D> current = it->second;
       std::shared_ptr<CSGGeometry> intersection(new CSGIntersection(domain,
                                                                     current));
-      subdomain.reset(new CSGCGALDomain3D(intersection));
+      std::shared_ptr<CSGGeometry> current_geometry(new CSGDifference(intersection,
+                                                                      previously_added_subdomains));
+      subdomain.reset(new CSGCGALDomain3D(current_geometry));
     }
 
+    // Keep only part of surface outside previously added subdomains
     std::pair<std::shared_ptr<CSGCGALDomain3D>,
-              std::shared_ptr<CSGCGALDomain3D>> splitted = subdomain->split(previously_added_subdomains);
+              std::shared_ptr<CSGCGALDomain3D>> splitted
+      = subdomain->split(previously_added_subdomains);
+
     {
       std::shared_ptr<CSGGeometry> join(new CSGUnion(previously_added_subdomains, subdomain));
       std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
@@ -204,46 +210,64 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
     std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
     std::unique_ptr<std::vector<std::size_t>> subdomain_facets = splitted.first->get_facets();
-    add_surface_to_plc(vertices, facets,
-                       *subdomain_vertices,
-                       *subdomain_facets);
+    const std::size_t num_vertices_prev = vertices.size();
+    add_surface_patch_to_plc(vertices, facets,
+                             *subdomain_vertices,
+                             *subdomain_facets);
+    if (vertices.size() != num_vertices_prev +
+                           subdomain_vertices->size()/3 -
+                           splitted.first->num_boundary_vertices())
+    {
+      dolfin::dolfin_error("TetgenMeshGenerator3D.cpp",
+                           "creating input plc to mesh generator",
+                           "Couldn't match vertices with existing domain (internal error, please file a bug report)");
+    }
+  }
+
+  std::shared_ptr<CSGCGALDomain3D> rest_of_domain;
+  {
+    std::shared_ptr<CSGGeometry> diff(new CSGDifference(domain, previously_added_subdomains));
+    rest_of_domain.reset(new CSGCGALDomain3D(diff));
   }
 
   // Add the remaining part of the total domain
   std::pair<std::shared_ptr<CSGCGALDomain3D>,
-            std::shared_ptr<CSGCGALDomain3D>> splitted = domain->split(previously_added_subdomains);
+            std::shared_ptr<CSGCGALDomain3D>> splitted = rest_of_domain->split(previously_added_subdomains);
 
+  std::cout << "Total domain outside: " << splitted.first->num_vertices() << std::endl;
+  splitted.first->save("rest-of-domain.off");
   {
     std::unique_ptr<std::vector<double>> total_domain_vertices = splitted.first->get_vertices();
     std::unique_ptr<std::vector<std::size_t>> total_domain_facets = splitted.first->get_facets();
 
-    add_surface_to_plc(vertices, facets,
-                       *total_domain_vertices,
-                       *total_domain_facets);
+    add_surface_patch_to_plc(vertices, facets,
+                             *total_domain_vertices,
+                             *total_domain_facets);
   }
 
+  // Copy the vertices to the tetgen structure
   {
-    dolfin::log(dolfin::TRACE, "Copying vertices");
-    std::unique_ptr<const std::vector<double>> vertices = domain->get_vertices();
-    in.numberofpoints = vertices->size()/3;
+    const std::vector<std::array<double, 3>>& v = vertices.get_points();
+    dolfin::log(dolfin::TRACE, "Copying %u vertices", v.size());
+    in.numberofpoints = v.size();
     in.pointlist = new REAL[in.numberofpoints * 3];
 
-    for (std::size_t i = 0; i < vertices->size(); i++)
+    for (std::size_t i = 0; i < v.size(); i++)
     {
-      in.pointlist[i] = (*vertices)[i];
+      in.pointlist[i*3]   = v[i][0];
+      in.pointlist[i*3+1] = v[i][1];
+      in.pointlist[i*3+2] = v[i][2];
     }
   }
 
-
   // Copy the facets to the tetgen structure
   {
-    std::unique_ptr<const std::vector<std::size_t>> facets = domain->get_facets();
-    dolfin::log(dolfin::TRACE, "Copying %u facets", facets->size());
-    in.numberoffacets = facets->size()/3;
+    dolfin::log(dolfin::TRACE, "Copying %u facets", facets.size());
+    in.numberoffacets = facets.size();
     in.facetlist = new tetgenio::facet[in.numberoffacets];
     //in.facetmarkerlist = new int[in.numberoffacets];
 
-    for (std::size_t i = 0; i*3 < facets->size(); i++)
+    for (std::size_t i = 0; i < facets.size(); i++)
     {
       tetgenio::facet& f = in.facetlist[i];
       f.numberofpolygons = 1;
@@ -253,9 +277,9 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
       tetgenio::polygon& p = f.polygonlist[0];
       p.numberofvertices = 3;
       p.vertexlist = new int[p.numberofvertices];
-      p.vertexlist[0] = (*facets)[i*3];
-      p.vertexlist[1] = (*facets)[i*3+1];
-      p.vertexlist[2] = (*facets)[i*3+2];
+      p.vertexlist[0] = facets[i][0];
+      p.vertexlist[1] = facets[i][1];
+      p.vertexlist[2] = facets[i][2];
     }
   }
 
