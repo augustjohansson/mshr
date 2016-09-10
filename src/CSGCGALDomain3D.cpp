@@ -2039,6 +2039,12 @@ void CSGCGALDomain3D::save(std::string filename) const
       return holes.size();
     }
     //-----------------------------------------------------------------------------
+    std::size_t CSGCGALDomain3D::num_boundary_vertices() const
+    {
+      impl->p.normalize_border();
+      return std::distance(impl->p.border_halfedges_begin(), impl->p.halfedges_end());
+    }
+    //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::close_hole(std::size_t hole)
     {
       dolfin::warning("Hole closing is an experimental feature");
