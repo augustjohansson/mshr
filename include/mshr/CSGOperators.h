@@ -71,16 +71,16 @@ namespace mshr
     /// @brief Create union of two geometries
     /// @param g0 a CSG geometry
     /// @param g1 a CSG CSG geometry
-    CSGDifference(std::shared_ptr<CSGGeometry> g0,
-                  std::shared_ptr<CSGGeometry> g1);
+    CSGDifference(std::shared_ptr<const CSGGeometry> g0,
+                  std::shared_ptr<const CSGGeometry> g1);
 
     /// @brief get informal string representation
     std::string str(bool verbose) const;
 
     Type getType() const { return CSGGeometry::Difference; }
 
-    const std::shared_ptr<CSGGeometry> _g0;
-    const std::shared_ptr<CSGGeometry> _g1;
+    const std::shared_ptr<const CSGGeometry> _g0;
+    const std::shared_ptr<const CSGGeometry> _g1;
   };
 
 
@@ -115,7 +115,7 @@ namespace mshr
     /// @brief create translation 
     /// @param g a CSG geometry
     /// @param t the translation vector
-    CSGTranslation(std::shared_ptr<CSGGeometry> g,
+    CSGTranslation(std::shared_ptr<const CSGGeometry> g,
                    dolfin::Point t);
 
     /// @brief get informal string representation
@@ -123,7 +123,7 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Translation; }
 
-    const std::shared_ptr<CSGGeometry> g;
+    const std::shared_ptr<const CSGGeometry> g;
     const dolfin::Point t;
   };
 
@@ -137,14 +137,14 @@ namespace mshr
     /// @brief Create scaling
     /// @param g a CSG geometry
     /// @param scale_factor 
-    CSGScaling(std::shared_ptr<CSGGeometry> g,
+    CSGScaling(std::shared_ptr<const CSGGeometry> g,
                double scale_factor);
 
     /// @brief Scale (translated) geometry. Geometry will be translated, scaled and translated back
     /// @param g a CSG geometry
     /// @param c translation 
     /// @param scale_factor the scale factor
-    CSGScaling(std::shared_ptr<CSGGeometry> g,
+    CSGScaling(std::shared_ptr<const CSGGeometry> g,
                dolfin::Point c,
                double scale_factor);
 
@@ -154,7 +154,7 @@ namespace mshr
 
     Type getType() const { return CSGGeometry::Scaling; }
 
-    const std::shared_ptr<CSGGeometry> g;
+    const std::shared_ptr<const CSGGeometry> g;
     const dolfin::Point c;
     const double s;
     const bool translate;
@@ -169,14 +169,14 @@ namespace mshr
     /// @brief Create 2D rotation (2D only)
     /// @param g A CSG geometry
     /// @param theta Rotate by theta
-    CSGRotation(std::shared_ptr<CSGGeometry> g,
+    CSGRotation(std::shared_ptr<const CSGGeometry> g,
                              double theta);
 
     /// @brief Create rotation
     /// @param g A CSG geometry
     /// @param v In 2D: the rotation center. In 3D: the rotation axis.
     /// @param theta Radians to rotate.
-    CSGRotation(std::shared_ptr<CSGGeometry> g,
+    CSGRotation(std::shared_ptr<const CSGGeometry> g,
                 dolfin::Point v,
                 double theta);
 
@@ -185,14 +185,14 @@ namespace mshr
     /// @param rot_axis The rotation axis
     /// @param rot_center The rotation center
     /// @param theta Radians to rotate
-    CSGRotation(std::shared_ptr<CSGGeometry> g,
+    CSGRotation(std::shared_ptr<const CSGGeometry> g,
                 dolfin::Point rot_axis,
                 dolfin::Point rot_center,
                 double theta);
     Type getType() const { return CSGGeometry::Rotation; }
     std::string str(bool verbose) const;
 
-    const std::shared_ptr<CSGGeometry> g;
+    const std::shared_ptr<const CSGGeometry> g;
     const dolfin::Point rot_axis;
     const dolfin::Point c;
     const double theta;
@@ -202,21 +202,21 @@ namespace mshr
   //--- Union operators ---
 
   /// Create union of two geometries
-  inline std::shared_ptr<CSGUnion> operator+(std::shared_ptr<CSGGeometry> g0,
-                                             std::shared_ptr<CSGGeometry> g1)
+  inline std::shared_ptr<CSGUnion> operator+(std::shared_ptr<const CSGGeometry> g0,
+                                             std::shared_ptr<const CSGGeometry> g1)
   {
     return std::shared_ptr<CSGUnion>(new CSGUnion(g0, g1));
   }
 
   /// Create union of two geometries
   inline std::shared_ptr<CSGUnion> operator+(CSGGeometry& g0,
-                                             std::shared_ptr<CSGGeometry> g1)
+                                             std::shared_ptr<const CSGGeometry> g1)
   {
     return reference_to_no_delete_pointer(g0) + g1;
   }
 
   /// Create union of two geometries
-  inline std::shared_ptr<CSGUnion> operator+(std::shared_ptr<CSGGeometry> g0,
+  inline std::shared_ptr<CSGUnion> operator+(std::shared_ptr<const CSGGeometry> g0,
                                              CSGGeometry& g1)
   {
     return g0 + reference_to_no_delete_pointer(g1);
@@ -232,29 +232,29 @@ namespace mshr
   //--- Difference operators ---
 
   /// Create difference of two geometries
-  inline  std::shared_ptr<CSGDifference> operator-(std::shared_ptr<CSGGeometry> g0,
-					     std::shared_ptr<CSGGeometry> g1)
+  inline  std::shared_ptr<CSGDifference> operator-(std::shared_ptr<const CSGGeometry> g0,
+                                                   std::shared_ptr<const CSGGeometry> g1)
   {
     return std::shared_ptr<CSGDifference>(new CSGDifference(g0, g1));
   }
 
   /// Create difference of two geometries
   inline std::shared_ptr<CSGDifference> operator-(CSGGeometry& g0,
-					     std::shared_ptr<CSGGeometry> g1)
+                                                  std::shared_ptr<const CSGGeometry> g1)
   {
     return reference_to_no_delete_pointer(g0) - g1;
   }
 
   /// Create union of two geometries
-  inline std::shared_ptr<CSGDifference> operator-(std::shared_ptr<CSGGeometry> g0,
-					     CSGGeometry& g1)
+  inline std::shared_ptr<CSGDifference> operator-(std::shared_ptr<const CSGGeometry> g0,
+                                                  CSGGeometry& g1)
   {
     return g0 - reference_to_no_delete_pointer(g1);
   }
 
   /// Create difference of two geometries
   inline std::shared_ptr<CSGDifference> operator-(CSGGeometry& g0,
-					     CSGGeometry& g1)
+                                                  CSGGeometry& g1)
   {
     return reference_to_no_delete_pointer(g0) - reference_to_no_delete_pointer(g1);
   }
@@ -263,47 +263,46 @@ namespace mshr
   //--- Intersection operators ---
 
   /// Create intersection  of two geometries
-  inline std::shared_ptr<CSGIntersection> operator*(std::shared_ptr<CSGGeometry> g0,
-                                               std::shared_ptr<CSGGeometry> g1)
+  inline std::shared_ptr<CSGIntersection> operator*(std::shared_ptr<const CSGGeometry> g0,
+                                                          std::shared_ptr<const CSGGeometry> g1)
   {
     return std::shared_ptr<CSGIntersection>(new CSGIntersection(g0, g1));
   }
 
   /// Create intersection of two geometries
   inline std::shared_ptr<CSGIntersection> operator*(CSGGeometry& g0,
-                                               std::shared_ptr<CSGGeometry> g1)
+                                                          std::shared_ptr<const CSGGeometry> g1)
   {
     return reference_to_no_delete_pointer(g0) * g1;
   }
 
   /// Create intersection of two geometries
-  inline std::shared_ptr<CSGIntersection> operator*(std::shared_ptr<CSGGeometry> g0,
-                                               CSGGeometry& g1)
+  inline std::shared_ptr<CSGIntersection> operator*(std::shared_ptr<const CSGGeometry> g0,
+                                                          CSGGeometry& g1)
   {
     return g0 * reference_to_no_delete_pointer(g1);
   }
 
   /// Create intersection of two geometries
   inline std::shared_ptr<CSGIntersection> operator*(CSGGeometry& g0,
-                                               CSGGeometry& g1)
+                                                          CSGGeometry& g1)
   {
     return reference_to_no_delete_pointer(g0) * reference_to_no_delete_pointer(g1);
   }
 
   //--- Translation operators ---
-  inline std::shared_ptr<CSGTranslation> operator+(std::shared_ptr<CSGGeometry> g,
-                                                   dolfin::Point t)
+  inline std::shared_ptr<CSGTranslation> operator+(std::shared_ptr<const CSGGeometry> g,
+                                                         dolfin::Point t)
   {
     return std::shared_ptr<CSGTranslation>(new CSGTranslation(g, t));
   }
 
   //--- Scaling operators ---
-  inline std::shared_ptr<CSGScaling> operator*(std::shared_ptr<CSGGeometry> g,
-                                                   double s)
+  inline std::shared_ptr<CSGScaling> operator*(std::shared_ptr<const CSGGeometry> g,
+                                                     double s)
   {
     return std::shared_ptr<CSGScaling>(new CSGScaling(g, s, false));
   }
-
 }
 
 #endif

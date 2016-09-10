@@ -83,8 +83,8 @@ std::string CSGUnion::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // CSGDifference
 //-----------------------------------------------------------------------------
-CSGDifference::CSGDifference(std::shared_ptr<CSGGeometry> g0,
-			     std::shared_ptr<CSGGeometry> g1)
+CSGDifference::CSGDifference(std::shared_ptr<const CSGGeometry> g0,
+                             std::shared_ptr<const CSGGeometry> g1)
   : _g0(g0), _g1(g1)
 {
   assert(g0);
@@ -173,7 +173,7 @@ std::string CSGIntersection::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
-CSGTranslation::CSGTranslation(std::shared_ptr<CSGGeometry> g,
+CSGTranslation::CSGTranslation(std::shared_ptr<const CSGGeometry> g,
                                dolfin::Point t)
   : g(g), t(t) 
 {
@@ -203,7 +203,7 @@ std::string CSGTranslation::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // CSGScaling
 //-----------------------------------------------------------------------------
-CSGScaling::CSGScaling(std::shared_ptr<CSGGeometry> g,
+CSGScaling::CSGScaling(std::shared_ptr<const CSGGeometry> g,
                        dolfin::Point c,
                        double s)
   : g(g), c(c), s(s), translate(true)
@@ -213,7 +213,7 @@ CSGScaling::CSGScaling(std::shared_ptr<CSGGeometry> g,
   dim_ = g->dim();
 }
 //-----------------------------------------------------------------------------
-CSGScaling::CSGScaling(std::shared_ptr<CSGGeometry> g,
+CSGScaling::CSGScaling(std::shared_ptr<const CSGGeometry> g,
                        double s)
   : g(g), c(0,0,0), s(s), translate(false)
 {
@@ -250,7 +250,7 @@ std::string CSGScaling::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // CSGRotation
 //-----------------------------------------------------------------------------
-CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
+CSGRotation::CSGRotation(std::shared_ptr<const CSGGeometry> g,
                          double theta)
   : g(g), rot_axis(.0,.0), c(.0,.0), theta(theta), translate(false)
 {
@@ -263,7 +263,7 @@ CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
                          "Rotation axis must be given in 3D");
 }
 //-----------------------------------------------------------------------------
-CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
+CSGRotation::CSGRotation(std::shared_ptr<const CSGGeometry> g,
                          dolfin::Point v,
                          double theta)
   : g(g),
@@ -282,7 +282,7 @@ CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
   //   translate = false;
 }
 //-----------------------------------------------------------------------------
-CSGRotation::CSGRotation(std::shared_ptr<CSGGeometry> g,
+CSGRotation::CSGRotation(std::shared_ptr<const CSGGeometry> g,
                          dolfin::Point rot_axis,
                          dolfin::Point rot_center,
                          double theta)

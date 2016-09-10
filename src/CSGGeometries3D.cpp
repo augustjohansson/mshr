@@ -30,10 +30,10 @@ namespace mshr
 
 // FIXME: Move somewhere else
 // Convenience function for rotation
-std::shared_ptr<CSGGeometry> rotate(std::shared_ptr<CSGGeometry> geometry,
-                                     dolfin::Point rot_axis,
-                                     dolfin::Point rot_center,
-                                     double theta)
+std::shared_ptr<CSGGeometry> rotate(std::shared_ptr<const CSGGeometry> geometry,
+                                    dolfin::Point rot_axis,
+                                    dolfin::Point rot_center,
+                                    double theta)
 {
   return std::shared_ptr<CSGGeometry>(new CSGRotation(geometry,
                                                       rot_axis,
@@ -68,7 +68,7 @@ std::shared_ptr<CSGGeometry> CSGGeometries::lego(std::size_t n0,
                                                            (j + 0.5)*P,
                                                            0);
 
-      std::shared_ptr<CSGGeometry>
+      std::shared_ptr<const CSGGeometry>
         knob(new Cylinder(knop_bottom,
                           knop_bottom + dolfin::Point(0, 0, n2*h + b),
                           0.5*D,
@@ -145,23 +145,23 @@ std::shared_ptr<CSGGeometry> CSGGeometries::propeller(double r,
   blade_3 = blade_3 + blade_tip_3;
 
   // // Add blades
-  std::shared_ptr<CSGGeometry>
+  std::shared_ptr<const CSGGeometry>
     blades = blade_0 + blade_1 + blade_2 + blade_3;
 
   // Create outer cylinder
-  std::shared_ptr<CSGGeometry>
+  std::shared_ptr<const CSGGeometry>
     cylinder_outer(new Cylinder(dolfin::Point(0, 0, -0.5*w),
                                 dolfin::Point(0, 0, 0.5*w),
                                 r, r));
 
   // Create inner cylinder
-  std::shared_ptr<CSGGeometry>
+  std::shared_ptr<const CSGGeometry>
     cylinder_inner(new Cylinder(dolfin::Point(0, 0, -0.5*w),
                                 dolfin::Point(0, 0, 0.5*w),
                                 0.5*r, 0.5*r));
 
   // Create center cone
-  std::shared_ptr<CSGGeometry>
+  std::shared_ptr<const CSGGeometry>
     cone(new Cylinder(dolfin::Point(0, 0, -0.5*w),
                       dolfin::Point(0, 0, -0.5*w - l), r, h));
 
@@ -169,7 +169,7 @@ std::shared_ptr<CSGGeometry> CSGGeometries::propeller(double r,
   const double k = (r - h) / l;
   const double rc = h*sqrt(1 + k*k);
   const double xc = k*h;
-  std::shared_ptr<CSGGeometry>
+  std::shared_ptr<const CSGGeometry>
     tip(new Sphere(dolfin::Point(0, 0, -0.5*w - l + xc), rc));
 
   // Build propeller from parts
