@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2015 Benjamin Kehlet
+// Copyright (C) 2013-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -170,9 +170,13 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// components removed.
   std::size_t keep_largest_components(std::size_t n);
 
-  /// get the axis aligned bounding box of the polyhedron, represented as min and
-  /// max points
+  /// get the axis aligned bounding box of the polyhedron, represented as min
+  /// and max points
   std::pair<dolfin::Point, dolfin::Point> get_aabb() const;
+
+  /// Get one point strictly inside the polyhedron per disconnected component
+  std::vector<dolfin::Point>
+    get_point_inside(std::shared_ptr<CSGCGALDomain3DQueryStructure> q) const;
 
   /// @brief Close and triangulate all holes. Experimental.
   void close_holes();
