@@ -83,6 +83,7 @@ namespace
   typedef CGAL::Polyhedron_3<Exact_Kernel>       Exact_Polyhedron_3;
   typedef Exact_Polyhedron_3::HalfedgeDS         Exact_HalfedgeDS;
   typedef Exact_Kernel::Point_3                  Exact_Point_3;
+  typedef Exact_Kernel::Direction_3              Exact_Direction_3;
   typedef Exact_Kernel::Point_2                  Exact_Point_2;
   typedef Exact_Kernel::Vector_3                 Vector_3;
   typedef Exact_Kernel::Ray_3                    Ray_3;
@@ -2278,7 +2279,7 @@ void CSGCGALDomain3D::save(std::string filename) const
                                                    h->next()->vertex()->point(),
                                                    h->next()->next()->vertex()->point());
       // shoot a ray from the vertex and count the number of hits
-      const Ray_3 ray(origin, Exact_Point_3(1,0,0));
+      const Ray_3 ray(origin, Exact_Direction_3(.1, .2, .7));
 
       std::list<AABB_Tree::Object_and_primitive_id> intersections;
       qs->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));

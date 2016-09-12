@@ -34,7 +34,7 @@
 #include <vector>
 #include <array>
 
-const std::size_t main_domain_marker = 200;
+const std::size_t MAIN_DOMAIN_MARKER = 200;
 
 namespace
 {
@@ -72,6 +72,31 @@ void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
                          tetgenmesh.tetrahedronlist[i*4 + 1]-offset,
                          tetgenmesh.tetrahedronlist[i*4 + 2]-offset,
                          tetgenmesh.tetrahedronlist[i*4 + 3]-offset);
+  }
+
+  if (tetgenmesh.numberoftetrahedronattributes > 0)
+  {
+    dolfin::log(dolfin::DBG, "Reading subdomains from tetgen mesh");
+
+    std::set<std::size_t> markers_used;
+
+    // There shouldn't be more than one attribute per tet. (May change
+    dolfin_assert(tetgenmesh.numberoftetrahedronattributes == 1);
+
+    // Build domain marker mesh function
+    dolfin::MeshDomains &domain_markers = dolfinmesh.domains();
+    for (int i = 0; i < tetgenmesh.numberoftetrahedra; i++)
+    {
+      const std::size_t m = static_cast<std::size_t>(tetgenmesh.tetrahedronattributelist[i]);
+      const std::size_t marker = m >= MAIN_DOMAIN_MARKER ? m-MAIN_DOMAIN_MARKER : m;
+      domain_markers.set_marker(std::make_pair(static_cast<std::size_t>(i),
+                                               marker),
+                                3);
+
+      markers_used.insert(marker);
+
+      // std::cout << "Marker : " << m  << ", " << marker << std::endl;
+    }
   }
 
   // Close mesh editor
@@ -231,7 +256,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     add_surface_patch_to_plc(vertices, facets,
                              *subdomain_vertices,
                              *subdomain_facets);
-q
+
     if (vertices.size() != num_vertices_prev +
                            subdomain_vertices->size()/3 -
                            splitted.first->num_boundary_vertices())
@@ -251,7 +276,7 @@ q
     std::vector<dolfin::Point> region_points = rest_of_domain->get_point_inside(q);
     dolfin::log(dolfin::DBG, "  Found %u separated regions in total domain", region_points.size());
     for (dolfin::Point p : region_points)
-      region_markers.push_back(std::make_pair(main_domain_marker, p));
+      region_markers.push_back(std::make_pair(MAIN_DOMAIN_MARKER, p));
   }
 
   // Add the remaining part of the total domain
@@ -376,6 +401,11 @@ q
       tetgenparams << "Y";
     }
   }
+
+
+  // turn of region marking
+  if (in.numberofregions > 0)
+    tetgenparams << "A";
 
   if (dolfin::get_log_level() > dolfin::DBG)
   {
