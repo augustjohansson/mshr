@@ -88,7 +88,7 @@ void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
     for (int i = 0; i < tetgenmesh.numberoftetrahedra; i++)
     {
       const std::size_t m = static_cast<std::size_t>(tetgenmesh.tetrahedronattributelist[i]);
-      const std::size_t marker = m >= MAIN_DOMAIN_MARKER ? m-MAIN_DOMAIN_MARKER : m;
+      const std::size_t marker = m == MAIN_DOMAIN_MARKER ? 0 : m;
       domain_markers.set_marker(std::make_pair(static_cast<std::size_t>(i),
                                                marker),
                                 3);
@@ -228,42 +228,57 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
       subdomain.reset(new CSGCGALDomain3D(current_geometry));
     }
 
-    // Keep only part of surface outside previously added subdomains
-    std::pair<std::shared_ptr<CSGCGALDomain3D>,
-              std::shared_ptr<CSGCGALDomain3D>> splitted
-      = subdomain->split(previously_added_subdomains);
-
     {
-      std::shared_ptr<CSGGeometry> join(new CSGIntersection(domain, subdomain));
-      std::shared_ptr<CSGGeometry> restricted(new CSGDifference(join, previously_added_subdomains));
-      std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
-
-      std::shared_ptr<CSGCGALDomain3DQueryStructure> q = added->get_query_structure();
-      std::vector<dolfin::Point> points_inside = added->get_point_inside(q);
+      // Get region marker points for tetgen
+      std::shared_ptr<CSGCGALDomain3DQueryStructure> q = subdomain->get_query_structure();
+      std::vector<dolfin::Point> points_inside = subdomain->get_point_inside(q);
       dolfin::log(dolfin::DBG, "  Found %u separated regions", points_inside.size());
-
       for (dolfin::Point p : points_inside)
       {
         region_markers.push_back(std::make_pair(it->first, p));
       }
-
-      previously_added_subdomains = added;
     }
 
-    std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
-    std::unique_ptr<std::vector<std::size_t>> subdomain_facets = splitted.first->get_facets();
-    const std::size_t num_vertices_prev = vertices.size();
-    add_surface_patch_to_plc(vertices, facets,
-                             *subdomain_vertices,
-                             *subdomain_facets);
 
-    if (vertices.size() != num_vertices_prev +
-                           subdomain_vertices->size()/3 -
-                           splitted.first->num_boundary_vertices())
+    // Keep only part of surface outside previously added subdomains
     {
-      dolfin::dolfin_error("TetgenMeshGenerator3D.cpp",
-                           "creating input plc to mesh generator",
-                           "Couldn't match vertices with existing domain (internal error, please file a bug report)");
+      std::pair<std::shared_ptr<CSGCGALDomain3D>,
+                std::shared_ptr<CSGCGALDomain3D>> splitted
+        = subdomain->split(previously_added_subdomains);
+
+      splitted.first->save(std::string("subdomain-clipped-")+std::to_string(it->first)+".off");
+
+      std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
+      std::unique_ptr<std::vector<std::size_t>> subdomain_facets = splitted.first->get_facets();
+
+      std::cout << "Facets original: " << subdomain->num_facets() << ", clipped: " << splitted.first->num_facets() << std::endl;
+
+      const std::size_t num_vertices_prev = vertices.size();
+      add_surface_patch_to_plc(vertices, facets,
+                               *subdomain_vertices,
+                               *subdomain_facets);
+
+      if (vertices.size() != num_vertices_prev +
+                             subdomain_vertices->size()/3 -
+                             splitted.first->num_boundary_vertices())
+      {
+        std::cout << "Prev vertices: " << num_vertices_prev << std::endl;
+        std::cout << "vertices: " << vertices.size() << std::endl;
+        std::cout << "current subdomain vertices: " << (subdomain_vertices->size()/3) << std::endl;
+        std::cout << "current subdomain boundary vertices: " << splitted.first->num_boundary_vertices() << std::endl;
+
+
+        dolfin::dolfin_error("TetgenMeshGenerator3D.cpp",
+                             "creating input plc to mesh generator",
+                             "Couldn't match vertices with existing domain (internal error, please file a bug report)");
+      }
+    }
+
+    // Update the "previously added" polyhedron
+    {
+      std::shared_ptr<CSGGeometry> join(new CSGUnion(subdomain, previously_added_subdomains));
+      std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
+      previously_added_subdomains = added;
     }
   }
 
@@ -341,24 +356,26 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     domain->get_points_in_holes(holes, qs);
 
     dolfin::log(dolfin::TRACE, "Marking %u holes", holes.size());
-    in.numberofholes = holes.size();
-    in.holelist = new REAL[in.numberofholes*3];
-    std::size_t i = 0;
-    for (std::vector<dolfin::Point>::const_iterator it = holes.begin();
-         it != holes.end(); it++)
+    if (holes.size() > 0)
     {
-      in.holelist[i*3]     = it->x();
-      in.holelist[i*3 + 1] = it->y();
-      in.holelist[i*3 + 2] = it->z();
+      in.numberofholes = holes.size();
+      in.holelist = new REAL[in.numberofholes*3];
+      std::size_t i = 0;
+      for (dolfin::Point& p : holes)
+      {
+        in.holelist[i*3]     = p.x();
+        in.holelist[i*3 + 1] = p.y();
+        in.holelist[i*3 + 2] = p.z();
+        i++;
+      }
     }
-
-    i++;
   }
 
   // Mark regions
   in.numberofregions = region_markers.size();
   in.regionlist = new REAL[in.numberofregions*5];
   dolfin::log(dolfin::TRACE, "Marking %u regions", region_markers.size());
+
   for (std::size_t i = 0; i < region_markers.size(); i++)
   {
     const REAL marker = static_cast<REAL>(region_markers[i].first);

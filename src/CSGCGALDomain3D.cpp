@@ -2040,10 +2040,16 @@ void CSGCGALDomain3D::save(std::string filename) const
       return holes.size();
     }
     //-----------------------------------------------------------------------------
-    std::size_t CSGCGALDomain3D::num_boundary_vertices() const
+    std::size_t CSGCGALDomain3D::num_boundary_vertices()
     {
+      // This is why this function is not const
       impl->p.normalize_border();
-      return std::distance(impl->p.border_halfedges_begin(), impl->p.halfedges_end());
+
+      // CGAL considers both the halfedge on the inside and on the outside of the border edge a border halfedge
+      const std::size_t num_border_edges = std::distance(impl->p.border_halfedges_begin(), impl->p.halfedges_end());
+      dolfin_assert(num_border_edges % 2 == 0);
+
+      return num_border_edges/2;
     }
     //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::close_hole(std::size_t hole)

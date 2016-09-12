@@ -160,7 +160,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// A hole is a connected sequence of boundary edges
   std::size_t num_holes() const;
 
-  std::size_t num_boundary_vertices() const;
+  std::size_t num_boundary_vertices();
 
   ///  Disconnected components are parts of the polyhedron that can not be
   ///  reached through adjacent entities.
