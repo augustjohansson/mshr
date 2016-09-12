@@ -62,6 +62,8 @@ namespace mshr
       // If set to a positive value, this will override "mesh_resolution"
       p.add("max_tet_volume", -1.0);
 
+      p.add("verbosity_level", "V");
+
       return p;
     }
   };

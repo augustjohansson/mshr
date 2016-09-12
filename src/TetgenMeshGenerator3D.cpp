@@ -246,6 +246,15 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
                 std::shared_ptr<CSGCGALDomain3D>> splitted
         = subdomain->split(previously_added_subdomains);
 
+      if (parameters["remesh_surface"])
+      {
+        // Remesh with constraints protected (so the border is not touched)
+        std::shared_ptr<CSGCGALDomain3D> remeshed = splitted.first->remesh_surface(max_edge_length,
+                                                                                   60,
+                                                                                   true);
+        splitted.first = remeshed;
+      }
+
       splitted.first->save(std::string("subdomain-clipped-")+std::to_string(it->first)+".off");
 
       std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
@@ -428,6 +437,11 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   {
     // set verbosity level
     tetgenparams << "Q";
+  }
+  else
+  {
+    std::string verbosity = parameters["verbosity_level"];
+    tetgenparams << verbosity;
   }
 
   dolfin::log(dolfin::TRACE, "Calling tetgen with parameters: " + tetgenparams.str());
