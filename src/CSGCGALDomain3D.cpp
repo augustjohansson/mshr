@@ -2175,61 +2175,64 @@ void CSGCGALDomain3D::save(std::string filename) const
     {
       typename Exact_Polyhedron_3::Traits::FT vol = PolyhedronUtils::component_volume<Exact_Polyhedron_3>(v->halfedge()->facet());
       // std::cout << "Component volume: " << vol << std::endl;
-      if (vol > 0)
+
+      typename Exact_Polyhedron_3::Halfedge_const_handle h = v->halfedge();
+      const Exact_Point_3 x1 = h->vertex()->point();
+      const Exact_Point_3 x2 = h->next()->vertex()->point();
+      const Exact_Point_3 x3 = h->next()->next()->vertex()->point();
+      const Exact_Point_3 origin( (x1.x()+x2.x()+x3.x())/3,
+                                  (x1.y()+x2.y()+x3.y())/3,
+                                  (x1.z()+x2.z()+x3.z())/3);
+
+      // Normal pointing invards (regardless of facet orientation)
+      const Vector_3 n = vol < 0 ? CGAL::cross_product(x2-x1, x3-x1) :
+        CGAL::cross_product(x3-x1, x2-x1);
+
+      // shoot a ray from the facet and count the number of hits
+      std::cout << "Origin: " << origin << ", direction: " << n << std::endl;
+      Ray_3 ray(origin, n);
+
+      std::list<AABB_Tree::Object_and_primitive_id> intersections;
+      q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
+      // std::cout << "Number of intersections: " << intersections.size() << std::endl;
+
+      // Collect unique intersection points not including the origin point
+      std::set<Exact_Point_3> intersection_points;
+      for (AABB_Tree::Object_and_primitive_id intersection_point : intersections)
       {
-        typename Exact_Polyhedron_3::Halfedge_const_handle h = v->halfedge();
-        const Exact_Point_3 x1 = h->vertex()->point();
-        const Exact_Point_3 x2 = h->next()->vertex()->point();
-        const Exact_Point_3 x3 = h->next()->next()->vertex()->point();
-        const Exact_Point_3 origin( (x1.x()+x2.x()+x3.x())/3,
-                                    (x1.y()+x2.y()+x3.y())/3,
-                                    (x1.z()+x2.z()+x3.z())/3);
-
-        const Vector_3 n = CGAL::cross_product(x3-x1, x2-x1);
-
-        // shoot a ray from the facet and count the number of hits
-        std::cout << "Origin: " << origin << ", direction: " << n << std::endl;
-        Ray_3 ray(origin, n);
-
-        std::list<AABB_Tree::Object_and_primitive_id> intersections;
-        q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
-        // std::cout << "Number of intersections: " << intersections.size() << std::endl;
-
-        // Collect unique intersection points not including the origin point
-        std::set<Exact_Point_3> intersection_points;
-        for (AABB_Tree::Object_and_primitive_id intersection_point : intersections)
+        if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(intersection_point.first)))
         {
-          if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(intersection_point.first)))
+          if (*p != origin)
+            intersection_points.insert(*p);
+        }
+      }
+
+      const bool is_hole = (vol < 0 && intersection_points.size() % 2 == 1) ||
+                           (vol > 0 && intersection_points.size() % 2 == 0);
+
+      if (!is_hole)
+      {
+        // Find a point strictly inside components
+
+        std::set<Exact_Point_3>::const_iterator pit = intersection_points.begin();
+        Exact_Point_3 closest_point = *pit;
+        Exact_Kernel::FT distance_to_closest = (closest_point-origin).squared_length();
+        pit++;
+
+        for (;pit != intersection_points.end(); pit++)
+        {
+          Exact_Kernel::FT d = (*pit-origin).squared_length();
+          if (d < distance_to_closest)
           {
-            if (*p != origin)
-              intersection_points.insert(*p);
+            distance_to_closest = d;
+            closest_point = *pit;
           }
         }
 
-        if (true || intersection_points.size() % 2 == 1)
-        {
-          // Find a point strictly inside components
-
-          std::set<Exact_Point_3>::const_iterator pit = intersection_points.begin();
-          Exact_Point_3 closest_point = *pit;
-          Exact_Kernel::FT distance_to_closest = (closest_point-origin).squared_length();
-          pit++;
-
-          for (;pit != intersection_points.end(); pit++)
-          {
-            Exact_Kernel::FT d = (*pit-origin).squared_length();
-            if (d < distance_to_closest)
-            {
-              distance_to_closest = d;
-              closest_point = *pit;
-            }
-          }
-
-          const dolfin::Point h_point( (CGAL::to_double(origin.x())+CGAL::to_double(closest_point.x()))/2,
-                                       (CGAL::to_double(origin.y())+CGAL::to_double(closest_point.y()))/2,
-                                       (CGAL::to_double(origin.z())+CGAL::to_double(closest_point.z()))/2 );
-          res.push_back(h_point);
-        }
+        const dolfin::Point h_point( (CGAL::to_double(origin.x())+CGAL::to_double(closest_point.x()))/2,
+                                     (CGAL::to_double(origin.y())+CGAL::to_double(closest_point.y()))/2,
+                                     (CGAL::to_double(origin.z())+CGAL::to_double(closest_point.z()))/2 );
+        res.push_back(h_point);
       }
     }
     return res;

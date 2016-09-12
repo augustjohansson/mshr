@@ -34,6 +34,8 @@
 #include <vector>
 #include <array>
 
+const std::size_t main_domain_marker = 200;
+
 namespace
 {
 //-----------------------------------------------------------------------------
@@ -179,6 +181,8 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
   FuzzyPointMap vertices(1e-14);
   std::vector<std::array<std::size_t, 3>> facets;
+  std::vector<std::pair<std::size_t, dolfin::Point>> region_markers;
+
 
   // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
   // added subdomain on top
@@ -186,6 +190,8 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
                         std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator it;
   for (it = subdomains.rbegin(); it != subdomains.rend(); it++)
   {
+    dolfin::log(dolfin::DBG, "Processing subdomain (%u)", it->first);
+
     // Remove parts of subdomain outside of total domain
     std::shared_ptr<const CSGCGALDomain3D> subdomain;
     {
@@ -203,8 +209,19 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
       = subdomain->split(previously_added_subdomains);
 
     {
-      std::shared_ptr<CSGGeometry> join(new CSGUnion(previously_added_subdomains, subdomain));
+      std::shared_ptr<CSGGeometry> join(new CSGIntersection(domain, subdomain));
+      std::shared_ptr<CSGGeometry> restricted(new CSGDifference(join, previously_added_subdomains));
       std::shared_ptr<CSGCGALDomain3D> added(new CSGCGALDomain3D(join));
+
+      std::shared_ptr<CSGCGALDomain3DQueryStructure> q = added->get_query_structure();
+      std::vector<dolfin::Point> points_inside = added->get_point_inside(q);
+      dolfin::log(dolfin::DBG, "  Found %u separated regions", points_inside.size());
+
+      for (dolfin::Point p : points_inside)
+      {
+        region_markers.push_back(std::make_pair(it->first, p));
+      }
+
       previously_added_subdomains = added;
     }
 
@@ -214,6 +231,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     add_surface_patch_to_plc(vertices, facets,
                              *subdomain_vertices,
                              *subdomain_facets);
+q
     if (vertices.size() != num_vertices_prev +
                            subdomain_vertices->size()/3 -
                            splitted.first->num_boundary_vertices())
@@ -228,6 +246,12 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   {
     std::shared_ptr<CSGGeometry> diff(new CSGDifference(domain, previously_added_subdomains));
     rest_of_domain.reset(new CSGCGALDomain3D(diff));
+
+    std::shared_ptr<CSGCGALDomain3DQueryStructure> q = rest_of_domain->get_query_structure();
+    std::vector<dolfin::Point> region_points = rest_of_domain->get_point_inside(q);
+    dolfin::log(dolfin::DBG, "  Found %u separated regions in total domain", region_points.size());
+    for (dolfin::Point p : region_points)
+      region_markers.push_back(std::make_pair(main_domain_marker, p));
   }
 
   // Add the remaining part of the total domain
@@ -304,6 +328,28 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     }
 
     i++;
+  }
+
+  // Mark regions
+  in.numberofregions = region_markers.size();
+  in.regionlist = new REAL[in.numberofregions*5];
+  dolfin::log(dolfin::TRACE, "Marking %u regions", region_markers.size());
+  for (std::size_t i = 0; i < region_markers.size(); i++)
+  {
+    const REAL marker = static_cast<REAL>(region_markers[i].first);
+    const dolfin::Point& region = region_markers[i].second;
+
+    dolfin::log(dolfin::DBG, "  %u : (%f, %f, %f)", region_markers[i].first,
+                                                    region.x(),
+                                                    region.y(),
+                                                    region.z());
+
+    in.regionlist[i*5]   = region.x();
+    in.regionlist[i*5+1] = region.y();
+    in.regionlist[i*5+2] = region.z();
+
+    in.regionlist[i*5+3] = marker;
+    in.regionlist[i*5+4] = -1.;
   }
 
   // Release domain object, possibly deleting it
