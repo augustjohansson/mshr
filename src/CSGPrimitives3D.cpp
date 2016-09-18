@@ -112,15 +112,23 @@ Cylinder::Cylinder(dolfin::Point top,
   if (dolfin::near(top_radius, 0.0) && dolfin::near(bottom_radius, 0.0))
   {
     dolfin::dolfin_error("CSGPrimitives3D.cpp",
-                         "Create cylinder",
+                         "create cylinder",
                          "Cylinder with zero thickness");
   }
 
   if (top.distance(bottom) < DOLFIN_EPS)
   {
     dolfin::dolfin_error("CSGPrimitives3D.cpp",
-                         "Create cylinder",
+                         "create cylinder",
                          "Cylinder with zero length");
+  }
+
+  if (segments < 3)
+  {
+    dolfin::dolfin_error("CSGPrimitives3D.cpp",
+                         "create cylinder",
+                         "Cylinder discretized with less than 3 segments not possible.");
+
   }
 }
 //-----------------------------------------------------------------------------
