@@ -23,10 +23,9 @@
 #include <mshr/TetgenMeshGenerator3D.h>
 
 #include <mshr/CSGCGALDomain2D.h>
+#include <mshr/CSGCGALDomain3D.h>
 
 #include <dolfin/log/log.h>
-#include <dolfin/mesh/BoundaryMesh.h>
-
 
 namespace mshr
 {

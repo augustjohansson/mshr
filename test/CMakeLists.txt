@@ -15,12 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
-# This file defines regression tests. 
+# This file defines regression tests.
 
 # Make sure python finds the mshr module.
 # NOTE: Not sure this is the best way. Is saves the environment at "cmake
 # time" and applies it when running the test. Changing PYTHONPATH
-# later will not have effect. Not sure how to add tp PYTHONPATH at
+# later will not have effect. Not sure how to add to PYTHONPATH at
 # runtime.
 set(PYTHON_ENVIR "${CMAKE_BINARY_DIR}/swig:$ENV{PYTHONPATH};DOLFIN_NOPLOT=True")
 
@@ -66,6 +66,15 @@ set_property(TEST "Python-ASCFileReader" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
+##############  CPP tests
+add_executable(cppTest3D test3D.cpp)
+target_link_libraries(cppTest3D mshr)
+add_test(CPP-BasicMeshGeneration cppTest3D)
+
+add_executable(cppTestSubdomains3D test-subdomain-3D.cpp)
+target_link_libraries(cppTestSubdomains3D mshr)
+add_test(CPPSubdomains3D cppTestSubdomains3D)
+
 
 ############# Try meshing some surface files found in the cgal source ########################
 # TODO: Print mesh quality measure from program and check the value
@@ -83,6 +92,7 @@ foreach(CURRENT_DATA_FILE IN LISTS TESTFILES_VALID)
   add_test(FilePass-cgal-${CURRENT_DATA_FILE} ../mshrable -s -b cgal --check-mesh ${CGAL_DATA_DIR}/${CURRENT_DATA_FILE})
   add_test(FilePass-tetgen-${CURRENT_DATA_FILE} ../mshrable -s -b tetgen --check-mesh ${CGAL_DATA_DIR}/${CURRENT_DATA_FILE})
 endforeach(CURRENT_DATA_FILE)
+
 
 
 ############ Run the demos as regression test ################################################
