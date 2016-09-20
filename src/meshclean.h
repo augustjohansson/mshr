@@ -1,4 +1,4 @@
-// Copyright (C) 2014-2015 Benjamin Kehlet
+// Copyright (C) 2014-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr. If not, see <http://www.gnu.org/licenses/>.
 //
@@ -176,7 +176,7 @@ void print_facet(const Polyhedron& p, typename Polyhedron::Halfedge_const_handle
     std::cout << "  " << get_vertex_id<Polyhedron>(p, current->vertex()) << ": (" << current->vertex()->point() << ") " << std::endl;
     current = current ->next();
   } while (current != h);
-  
+
   if (verbose)
   {
     std::cout << "Edge lengths (squared):" << std::endl;
@@ -186,12 +186,12 @@ void print_facet(const Polyhedron& p, typename Polyhedron::Halfedge_const_handle
       std::cout << "  " << (current->vertex()->point() - current->next()->vertex()->point()).squared_length() << std::endl;
       current = current->next();
     } while (current != h);
-  
+
     typename Polyhedron::Traits::Triangle_3 t(h->vertex()->point(),
 					      h->next()->vertex()->point(),
 					      h->next()->next()->vertex()->point());
     std::cout << "Area (if triangle): " << t.squared_area() << std::endl;
-  
+
     typename Polyhedron::Halfedge_const_handle longest = get_longest_const_edge<Polyhedron>(h->facet());
     typename Polyhedron::Traits::Line_3 l(longest->vertex()->point(), longest->opposite()->vertex()->point());
     std::cout << "Colinearity (if triangle): " << triangle_projection<Polyhedron>(h->facet()) << std::endl;
@@ -247,7 +247,7 @@ inline bool has_slivers(const Polyhedron& p)
       // reading files that must be repaired
       const typename Polyhedron::Halfedge_around_vertex_const_circulator first = vit->vertex_begin();
       typename Polyhedron::Halfedge_around_vertex_const_circulator current = first;
-      
+
       bool is_border = false;
 
       do
@@ -328,16 +328,19 @@ inline bool remove_degree3_with_short_edges(Polyhedron& p,
 {
   bool removed = false;
 
-  for (typename Polyhedron::Vertex_iterator it = p.vertices_begin();
-       it != p.vertices_end(); it++)
+  typename Polyhedron::Vertex_iterator it = p.vertices_begin();
+  while (it != p.vertices_end())
   {
-    if (it->vertex_degree() < 4)
-    {
-      if (!it->is_trivalent())
-        std::cout << "Strange! Degree: " << it->vertex_degree() << std::endl;
-      dolfin_assert(it->is_trivalent());
+    typename Polyhedron::Vertex_handle v = it;
+    it++;
 
-      typename Polyhedron::Halfedge_handle h = it->halfedge();
+    if (v->vertex_degree() < 4)
+    {
+      if (!v->is_trivalent())
+        std::cout << "Strange! Degree: " << v->vertex_degree() << std::endl;
+      dolfin_assert(v->is_trivalent());
+
+      typename Polyhedron::Halfedge_handle h = v->halfedge();
       if (get_edge_length<Polyhedron>(h) < tol_sq ||
           get_edge_length<Polyhedron>(h->next()) < tol_sq ||
           get_edge_length<Polyhedron>(h->prev()) < tol_sq)
@@ -398,7 +401,7 @@ inline void collapse_edge(Polyhedron& p,
 
     ASSERT_GOOD_STATE(p);
     dolfin_assert(edge->vertex()->vertex_degree() > 3);
-    
+
     edge = p.join_facet(edge->next());
     dolfin_assert(p.is_valid());
     dolfin_assert(!has_slivers(p));
@@ -407,7 +410,7 @@ inline void collapse_edge(Polyhedron& p,
     dolfin_assert(p.is_valid());
 
     dolfin_assert(edge->vertex() != edge->opposite()->vertex());
-    
+
     // We can possibly have a sliver now
 
     // The joined facets are now quads
@@ -477,7 +480,7 @@ bool flip_edges(Polyhedron& p,
         dolfin_assert(p.is_pure_triangle());
         dolfin_assert(p.is_closed());
 
-        typename Polyhedron::Halfedge_handle longest 
+        typename Polyhedron::Halfedge_handle longest
           = get_longest_edge<Polyhedron>(facet);
 
         if (longest->vertex()->is_trivalent())
@@ -486,7 +489,7 @@ bool flip_edges(Polyhedron& p,
           remove_degree3_center_vertex(p, longest->opposite());
         else
         {
-        
+
           Line_3 l(longest->vertex()->point(),
                    longest->opposite()->vertex()->point());
           Point_3 newpoint = l.projection(longest->next()->vertex()->point());
@@ -524,7 +527,7 @@ bool has_degenerate_facets(const Polyhedron& p,
 //-----------------------------------------------------------------------------
 // Remove degenerate facets of a triangular polyhedron by
 // 1) Collapse edges with squared length less than tolerance
-// 2) Remove (almost) colinear facets by flipping the longest edge of the 
+// 2) Remove (almost) colinear facets by flipping the longest edge of the
 //    colinear facet. Colinearity defined as the (squared) distance from a
 //    vertex to the opposite edge being less than tolerance
 template<typename Polyhedron>
