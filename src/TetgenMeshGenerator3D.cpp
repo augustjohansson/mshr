@@ -449,7 +449,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   // Tetgen requires a char[] (as opposed to a const char[])
   // so we need to copy of from the string
   const std::string str = tetgenparams.str();
-  std::unique_ptr<char> writable(new char[str.size() + 1]);
+  std::unique_ptr<char[]> writable(new char[str.size() + 1]);
   std::copy(str.begin(), str.end(), writable.get());
   writable.get()[str.size()] = '\0'; // terminating 0
 
