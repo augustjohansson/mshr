@@ -313,16 +313,23 @@ void SurfaceReconstruction::remesh(double edge_length,
 
     for (Edge_index e : m.edges())
     {
-      Halfedge_index h = e.halfedge();
-      Face_index f1 = m.face(h);
-      Face_index f2 = m.face(m.opposite(h));
-      const Vector& n1 = fnormals[f1];
-      const Vector& n2 = fnormals[f2];
+      Halfedge_index h1 = e.halfedge();
+      Halfedge_index h2 = m.opposite(h1);
 
-      if (n1*n2 < cos_tolerance)
+      // Don't calculate angle if face is on boundary
+      if ( m.face(h1) != Surface_mesh::null_face() &&
+           m.face(h2) != Surface_mesh::null_face() )
       {
-        edge_constrained_map[e] = true;
-        num_protected++;
+        Face_index f1 = m.face(h1);
+        Face_index f2 = m.face(h2);
+        const Vector& n1 = fnormals[f1];
+        const Vector& n2 = fnormals[f2];
+
+        if (n1*n2 < cos_tolerance)
+        {
+          edge_constrained_map[e] = true;
+          num_protected++;
+        }
       }
     }
 
