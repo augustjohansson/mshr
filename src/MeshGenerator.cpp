@@ -53,6 +53,7 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
                            e);
     }
 
+    CSGCGALMeshGenerator2D generator;
 
     // Compute cell size
     // Chicken-and-egg problem:
@@ -67,7 +68,6 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
     // Workaround:
     // Polygonize with some arbitrary cell size, compute the bounding circle
     // of the resulting polygonal object, and take the cell size from that.
-
     double cell_size;
     {
       const double tmp_cell_size = 0.1;
@@ -76,9 +76,8 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
       cell_size = 2.0*min_radius/resolution;
     }
     log(dolfin::TRACE, "Request cell size: %f", cell_size);
-
-    CSGCGALMeshGenerator2D generator;
-    generator.parameters["mesh_resolution"] = resolution;
+    generator.parameters["mesh_resolution"] = -1;
+    generator.parameters["cell_size"] = cell_size;
 
     std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry));
     std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;
