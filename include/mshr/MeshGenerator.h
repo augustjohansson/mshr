@@ -33,7 +33,7 @@ namespace mshr
 
   /// Generate mesh from CSG geometry
   std::shared_ptr<dolfin::Mesh>
-    generate_mesh(const CSGGeometry& geometry,
+    generate_mesh(std::shared_ptr<const CSGGeometry> geometry,
                   double resolution,
                   std::string backend="cgal");
 }

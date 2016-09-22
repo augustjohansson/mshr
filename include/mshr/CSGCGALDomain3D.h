@@ -52,7 +52,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   CSGCGALDomain3D();
 
   /// @brief Construct polyhedron from CSG geometry
-  CSGCGALDomain3D(const mshr::CSGGeometry &csg);
+  CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg);
 
   CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
                   const std::vector<std::array<std::size_t, 3>>& facets);

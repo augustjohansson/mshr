@@ -184,7 +184,8 @@ double shortest_constrained_edge(const CDT &cdt)
 }
 //-----------------------------------------------------------------------------
 std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared_ptr<const CSGCGALDomain2D> total_domain,
-                                                               const std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>>& subdomains)
+                                                               const std::vector<std::pair<std::size_t,
+                                                                                           std::shared_ptr<const CSGCGALDomain2D>>>& subdomains)
 {
   const bool partition = parameters["partition"];
 
@@ -195,40 +196,22 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
   // If not partition, then generate the mesh on all processes
   if (!partition || !dolfin::MPI::is_receiver(mesh->mpi_comm()))
   {
+    double cell_size;
+    {
+      const double mesh_resolution = parameters["mesh_resolution"];
+      if (mesh_resolution > 0)
+      {
+        const double min_radius = total_domain->compute_boundingcircle_radius();
+        cell_size = 2.0*min_radius/mesh_resolution;
+      }
+      else
+        cell_size = parameters["cell_size"];
+    }
 
     std::vector<std::pair<std::size_t, CSGCGALDomain2D> >
       subdomain_geometries;
 
-    // Compute cell size
-    double cell_size;
-    const double mesh_resolution = parameters["mesh_resolution"];
-    if (mesh_resolution > 0)
-    {
-      // Chicken-and-egg problem:
-      // The cell size is needed to transform the circles into polygons, but
-      // the cell size can only be determined via the bounding circle radius
-      // which can only be computed if we already have a polygon.
-      //
-      // Proper solution:
-      // Compute the bounding circle radius from the geometry information
-      // alone.
-      //
-      // Workaround:
-      // Polygonize with some arbitrary cell size, compute the bounding circle
-      // of the resulting polygonal object, and take the cell size from that.
-      const double tmp_cell_size = 0.1;
-      CSGCGALDomain2D total_domain_coarse(&geometry, tmp_cell_size);
-      const double min_radius = total_domain_coarse.compute_boundingcircle_radius();
-      cell_size = 2.0*min_radius/mesh_resolution;
-    }
-    else
-    {
-      cell_size = parameters["cell_size"];
-    }
-
-
     log(dolfin::TRACE, "Converting geometry to CGAL polygon");
-    CSGCGALDomain2D total_domain(&geometry, cell_size);
 
     // Empty polygon, will be populated when traversing the subdomains
     CSGCGALDomain2D overlaying;
@@ -261,8 +244,6 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
     remaining.difference_inplace(overlaying);
 
     subdomain_geometries.push_back(std::make_pair(0, remaining));
-
-    log(dolfin::TRACE, "Request cell size: %f", cell_size);
 
     const auto pslg = CSGCGALDomain2D::compute_pslg(subdomain_geometries);
 

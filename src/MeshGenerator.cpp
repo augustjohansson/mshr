@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg, Benjamin Kehlet, Johannes Ring
+// Copyright (C) 2012 Anders Logg, Johannes Ring, 2012-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -31,11 +31,19 @@ namespace mshr
 {
 
 //-----------------------------------------------------------------------------
-std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
+std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> geometry,
                                             double resolution,
                                             std::string backend)
 {
-  if (geometry.dim() == 2)
+  if (resolution <= 0)
+  {
+    dolfin::dolfin_error("MeshGenerator.cpp",
+                         "generate from CSG geometry",
+                         "Resolution argument must be positive");
+  }
+
+
+  if (geometry->dim() == 2)
   {
     if (backend != "cgal")
     {
@@ -43,20 +51,45 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
       dolfin::dolfin_error("MeshGenerator.cpp",
                            "generate mesh of 2D geometry",
                            e);
-}
+    }
+
+
+    // Compute cell size
+    // Chicken-and-egg problem:
+    // The cell size is needed to transform the circles into polygons, but
+    // the cell size can only be determined via the bounding circle radius
+    // which can only be computed if we already have a polygon.
+    //
+    // Proper solution:
+    // Compute the bounding circle radius from the geometry information
+    // alone.
+    //
+    // Workaround:
+    // Polygonize with some arbitrary cell size, compute the bounding circle
+    // of the resulting polygonal object, and take the cell size from that.
+
+    double cell_size;
+    {
+      const double tmp_cell_size = 0.1;
+      CSGCGALDomain2D total_domain_coarse(geometry, tmp_cell_size);
+      const double min_radius = total_domain_coarse.compute_boundingcircle_radius();
+      cell_size = 2.0*min_radius/resolution;
+    }
+    log(dolfin::TRACE, "Request cell size: %f", cell_size);
+
     CSGCGALMeshGenerator2D generator;
     generator.parameters["mesh_resolution"] = resolution;
 
-    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(geometry)));
+    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry));
     std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;
-    for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry.get_subdomains())
+    for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry->get_subdomains())
     {
       subdomain_geometries.push_back(std::make_pair(subdomain.first,
                                                     std::shared_ptr<CSGCGALDomain2D>(new CSGCGALDomain2D(subdomain.second))));
     }
     return generator.generate(total_domain, subdomain_geometries);
   }
-  else if (geometry.dim() == 3)
+  else if (geometry->dim() == 3)
   {
     std::shared_ptr<CSGCGALDomain3D> domain(new CSGCGALDomain3D(geometry));
     domain->ensure_meshing_preconditions();
@@ -86,7 +119,7 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(const CSGGeometry& geometry,
   {
     dolfin::dolfin_error("MeshGenerator.cpp",
                          "create mesh from CSG geometry",
-                         "Unhandled geometry dimension %d", geometry.dim());
+                         "Unhandled geometry dimension %d", geometry->dim());
     return std::shared_ptr<dolfin::Mesh>();
   }
 }

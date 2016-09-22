@@ -1469,19 +1469,19 @@ namespace
       parameters = default_parameters();
     }
     //-----------------------------------------------------------------------------
-    CSGCGALDomain3D::CSGCGALDomain3D(const mshr::CSGGeometry &csg)
+  CSGCGALDomain3D::CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg)
       : impl(new CSGCGALDomain3DImpl)
     {
       parameters = default_parameters();
 
-      if (csg.dim() != 3)
+      if (csg->dim() != 3)
       {
         dolfin::dolfin_error("CSGCGALDomain3D.cpp",
                              "Creating polyhedral domain",
-                             "Geometry has dimension %d, expected 3", csg.dim());
+                             "Geometry has dimension %d, expected 3", csg->dim());
       }
 
-      convert(csg, impl->p);
+      convert(*csg, impl->p);
 
     }
     //-----------------------------------------------------------------------------
