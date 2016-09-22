@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -125,7 +125,7 @@ void SurfaceConsistency::filterFacets(const std::vector<std::array<std::size_t, 
       edge_map[e] = i;
       prev = *vit;
     }
-    
+
     skip.insert(i);
   }
 
@@ -265,7 +265,7 @@ void SurfaceConsistency::orient_component(std::vector<std::array<std::size_t, 3>
     {
       counter++;
       visited.insert(current);
-      
+
       for (std::size_t j = 0; j < 3; j++)
       {
         auto edge = std::make_pair(std::min(current_facet[j], current_facet[(j+1)%3]), std::max(current_facet[j], current_facet[(j+1)%3]));
@@ -277,7 +277,7 @@ void SurfaceConsistency::orient_component(std::vector<std::array<std::size_t, 3>
         if (opposite != std::numeric_limits<std::size_t>::max() && visited.count(opposite) == 0)
         {
           dolfin_assert(opposite != current);
-          
+
           std::array<std::size_t, 3>& opposite_facet = facets[opposite];
           for (std::size_t k = 0; k < 3; k++)
           {
@@ -299,5 +299,65 @@ void SurfaceConsistency::orient_component(std::vector<std::array<std::size_t, 3>
   }
   log(dolfin::TRACE, "Flipped %u triangles", flipped);
 }
+
+std::size_t SurfaceConsistency::remove_null_facets(std::vector<std::array<std::size_t, 3>>& facets)
+{
+  std::size_t counter = 0;
+
+  std::vector<std::array<std::size_t, 3>>::iterator it = facets.begin();
+
+  while (it != facets.end())
+  {
+    const std::array<std::size_t, 3>& f = *it;
+    if (f[0] == f[1] || f[0] == f[2] || f[1] == f[2])
+    {
+      *it = facets.back();
+      facets.pop_back();
+      counter++;
+    }
+    else
+      it++;
+  }
+
+  return counter;
 }
 
+std::size_t SurfaceConsistency::remove_isolated_vertices(std::vector<std::array<double, 3>>& vertices,
+                                                         std::vector<std::array<std::size_t, 3>>& facets)
+{
+  std::size_t counter = 0;
+  std::vector<bool> is_connected(vertices.size());
+  std::fill(is_connected.begin(), is_connected.end(), false);
+  for (const std::array<std::size_t, 3>& f : facets)
+  {
+    is_connected[f[0]] = true;
+    is_connected[f[1]] = true;
+    is_connected[f[2]] = true;
+  }
+
+  for (std::size_t i_ = 0; i_ < is_connected.size(); i_++)
+  {
+    // Need to do this in reverse order, so the vertices with higher index is
+    // processed first to avoid invalidating the
+    const std::size_t i = is_connected.size()-i_-1;
+
+    if (!is_connected[i])
+    {
+      vertices.erase(vertices.begin()+i);
+
+      for (std::array<std::size_t, 3>& f : facets)
+      {
+        if (f[0] > i) f[0]--;
+        if (f[1] > i) f[1]--;
+        if (f[2] > i) f[2]--;
+      }
+
+      counter++;
+    }
+  }
+
+  return counter;
+}
+
+
+}

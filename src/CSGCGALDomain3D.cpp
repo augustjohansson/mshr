@@ -627,14 +627,6 @@ namespace
         log(dolfin::TRACE, "Done reading file");
       }
 
-      if (s->debug_dump != "")
-      {
-        log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
-        mshr::OFFFileReader::write(s->debug_dump,
-                                   vertices,
-                                   facets);
-      }
-
       if (s->flip_facets)
       {
         log(dolfin::TRACE, "Flipping facets");
@@ -656,6 +648,19 @@ namespace
 
       if (s->repair)
       {
+        {
+          const std::size_t removed = mshr::SurfaceConsistency::remove_null_facets(facets);
+          if (removed > 0)
+            log(dolfin::TRACE, "Removed %u degenerated facets", removed);
+        }
+
+        {
+          const std::size_t removed = mshr::SurfaceConsistency::remove_isolated_vertices(vertices, facets);
+          if (removed > 0)
+            log(dolfin::TRACE, "Removed %u isolated vertices", removed);
+        }
+
+
         // TODO: Orient all components
         mshr::SurfaceConsistency::orient_component(facets, 0);
         // std::size_t start_facet = s->first_facet;
@@ -686,6 +691,15 @@ namespace
       // std::cout << std::endl;
 
     } // end read from file
+
+    if (s->debug_dump != "")
+    {
+      log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
+      mshr::OFFFileReader::write(s->debug_dump,
+                                 vertices,
+                                 facets);
+    }
+
 
     // Create the polyhedron
     BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
