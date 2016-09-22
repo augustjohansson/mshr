@@ -76,7 +76,7 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
       cell_size = 2.0*min_radius/resolution;
     }
     log(dolfin::TRACE, "Request cell size: %f", cell_size);
-    generator.parameters["mesh_resolution"] = -1;
+    generator.parameters["mesh_resolution"] = -1.0;
     generator.parameters["cell_size"] = cell_size;
 
     std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry));
