@@ -1,4 +1,4 @@
-// Copyright (C) 2015 Benjamin Kehlet
+// Copyright (C) 2015-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -18,21 +18,21 @@
 
 #include <mshr/SurfaceReconstruction.h>
 #include <dolfin/log/log.h>
+#include <dolfin/common/constants.h>
 
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
-#include <CGAL/Polyhedron_3.h>
-#include <CGAL/IO/Polyhedron_iostream.h>
 #include <CGAL/Surface_mesh_default_triangulation_3.h>
 #include <CGAL/make_surface_mesh.h>
 #include <CGAL/Implicit_surface_3.h>
-#include <CGAL/IO/output_surface_facets_to_polyhedron.h>
 #include <CGAL/Poisson_reconstruction_function.h>
 #include <CGAL/Point_with_normal_3.h>
 #include <CGAL/property_map.h>
-#include <CGAL/IO/read_xyz_points.h>
 #include <CGAL/compute_average_spacing.h>
+
+#include <CGAL/Surface_mesh.h>
+#include <CGAL/Polygon_mesh_processing/remesh.h>
 
 // Based on CGAL/Surface_reconstruction_points_3/poisson_reconstruction_example.cpp
 typedef CGAL::Exact_predicates_inexact_constructions_kernel Kernel;
@@ -42,7 +42,6 @@ typedef Kernel::Vector_3 Vector;
 typedef CGAL::Point_with_normal_3<Kernel> Point_with_normal;
 typedef Kernel::Sphere_3 Sphere;
 typedef std::vector<Point_with_normal> PointList;
-typedef CGAL::Polyhedron_3<Kernel> Polyhedron;
 typedef CGAL::Poisson_reconstruction_function<Kernel> Poisson_reconstruction_function;
 typedef CGAL::Surface_mesh_default_triangulation_3 STr;
 typedef CGAL::Surface_mesh_complex_2_in_triangulation_3<STr> C2t3;
@@ -58,20 +57,19 @@ namespace
 {
 
 template <class Vertex_handle>
-int get_vertex_index(std::vector<std::array<double, 3>>& vertices,
-                     Vertex_handle vh,
-                     std::map<Vertex_handle,
-                     int>& V,
-                     int& inum)
+std::size_t get_vertex_index(std::vector<std::array<double, 3>>& vertices,
+                             Vertex_handle vh,
+                             std::map<Vertex_handle, std::size_t>& V,
+                             std::size_t& inum)
 {
-  typedef typename std::map<Vertex_handle, int>::iterator map_iterator;
+  typedef typename std::map<Vertex_handle, std::size_t>::iterator map_iterator;
   std::pair<map_iterator,bool> insert_res = V.insert( std::make_pair(vh,inum) );
   if ( insert_res.second )
   {
     typename Tr::Point p = static_cast<typename Tr::Point>(vh->point());
-    vertices.push_back({CGAL::to_double(p[0]),
-          CGAL::to_double(p[1]),
-          CGAL::to_double(p[2])});
+    vertices.push_back({ {CGAL::to_double(p[0]),
+                          CGAL::to_double(p[1]),
+                          CGAL::to_double(p[2])} });
     ++inum;
   }
   return insert_res.first->second;
@@ -154,17 +152,17 @@ void export_triangulation(const C2t3& c2t3,
   bool regular_orientation = (Z * normal >= 0);
 
   // used to set indices of vertices
-  std::map<Vertex_handle, int> V;
-  int inum = 0;
+  std::map<Vertex_handle, std::size_t> V;
+  std::size_t inum = 0;
 
   for(typename std::set<Facet>::const_iterator fit =
         oriented_set.begin();
       fit != oriented_set.end();
       ++fit)
   {
-    int indices[3];
-    int index = 0;
-    for (int i=0; i<3; i++)
+    std::size_t indices[3];
+    std::size_t index = 0;
+    for (std::size_t i = 0; i<3; i++)
     {
       indices[index++] = get_vertex_index(vertices,
                                           fit->first->vertex(tr.vertex_triple_index(fit->second, i)),
@@ -172,12 +170,15 @@ void export_triangulation(const C2t3& c2t3,
                                           inum);
     }
 
-    facets.push_back({ indices[0],
-          regular_orientation ? indices[1] : indices[2],
-          regular_orientation ? indices[2] : indices[1] });
+    facets.push_back({ {indices[0],
+                       regular_orientation ? indices[1] : indices[2],
+                       regular_orientation ? indices[2] : indices[1]} });
   }
 }
 }
+
+namespace mshr
+{
 //-----------------------------------------------------------------------------
 void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
                                               const std::vector<std::size_t>& facets,
@@ -229,7 +230,7 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
   }
   // Computes average spacing
   log(dolfin::TRACE, "Compute average spacing");
-  FT average_spacing = CGAL::compute_average_spacing(points.begin(), points.end(),
+  FT average_spacing = CGAL::compute_average_spacing<CGAL::Sequential_tag>(points.begin(), points.end(),
                                                      6 /* knn = 1 ring */);
   // Gets one point inside the implicit surface
   // and computes implicit function bounding sphere radius.
@@ -265,4 +266,105 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
                        reconstructed_vertices,
                        reconstructed_facets);
 }
+  //-----------------------------------------------------------------------------
+void SurfaceReconstruction::remesh(double edge_length,
+                                   double sharp_edge_tolerance,
+                                   const std::vector<double>& vertices,
+                                   const std::vector<std::size_t>& facets,
+                                   std::vector<std::array<double, 3>>& remeshed_vertices,
+                                   std::vector<std::array<std::size_t, 3>>& remeshed_facets)
+{
+  typedef CGAL::Surface_mesh<Point> Surface_mesh;
+  typedef Surface_mesh::Vertex_index Vertex_index;
+  typedef Surface_mesh::Face_index Face_index;
+  typedef Surface_mesh::Edge_index Edge_index;
+  typedef Surface_mesh::Halfedge_index Halfedge_index;
+  typedef boost::graph_traits<Surface_mesh>::face_descriptor face_descriptor;
+  typedef boost::graph_traits<Surface_mesh>::edge_descriptor edge_descriptor;
 
+  namespace Parameters = CGAL::Polygon_mesh_processing::parameters;
+
+  Surface_mesh m;
+  std::vector<Vertex_index> v_index_mapping;
+  v_index_mapping.reserve(vertices.size());
+  for (std::size_t i = 0; i < vertices.size(); i += 3)
+  {
+    v_index_mapping.push_back(m.add_vertex(Point(vertices[i], vertices[i+1], vertices[i+2])));
+  }
+
+  for (std::size_t i = 0; i < facets.size(); i += 3)
+  {
+    m.add_face(v_index_mapping[facets[i]],
+               v_index_mapping[facets[i+1]],
+               v_index_mapping[facets[i+2]]);
+  }
+
+  // Collect edges that should be protected during remeshing
+  const double cos_tolerance = cos(2*DOLFIN_PI*sharp_edge_tolerance/360);
+
+  Surface_mesh::Property_map<edge_descriptor, bool> edge_constrained_map =
+    m.add_property_map<edge_descriptor, bool>("e:is_constrained", false).first;
+
+  std::size_t num_protected = 0;
+  if (sharp_edge_tolerance > 0)
+  {
+    Surface_mesh::Property_map<face_descriptor, Vector> fnormals =
+      m.add_property_map<face_descriptor, Vector>("f:normals", CGAL::NULL_VECTOR).first;
+
+    CGAL::Polygon_mesh_processing::compute_face_normals(m, fnormals);
+
+    for (Edge_index e : m.edges())
+    {
+      Halfedge_index h = e.halfedge();
+      Face_index f1 = m.face(h);
+      Face_index f2 = m.face(m.opposite(h));
+      const Vector& n1 = fnormals[f1];
+      const Vector& n2 = fnormals[f2];
+
+      if (n1*n2 < cos_tolerance)
+      {
+        edge_constrained_map[e] = true;
+        num_protected++;
+      }
+    }
+
+    m.remove_property_map(fnormals);
+
+    dolfin::log(dolfin::TRACE,
+                "Number of protected edges: %u", num_protected);
+  }
+
+  // Remeshing
+  CGAL::Polygon_mesh_processing::isotropic_remeshing(faces(m),
+                                                     edge_length,
+                                                     m,
+                                                     Parameters::edge_is_constrained_map(edge_constrained_map)
+    );
+
+  remeshed_vertices.clear();
+  remeshed_facets.clear();
+
+  std::vector<std::size_t> vertex_index_mapping;
+  vertex_index_mapping.resize(m.num_vertices());
+  int i = 0;
+  for(Vertex_index vd : m.vertices())
+  {
+    const Point& p = m.point(vd);
+    remeshed_vertices.push_back({{CGAL::to_double(p[0]), CGAL::to_double(p[1]), CGAL::to_double(p[2])}});
+    vertex_index_mapping[vd] = i;
+    i++;
+  }
+
+  for (Face_index f : m.faces())
+  {
+    const Halfedge_index h = m.halfedge(f);
+    const Halfedge_index h_next = m.next(h);
+    const Halfedge_index h_next_next = m.next(h_next);
+
+    remeshed_facets.push_back({{vertex_index_mapping[m.source(h)],
+                                vertex_index_mapping[m.source(h_next)],
+                                vertex_index_mapping[m.source(h_next_next)]}});
+  }
+}
+
+} // end namespace mshr

@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -38,7 +38,8 @@ namespace
 void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
 {
   // Clear mesh
-  dolfinmesh.clear();
+  // dolfin::Mesh::clear has been removed
+  // dolfinmesh.clear();
 
   // Create and initialize mesh editor
   dolfin::MeshEditor mesh_editor;
@@ -47,11 +48,11 @@ void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
 
   const int offset = tetgenmesh.firstnumber;
 
-  for (int i = 0; i < tetgenmesh.numberofpoints; i++) 
+  for (int i = 0; i < tetgenmesh.numberofpoints; i++)
   {
 
-    dolfin::Point p(tetgenmesh.pointlist[i * 3], 
-                    tetgenmesh.pointlist[i * 3 + 1], 
+    dolfin::Point p(tetgenmesh.pointlist[i * 3],
+                    tetgenmesh.pointlist[i * 3 + 1],
                     tetgenmesh.pointlist[i * 3 + 2]);
     mesh_editor.add_vertex(i, p);
   }
@@ -60,7 +61,7 @@ void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
   mesh_editor.init_cells(tetgenmesh.numberoftetrahedra);
   dolfin_assert(tetgenmesh.numberofcorners == 4);
 
-  for (int i = 0; i < tetgenmesh.numberoftetrahedra; i++) 
+  for (int i = 0; i < tetgenmesh.numberoftetrahedra; i++)
   {
     mesh_editor.add_cell(i,
                          tetgenmesh.tetrahedronlist[i*4 + 0]-offset,
@@ -142,17 +143,17 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain) c
 
     for (std::size_t i = 0; i*3 < facets->size(); i++)
     {
-      tetgenio::facet *f = &in.facetlist[i];
-      f->numberofpolygons = 1;
-      f->polygonlist = new tetgenio::polygon[f->numberofpolygons];
-      f->numberofholes = 0;
-      f->holelist = NULL;
-      tetgenio::polygon *p = &f->polygonlist[0];
-      p->numberofvertices = 3;
-      p->vertexlist = new int[p->numberofvertices];
-      p->vertexlist[0] = (*facets)[i*3];
-      p->vertexlist[1] = (*facets)[i*3+1];
-      p->vertexlist[2] = (*facets)[i*3+2];
+      tetgenio::facet& f = in.facetlist[i];
+      f.numberofpolygons = 1;
+      f.polygonlist = new tetgenio::polygon[f.numberofpolygons];
+      f.numberofholes = 0;
+      f.holelist = NULL;
+      tetgenio::polygon& p = f.polygonlist[0];
+      p.numberofvertices = 3;
+      p.vertexlist = new int[p.numberofvertices];
+      p.vertexlist[0] = (*facets)[i*3];
+      p.vertexlist[1] = (*facets)[i*3+1];
+      p.vertexlist[2] = (*facets)[i*3+2];
     }
   }
 

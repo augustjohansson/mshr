@@ -17,7 +17,7 @@
 //
 
 #include <mshr/STLFileReader.h>
-#include "Point3FuzzyStrictlyLess.h"
+#include "FuzzyPointLocator.h"
 
 #include <dolfin/geometry/Point.h>
 #include <dolfin/common/constants.h>
@@ -36,7 +36,7 @@
 #include <algorithm>
 #include <string>
 #include <map>
-
+#include <math.h> 
 namespace
 {
 inline double strToDouble(const std::string& s)
@@ -51,56 +51,14 @@ inline double strToDouble(const std::string& s)
 // get next line of file and trim away whitespace
 inline void get_next_line(std::ifstream& file, std::string& line, std::size_t &lineno)
 {
-  std::getline(file, line);
-  boost::algorithm::trim(line);
-  lineno++;
-}
-
-
-/*
-  inline double closest_vertices(const std::map<std::array<double, 3>,std::size_t>& vertices)
+  // Skip white
+  do
   {
-    std::cout << "Computing closest vertices (map)" << std::endl;
-    double min_distance = std::numeric_limits<double>::max();
-    std::array<double, 3> a;
-    std::array<double, 3> b;
-    std::size_t counter = 0;
-    for (auto v1 = vertices.begin(); v1 != vertices.end(); v1++)
-    {
-      if (counter % 1000 == 0)
-        std::cout << counter << std::endl;
-
-      auto v2 = v1;
-      v2++;
-      std::size_t counter2 = 0;
-      for (;v2 != vertices.end(); v2++)
-      {
-        const double d = std::pow( v1->first[0] - v2->first[0], 2 ) + std::pow( v1->first[1]- v2->first[1], 2)
-          + std::pow( v1->first[2]- v2->first[2], 2);
-        if (d < min_distance)
-        {
-          min_distance = d;
-          a = v1->first;
-          b = v2->first;
-
-        }
-        min_distance = std::min(min_distance, d);
-
-        counter2++;
-      }
-
-      counter++;
-    }
-
-    std::cout << std::scientific << "Min distance: " << min_distance << std::endl;
-    std::cout << "Equal: " << (a == b ? "True" : "False") << std::endl;
-    int tmp;
-    std::cin >> tmp;
-
-    return min_distance;
+    std::getline(file, line);
+    boost::algorithm::trim(line);
+    lineno++;
+  } while (file.good() && line.size() == 0);
 }
-*/
-
 
 } // end anonymous namespace
 //-----------------------------------------------------------------------------
@@ -114,7 +72,7 @@ void STLFileReader::read(const std::string filename,
 
   dolfin::log(dolfin:: TRACE, "Reading surface from %s ", filename.c_str());
 
-  vertices.clear();
+  // vertices.clear();
   facets.clear();
 
   typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
@@ -127,8 +85,8 @@ void STLFileReader::read(const std::string filename,
                          "Failed to open file");
   }
 
-  std::map<std::array<double, 3>, std::size_t, Point3FuzzyStrictlyLess<std::array<double, 3> > > vertex_map;
-  // std::map<std::array<double, 3>, std::size_t> vertex_map;
+  FuzzyPointMap vertex_map(1e-10);
+
   std::string line;
   std::size_t lineno = 0;
   const boost::char_separator<char> sep(" ");
@@ -239,16 +197,9 @@ void STLFileReader::read(const std::string filename,
 
       const std::array<double, 3> vertex = {{x, y, z}};
 
-      // TODO: Use std::map::find()
-      // (to avoid two queries)
-      if (vertex_map.count(vertex) > 0)
-        v_indices[counter] = vertex_map[vertex];
-      else
-      {
-        vertex_map[vertex] = vertices.size();
-        v_indices[counter] = vertices.size();
-        vertices.push_back(vertex);
-      }
+      // Insert point and get index. vertex_map takes care of merging close
+      // vertices
+      v_indices[counter] = vertex_map.insert_point(vertex);
 
       // Get next line
       get_next_line(file, line, lineno);
@@ -282,9 +233,9 @@ void STLFileReader::read(const std::string filename,
     if (has_normal)
     {
       // Compute normal
-      const dolfin::Point v1(3, vertices[v_indices[0]].data());
-      const dolfin::Point v2(3, vertices[v_indices[1]].data());
-      const dolfin::Point v3(3, vertices[v_indices[2]].data());
+      const dolfin::Point v1(3, vertex_map[v_indices[0]].data());
+      const dolfin::Point v2(3, vertex_map[v_indices[1]].data());
+      const dolfin::Point v3(3, vertex_map[v_indices[2]].data());
 
       const dolfin::Point a = v2-v1;
       const dolfin::Point b = v3-v1;
@@ -317,10 +268,68 @@ void STLFileReader::read(const std::string filename,
   }
   ++tok_iter;
 
+  vertices = vertex_map.get_points();
+
   // TODO: Check name of solid
   dolfin::log(dolfin::TRACE, "Done reading surface");
 
   // closest_vertices(vertex_map);
+}
+void STLFileReader::write(const std::string filename,
+                         std::vector<std::array<double, 3> >& vertices,
+                         std::vector<std::array<std::size_t, 3> >& facets)
+{
+
+    std::ofstream file(filename);
+    file.precision(6);
+
+    if (!file.is_open())
+    {
+       dolfin::dolfin_error("STLFileReader.cpp",
+                         "open file to write stl data",
+                         "Failed to open file");
+    }
+
+    file << "solid "<< filename << std::endl;
+    
+
+    
+    
+    for (const std::array<std::size_t, 3>& f : facets)
+    {
+
+       std::array<double,3> n;
+       float vec1x,vec1y,vec1z;
+       float vec2x,vec2y,vec2z;
+       float size;
+      
+       std::array<double, 3>& v0 = vertices[f[0]];
+       std::array<double, 3>& v1 = vertices[f[1]];
+       std::array<double, 3>& v2 = vertices[f[2]];
+       
+       vec1x = v1[0] - v0[0];
+       vec1y = v1[1] - v0[1];
+       vec1z = v1[2] - v0[2];
+
+       vec2x = v2[0] - v0[0];
+       vec2y = v2[1] - v0[1];
+       vec2z = v2[2] - v0[2];
+       
+       n[0] = vec1y*vec2z-vec1z*vec2y;
+       n[1] = vec1z*vec2x-vec1x*vec2z;
+       n[2] = vec1x*vec2y-vec1y*vec2x; 		
+       size = sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+
+       file << "facet normal " << n[0]/size << " " << n[1]/size  << " " << n[2]/size <<std::endl;
+       file << "outer loop"<< std::endl;
+       file << "\t" << "vertex " << v0[0] << " " << v0[1]<< " " << v0[2] << std::endl;
+       file << "\t" << "vertex " << v1[0] << " " << v1[1]<< " " << v1[2] << std::endl;
+       file << "\t" << "vertex " << v2[0] << " " << v2[1]<< " " << v2[2] << std::endl;
+       file <<"endloop" << std::endl;
+       file <<"endfacet"<< std::endl;
+    }
+    file << "endsolid"  << std::endl;
+
 }
 
 }

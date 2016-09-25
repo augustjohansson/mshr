@@ -31,7 +31,14 @@ namespace mshr
                             const std::vector<std::size_t>& facets,
                             std::vector<std::array<double, 3>>& reconstructed_vertices,
                             std::vector<std::array<std::size_t, 3>>& reconstruct_facets,
-      double expansion);
+                            double expansion);
+
+    static void remesh(double edge_length,
+                       double sharp_edge_tolerance,
+                       const std::vector<double>& vertices,
+                       const std::vector<std::size_t>& facets,
+                       std::vector<std::array<double, 3>>& remeshed_vertices,
+                       std::vector<std::array<std::size_t, 3>>& remeshed_facets);
   };
 
 }

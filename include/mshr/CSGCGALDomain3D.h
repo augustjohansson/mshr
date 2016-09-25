@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -52,7 +52,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   CSGCGALDomain3D();
 
   /// @brief Construct polyhedron from CSG geometry
-  CSGCGALDomain3D(const mshr::CSGGeometry &csg);
+  CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg);
 
   CSGCGALDomain3D(const std::vector<std::array<double, 3>>& vertices,
                   const std::vector<std::array<std::size_t, 3>>& facets);
@@ -88,7 +88,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   std::pair<double, double> facet_area_minmax() const;
 
   /// @brief get length of shortest edge
-  double shortest_edge() const;
+  std::pair<double, double> edge_length_range() const;
 
   /// @brief count edges with squared length shorter than tolerance
   std::size_t num_short_edges(double tolerance) const;
@@ -103,6 +103,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Save polyhedron to off file
   /// @param filename Filename to write to
   void save_off(std::string filename) const;
+
+  void save(std::string filename) const;
 
   // TODO: Define iterators to be more memory friendly
 
@@ -157,7 +159,17 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// A hole is a connected sequence of boundary edges
   std::size_t num_holes() const;
 
-  std::size_t num_disconnected_parts() const;
+  ///  Disconnected components are parts of the polyhedron that can not be
+  ///  reached through adjacent entities.
+  std::size_t num_disconnected_components() const;
+
+  /// Keep only the n largest disconnected components. Returns the number of
+  /// components removed.
+  std::size_t keep_largest_components(std::size_t n);
+
+  /// get the axis aligned bounding box of the polyhedron, represented as min and
+  /// max points
+  std::pair<dolfin::Point, dolfin::Point> get_aabb() const;
 
   /// @brief Close and triangulate all holes. Experimental.
   void close_holes();
@@ -167,8 +179,25 @@ class CSGCGALDomain3D : public CSGPrimitive3D
 
   void list_hole(std::size_t hole) const;
 
+  double sharpest_edge() const;
+  std::size_t num_sharp_edges(double tolerance) const;
+
+  void smooth_taubin(std::size_t iterations=3);
+  void smooth_laplacian(double c=1.0);
+
+  /// Do a simple center vertex refinement
+  /// Note: This decreases the triangle quality
+  void refine_center_vertex();
+
+  /// Refine by splitting all edges
+  void refine_edge_split();
+
   // @brief Reconstruct surface from point set. Experimental
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface(double expansion=0.0) const;
+
+  // @brief Isotropic remeshing. Experimental
+  std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
+                                                  double sharp_edge_tolerance=60) const;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;

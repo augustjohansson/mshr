@@ -1,11 +1,11 @@
 project( MSHR )
 set(MSHR_VERSION_RELEASE 0)
-set(MSHR_VERSION_MAJOR "1")
-set(MSHR_VERSION_MINOR "7")
+set(MSHR_VERSION_MAJOR "2016")
+set(MSHR_VERSION_MINOR "2")
 set(MSHR_VERSION_MICRO "0")
 set(MSHR_VERSION "${MSHR_VERSION_MAJOR}.${MSHR_VERSION_MINOR}.${MSHR_VERSION_MICRO}")
 if (NOT MSHR_VERSION_RELEASE)
-  set(MSHR_VERSION "${MSHR_VERSION}dev")
+  set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
 
 ########################## Initialize cmake ############################
@@ -25,7 +25,7 @@ if ( COMMAND cmake_policy )
 endif()
 
 # Borrow some cmake modules from cgal
-set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL-4.6.3/cmake/modules")
+set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL-4.8.1/cmake/modules")
 
 # Helper macro for testing if particular value is contained in list
 # Taken from http://www.cmake.org/Wiki/CMakeMacroListOperations#LIST_CONTAINS
@@ -51,7 +51,7 @@ endif()
 
 # Prevent FindBoost.cmake from looking for system Boost{foo}.cmake files
 set(Boost_NO_BOOST_CMAKE true)
-find_package( Boost REQUIRED system filesystem program_options )
+find_package( Boost REQUIRED system filesystem program_options thread )
 
 include_directories("${Boost_INCLUDE_DIRS}")
 
@@ -82,16 +82,16 @@ find_package(DOLFIN REQUIRED)
 include_directories(${DOLFIN_PYTHON_INCLUDE_DIRS})
 include(${DOLFIN_USE_FILE})
 
-# If MSHR_ENABLE_VTK is defined (ie. on the command line), it will
-# take precedence. Otherwise, mshr, will check if Dolfin is configured
-# with VTK and do the same.
 LIST_CONTAINS(DOLFIN_HAS_VTK "-DHAS_VTK" ${DOLFIN_CXX_DEFINITIONS})
-if ( MSHR_ENABLE_VTK OR
-    (NOT DEFINED MSHR_ENABLE_VTK AND DOLFIN_HAS_VTK) )
+option(MSHR_ENABLE_VTK "Build mshr with suport for vtk file reading and writing" ON)
+if ( MSHR_ENABLE_VTK )
   find_package(VTK)
   if (VTK_FOUND)
+    message(STATUS "Found VTK")
     add_definitions( -DMSHR_HAS_VTK )
     include(${VTK_USE_FILE})
+  else()
+    message(STATUS "VTK not found")
   endif()
 endif()
 
@@ -122,7 +122,7 @@ include_directories( BEFORE include )
 file( GLOB_RECURSE SOURCES src/*.cpp )
 
 add_library(mshr SHARED ${SOURCES})
-add_dependencies( mshr CGAL-4.6.3 )
+add_dependencies( mshr CGAL-4.8.1 )
 
 # Append the library version information to the library target properties
 option(MSHR_WITH_LIBRARY_VERSION "Build with library version information." ON)
@@ -166,18 +166,36 @@ endif()
 
 export(PACKAGE mshr)
 
-add_executable( mshrable app/mshrable.cpp )
-target_link_libraries( mshrable mshr
-                                ${DOLFIN_LIBRARIES}
-                                ${Boost_LIBRARIES}
-                     )
+target_link_libraries( mshr
+  ${DOLFIN_LIBRARIES}
+  ${Boost_LIBRARIES}
+  )
 
-# install library and app
-install(TARGETS mshr mshrable
+# install library
+install(TARGETS mshr
   RUNTIME DESTINATION ${INSTALL_BIN_DIR}
   LIBRARY DESTINATION ${INSTALL_LIB_DIR}
   ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
-)
+  )
+
+option(ENABLE_MSHRABLE "Enable building the command line client, mshrable" ON)
+if (ENABLE_MSHRABLE)
+  add_executable( mshrable app/mshrable.cpp )
+  target_link_libraries( mshrable
+    mshr
+    ${DOLFIN_LIBRARIES}
+    ${Boost_LIBRARIES}
+    )
+
+  # install app
+  install(TARGETS mshrable
+    RUNTIME DESTINATION ${INSTALL_BIN_DIR}
+    LIBRARY DESTINATION ${INSTALL_LIB_DIR}
+    ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
+    )
+else()
+    message(STATUS "Disabling building command line client mshrable")
+endif()
 
 # install header files
 install(DIRECTORY include/ DESTINATION ${INSTALL_INCLUDE_DIR})

@@ -1,4 +1,4 @@
-// Copyright (C) 2014 Benjamin Kehlet
+// Copyright (C) 2014 Benjamin Kehlet & 2016 Lars Magnus Valnes
 //
 // This file is part of mshr.
 //
@@ -37,6 +37,9 @@ public:
   /// @param vertices array to return vertices in
   /// @param facets array to return facets in as indices to the vertex array
   static void read(const std::string filename, 
+                   std::vector<std::array<double, 3> >& vertices,
+                   std::vector<std::array<std::size_t, 3> >& facets);
+  static void write(const std::string filename, 
                    std::vector<std::array<double, 3> >& vertices,
                    std::vector<std::array<std::size_t, 3> >& facets);
 };

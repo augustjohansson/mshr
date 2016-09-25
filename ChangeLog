@@ -1,3 +1,5 @@
+2016.1.0 [2016-06-23]
+ - Major improvements, in particular boundary conditions
 1.6.0 [2015-07-28]
  - Upgrade to CGAL 4.6
  - Add more demos

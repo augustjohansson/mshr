@@ -49,7 +49,7 @@ void make_multicomponent_mesh_3_impl(C3T3& c3t3,
   // std::cout << "Number of vertices after features: " << c3t3.triangulation().number_of_vertices() << std::endl;
   
   // Inserts points from all connected components to the mesh
-  CGAL::internal::Mesh_3::init_c3t3(c3t3, domain, criteria);
+  CGAL::internal::Mesh_3::init_c3t3(c3t3, domain, criteria, 0);
   // std::cout << "Number of vertices before meshing: " << c3t3.triangulation().number_of_vertices() << std::endl;
   
   // Build mesher and launch refinement process

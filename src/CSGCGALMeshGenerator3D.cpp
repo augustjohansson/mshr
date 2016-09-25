@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -26,11 +26,11 @@
 #include <dolfin/mesh/MeshEditor.h>
 #include <dolfin/mesh/MeshPartitioning.h>
 
+#include <chrono>
+#include <thread>
 #include <memory>
 
 #define CGAL_NO_DEPRECATED_CODE
-#define CGAL_MESH_3_VERBOSE
-//#define PROTECTION_DEBUG
 
 #define CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX
 #define CGAL_MESH_3_NO_DEPRECATED_C3T3_ITERATORS
@@ -73,8 +73,27 @@ typedef CGAL::Mesh_criteria_3<Tr> Mesh_criteria;
 
 namespace
 {
+//-----------------------------------------------------------------------------
+// Repeatedly output some data from the triangulation. Return when the mutex is
+// released.
+void output_num_vertices(Tr& triangulation, std::timed_mutex& mutex)
+{
+  std::chrono::seconds timeout(1);
 
-
+  while (!mutex.try_lock_for(timeout))
+  {
+    // Be carefull to only call functions which are thread safe.
+    // Inspecting the triangulation data structure reveals that both
+    // Tr::number_of_vertices() and Tr::number_of_cells() just reads an
+    // int. Both Tr::number_of_finite_cells and
+    // Tr::number_of_finite_vertices() count by iterating through the data
+    // (which creates a race condition).
+    dolfin::log(dolfin::PROGRESS,
+                "Generating mesh: Currently approx. %ld vertices and %ld cells",
+                triangulation.number_of_vertices(),
+                triangulation.number_of_cells());
+  }
+}
 //-----------------------------------------------------------------------------
 void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
 {
@@ -98,7 +117,10 @@ void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
   }
 
   // Create and initialize mesh editor
-  mesh.clear();
+
+  // dolfin::Mesh::clear has been removed
+  // mesh.clear();
+
   dolfin::MeshEditor mesh_editor;
   mesh_editor.open(mesh, 3, 3);
   mesh_editor.init_vertices(vertex_id_map.size());
@@ -183,7 +205,7 @@ struct Copy_polyhedron_to
 private:
   const mshr::CSGCGALDomain3D& _in_poly;
   const bool flip;
-}; 
+};
 
 static void convert_to_inexact(const mshr::CSGCGALDomain3D &exact_domain,
                                MeshPolyhedron_3 &inexact_domain,
@@ -295,24 +317,33 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
     {
       log(dolfin::TRACE, "Detecting sharp features");
 
-      //const int feature_threshold = parameters["feature_threshold"];
-      domain.detect_features();
+      const double feature_threshold = parameters["feature_threshold"];
+      domain.detect_features(feature_threshold);
     }
 
     // Mesh generation
     log(dolfin::TRACE, "Generating mesh");
     C3t3 c3t3;
-    make_multicomponent_mesh_3_impl<C3t3>(c3t3,
-                                          domain,
-                                          *criteria,
-                                          CGAL::parameters::no_exude(),
-                                          CGAL::parameters::no_perturb(),
-                                          CGAL::parameters::no_odt(),
-                                          CGAL::parameters::no_lloyd(),
-                                          true);
+    {
+      std::timed_mutex mutex;
+      mutex.lock();
+      std::thread output_thread(output_num_vertices,
+                                std::ref(c3t3.triangulation()), std::ref(mutex));
+      dolfin::begin("Generating mesh with CGAL 3D mesh generator");
+      make_multicomponent_mesh_3_impl<C3t3>(c3t3,
+                                            domain,
+                                            *criteria,
+                                            CGAL::parameters::no_exude(),
+                                            CGAL::parameters::no_perturb(),
+                                            CGAL::parameters::no_odt(),
+                                            CGAL::parameters::no_lloyd(),
+                                            true);
+      mutex.unlock();
+      output_thread.join();
+      dolfin::end();
+    }
 
-
-
+    log(dolfin::TRACE, "Done");
     if (parameters["odt_optimize"])
     {
       log(dolfin::TRACE, "Optimizing mesh by odt optimization");

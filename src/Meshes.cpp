@@ -33,7 +33,7 @@ namespace mshr
       return;
     }
 
-    Sphere s(dolfin::Point(0,0,0), 1.0, resolution);
+    std::shared_ptr<Sphere> s(new Sphere(dolfin::Point(0,0,0), 1.0, resolution));
     std::shared_ptr<CSGCGALDomain3D> polyhedral_domain(new CSGCGALDomain3D(s));
 
     TetgenMeshGenerator3D generator;

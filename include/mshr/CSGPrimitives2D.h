@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -54,7 +54,7 @@ namespace mshr
     /// @param c center.
     /// @param r radius.
     /// @param segments number of segments when computing the polygonal approximation
-    Circle(dolfin::Point c, double r, std::size_t segments=32);
+    Circle(dolfin::Point c, double r, std::size_t segments=0);
 
     /// @brief get informal string representation
     /// @param verbose  Verbosity level
@@ -91,7 +91,7 @@ namespace mshr
     /// @param a        the horizontal semi-axis
     /// @param b        the vertical semi-axis
     /// @param segments the resolution when computing polygonal approximation
-    Ellipse(dolfin::Point c, double a, double b, std::size_t segments=32);
+    Ellipse(dolfin::Point c, double a, double b, std::size_t segments=0);
 
     /// @brief get informal string representation
     /// @param verbose  Verbosity level
@@ -155,7 +155,7 @@ namespace mshr
 
     /// @brief Create polygon defined by the given vertices. Vertices must be in counter-clockwise order and free of self-intersections.
     ///
-    /// @param vertices A vector of dolfin::Points. Vertices are copied into the object. 
+    /// @param vertices A vector of dolfin::Points. Vertices are copied into the object.
     Polygon(const std::vector<dolfin::Point>& vertices);
 
     /// @brief get informal string representation
