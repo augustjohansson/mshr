@@ -2732,16 +2732,18 @@ class PolyhedronUtils
     typedef typename Polyhedron_traits::Point_3 Point_3;
     typedef typename Polyhedron_traits::Segment_3 Segment_3;
 
+    std::stringstream ss;
+
     std::vector<std::pair<Facet_handle, Facet_handle> > intersections;
     CGAL::Polygon_mesh_processing::self_intersections(p, std::back_inserter(intersections));
 
     for (const std::pair<Facet_handle, Facet_handle>& iit : intersections)
     {
-      std::cout << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit.first, iit.second) ? "Yes" : "No") << ")" << std::endl;
+      ss << "Intersection (neighbors: " << (facets_are_neighbors<Polyhedron>(iit.first, iit.second) ? "Yes" : "No") << ")" << std::endl;
       const Halfedge_handle h1 = iit.first->halfedge();
       const Halfedge_handle h2 = iit.second->halfedge();
-      print_triangle<Polyhedron>(p, h1);
-      print_triangle<Polyhedron>(p, h2);
+      print_triangle<Polyhedron>(h1);
+      print_triangle<Polyhedron>(h2);
 
       // Compute intersection
 
@@ -2758,19 +2760,19 @@ class PolyhedronUtils
       dolfin_assert(result);
       if (const Segment_3* s = boost::get<Segment_3>(&*result))
       {
-        std::cout << "Segment: " << *s << std::endl;
+        ss << "Segment: " << *s << std::endl;
       }
       else if (const Point_3* p = boost::get<Point_3>(&*result))
       {
-        std::cout << "Point: " << *p << std::endl;
+        ss << "Point: " << *p << std::endl;
       }
       else if (const Triangle_3* t = boost::get<Triangle_3>(&*result))
       {
-        std::cout << "Triangle: " << *t << std::endl;
+        ss << "Triangle: " << *t << std::endl;
       }
       else
       {
-        std::cout << "Polygon" << std::endl;
+        ss << "Polygon" << std::endl;
       }
     }
 
@@ -2987,7 +2989,7 @@ class PolyhedronUtils
       dolfin_assert(P.is_valid());
 
       intersections.clear();
-      CGAL::self_intersect<Polyhedron_traits>(P, std::back_inserter(intersections));
+      CGAL::Polygon_mesh_processing::self_intersections(P, std::back_inserter(intersections));
 
       break;
     }

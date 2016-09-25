@@ -2143,13 +2143,6 @@ void CSGCGALDomain3D::save(std::string filename) const
       const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
       return holes.size();
     }
-  //-----------------------------------------------------------------------------
-    std::size_t CSGCGALDomain3D::num_disconnected_parts() const
-    {
-      std::vector<typename Exact_Polyhedron_3::Vertex_const_handle> parts;
-      mshr::PolyhedronUtils::get_disconnected_components(impl->p,std::back_inserter(parts));
-      return parts.size();
-    }
     //-----------------------------------------------------------------------------
     bool CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
     {
