@@ -2089,80 +2089,12 @@ class PolyhedronUtils
   }
   //-----------------------------------------------------------------------------
   template<typename Polyhedron>
-  static void triangulate_quad_facet(Polyhedron& P,
-                             typename Polyhedron::Halfedge_handle h)
-  {
-    typedef typename Polyhedron::Traits::Triangle_3 Triangle_3;
-
-    // std::cout << "Tringulating quad" << std::endl;
-    dolfin_assert(h->next()->next()->next()->next() == h);
-
-    //P.fill_hole(h);
-
-    if (get_triangle_cos_angle(Triangle_3(h->vertex()->point(),
-                                          h->next()->vertex()->point(),
-                                          h->next()->next()->vertex()->point()),
-                               Triangle_3(h->vertex()->point(),
-                                          h->next()->next()->vertex()->point(),
-                                          h->prev()->vertex()->point())) <
-        get_triangle_cos_angle(Triangle_3(h->next()->vertex()->point(),
-                                          h->next()->next()->vertex()->point(),
-                                          h->prev()->vertex()->point()),
-                               Triangle_3(h->vertex()->point(),
-                                          h->next()->vertex()->point(),
-                                          h->prev()->vertex()->point())))
-    {
-      // The edge should go from h <--> h->next()->next()
-      P.split_facet(h, h->next()->next());
-    }
-    else
-    {
-      // the edge should ho from h->next() <--> h->prev()
-      P.split_facet(h->next(), h->prev());
-    }
-  }
-  //-----------------------------------------------------------------------------
-  template<typename Polyhedron>
-  static void triangulate_5_facet(Polyhedron& P,
-                                  typename Polyhedron::Halfedge_handle h)
-  {
-    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
-    typedef typename Polyhedron::Traits::Triangle_3 Triangle_3;
-
-    double best_quality = 1;
-    Halfedge_handle best_triangle;
-    Halfedge_handle current = h;
-    do
-    {
-      const double candidate_quality = get_triangle_cos_angle(Triangle_3(current->next()->vertex()->point(),
-                                                                   current->next()->next()->vertex()->point(),
-                                                                   current->next()->next()->next()->vertex()->point()),
-                                                        Triangle_3(current->prev()->prev()->vertex()->point(),
-                                                                   current->prev()->vertex()->point(),
-                                                                   current->vertex()->point()));
-      if (candidate_quality < best_quality)
-      {
-        best_triangle = current;
-        best_quality = candidate_quality;
-      }
-
-      current = current->next();
-    } while (current != h);
-
-    //P.fill_hole(h);
-    P.split_facet(best_triangle->next(),
-                  best_triangle->next()->next()->next());
-    P.split_facet(best_triangle->next()->next(), best_triangle);
-  }
-  //-----------------------------------------------------------------------------
-  template<typename Polyhedron>
   static void close_hole(Polyhedron& P,
                          typename Polyhedron::Halfedge_handle h)
   {
     //typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
 
-    // std::cout << "----------- Closing hole --------------------" << std::endl;
     dolfin_assert(P.is_valid(false, 0));
     dolfin_assert(P.is_pure_triangle());
     dolfin_assert(h->is_border());
@@ -2170,12 +2102,10 @@ class PolyhedronUtils
     P.fill_hole(h);
     P.normalize_border();
 
-    // std::cout << "Size of hole: " << h->facet()->facet_degree() << std::endl;
-    // list_hole<Polyhedron>(h);
-
     dolfin_assert(h->facet()->facet_degree() > 2);
 
     // Since the facet may be split, we push the facets to a fifo queue.
+    // Neighbor facets are now not guaranteed to be triangles.
     std::deque<Halfedge_handle> queue;
     queue.push_back(h);
 
@@ -2185,7 +2115,7 @@ class PolyhedronUtils
       const Halfedge_handle current = queue.front();
       queue.pop_front();
 
-      list_hole<Polyhedron>(current);
+      // list_hole<Polyhedron>(current);
 
       dolfin_assert(P.is_valid(false, 0));
       dolfin_assert(halfedge_is_in_polyhedron(P, current));
@@ -2203,14 +2133,6 @@ class PolyhedronUtils
                       !triangles_intersect(get_facet_triangle<Polyhedron>(current),
                                            get_facet_triangle<Polyhedron>(current->prev()->opposite())));
       }
-      else if (current->facet()->facet_degree() == 4)
-      {
-        triangulate_quad_facet(P, current);
-      }
-      /* else if (current->facet()->facet_degree() == 5) */
-      /* { */
-      /*   triangulate_5_facet(P, current); */
-      /* } */
       else
       {
         // std::cout << "Attempting to triangulate in 2D" << std::endl;
@@ -2219,43 +2141,11 @@ class PolyhedronUtils
         {
           dolfin_assert(halfedge_is_in_polyhedron(P, current));
 
-          // if (!center_vertex_triangulation(P, current))
-          // {
-            //std::pair<Halfedge_handle, Halfedge_handle> facets = subdivide_facet(P, current);
-            Halfedge_handle facet = subdivide_facet(P, current);
-            // dolfin_assert(facets.first != Halfedge_handle());
-            // dolfin_assert(facets.second != Halfedge_handle());
+          Halfedge_handle facet = subdivide_facet(P, current);
 
-            queue.push_back(facet->opposite());
-            queue.push_back(facet);
-            //queue.push_back(facets.first);
-            //queue.push_back(facets.second);
-            // }
+          queue.push_back(facet->opposite());
+          queue.push_back(facet);
         }
-
-        /* std::cout << "Points are not coplanar" << std::endl; */
-        /* Polyhedron hole; */
-        /* std::cout << "Compute convex hull" << std::endl; */
-        /* CGAL::convex_hull_3(points.begin(), points.end(), hole); */
-        /* {std::ofstream f("convex_hull.off"); f << hole; } */
-
-        /* // Find intersection polyline */
-        /* std::list<std::vector<Point_3> > intersection_polylines; */
-
-        /* // Search for a common vertex */
-        /* /\* bool found; *\/ */
-        /* /\* Halfedge_handle current = h; *\/ */
-        /* /\* do *\/ */
-        /* /\* { *\/ */
-
-        /* /\*   current = current->next(); *\/ */
-        /* /\* } while (current != h); *\/ */
-
-        /* CGALCSGOperator op; */
-
-        /* std::cout << "Computing union" << std::endl; */
-        /* op(P, hole, std::back_inserter(intersection_polylines), CGALCSGOperator::Join_tag); */
-        /* std::cout << "Done computing union" << std::endl; */
       }
     }
   }
@@ -2291,8 +2181,6 @@ class PolyhedronUtils
       } while (current != h);
     }
 
-    // std::cout << "Number of border triangles: " << border_triangles.size() << std::endl;
-    // std::cout << "Plane fit: " << get_plane_fit<Polyhedron>(h, h)[0] << std::endl;
     dolfin_assert(border_triangles.size() > 4);
 
     // Search for the best dividing segment
@@ -2318,19 +2206,10 @@ class PolyhedronUtils
           Segment_3 current_segment(current_outer->vertex()->point(),
                                     current_inner->vertex()->point());
 
-          /* std::cout << "Checking segment: Segment " << current_segment.source() << ", " << current_segment.target() */
-          /*           << " length: " << current_segment.squared_length() << std::endl; */
-
           // Check that this does not introduce an intersection
           if (!segment_intersects_triangle_set(current_segment, border_triangles))
           {
-            //const double side1_quality = get_plane_fit<Polyhedron>(current_outer, current_inner);
-            //const double side2_quality = get_plane_fit<Polyhedron>(current_inner, current_outer);
-            //const double candidate_quality = std::min(side1_quality, side2_quality);
             const double candidate_quality = evaluate_hole_subdivision<Polyhedron>(current_inner, current_outer);
-            //std::cout << "Plane qualities: " << side1_quality << ", " << side2_quality << std::endl;
-            // std::cout << "Segment " << current_inner->vertex()->point() << ", " << current_outer->vertex()->point() << " : " << candidate_quality << std::endl;
-            // std::cout << "Quality: " << candidate_quality << std::endl;
 
             if (candidate_quality > best_quality)
             {
@@ -2357,114 +2236,27 @@ class PolyhedronUtils
     //           << ", " << best_inner->vertex()->point() << std::endl;
     // std::cout << "Quality: " << best_quality << std::endl;
 
-    /* if (best_quality > .9) */
-    /* { */
-      dolfin_assert(P.is_valid(false, 0));
-      const Halfedge_handle new_diagonal = P.split_facet(best_inner, best_outer);
-      const Point_3& p = new_diagonal->opposite()->vertex()->point();
+    dolfin_assert(P.is_valid(false, 0));
+    const Halfedge_handle new_diagonal = P.split_facet(best_inner, best_outer);
+    const Point_3& p = new_diagonal->opposite()->vertex()->point();
 
-      const Vector_3 new_edge(new_diagonal->opposite()->vertex()->point(),
-                              new_diagonal->vertex()->point());
+    const Vector_3 new_edge(new_diagonal->opposite()->vertex()->point(),
+                            new_diagonal->vertex()->point());
 
-      const int num_segments = static_cast<int>(sqrt(CGAL::to_double(new_edge.squared_length())/max_squared_edge_length)+.5);
+    const int num_segments = static_cast<int>(sqrt(CGAL::to_double(new_edge.squared_length())/max_squared_edge_length)+.5);
 
-      // std::cout << "Num segments: " << num_segments << std::endl;
+    // Note: Don't use std::size_t as 0-1 becomes very large...
+    for (int i = 1; i < num_segments; i++)
+    {
+      //std::cout << "Splitting segment" << std::endl;
+      Halfedge_handle new_segment = P.split_edge(new_diagonal);
+      new_segment->vertex()->point() = p + static_cast<double>(i)/num_segments * new_edge;
+    }
 
-      // Note: Don't use std::size_t as 0-1 becomes very large...
-      for (int i = 1; i < num_segments; i++)
-      {
-        //std::cout << "Splitting segment" << std::endl;
-        Halfedge_handle new_segment = P.split_edge(new_diagonal);
-        new_segment->vertex()->point() = p + static_cast<double>(i)/num_segments * new_edge;
-      }
+    P.normalize_border();
+    dolfin_assert(P.is_valid(false, 0));
 
-      P.normalize_border();
-      dolfin_assert(P.is_valid(false, 0));
-      //return std::make_pair(new_diagonal, new_diagonal->opposite());
-      return new_diagonal;
-    /* } */
-    /* else */
-    /*   //return std::make_pair(Halfedge_handle(), Halfedge_handle()); */
-    /*   return Halfedge_handle(); */
-
-    /* Halfedge_handle v1, v2; */
-    /* best_quality = -1000; */
-
-    /* { */
-    /*   // Candidate 1: best_inner, best_inner->next(), best_outer */
-    /*   std::cout << "Candidate 1" << std::endl; */
-    /*   // Check the four candidates where the chosen segment is an edge */
-    /*   if (best_inner->next()->next() != best_outer) */
-    /*   { */
-    /*     const double candidate_quality= std::min(get_plane_fit<Polyhedron>(best_outer, best_inner), */
-    /*                                              get_plane_fit<Polyhedron>(best_inner->next(), best_outer)); */
-
-    /*     if (candidate_quality > best_quality) */
-    /*     { */
-    /*       v1 = best_outer; */
-    /*       v2 = best_inner; */
-    /*       best_quality = candidate_quality; */
-    /*     } */
-    /*   } */
-    /* } */
-
-    /* if (best_outer->next()->next() != best_inner) */
-    /* { */
-    /*   // Candidate 2: best_inner, best_outer, best_outer->next() */
-    /*   double candidate_quality = std::min(get_plane_fit<Polyhedron>(best_outer->next(), best_inner), */
-    /*                                       get_plane_fit<Polyhedron>(best_inner, best_outer)); */
-
-    /*   if (candidate_quality > best_quality) */
-    /*   { */
-    /*     std::cout << "Candidate 2" << std::endl; */
-    /*     v1 = best_inner; */
-    /*     v2 = best_outer; */
-    /*     best_quality = candidate_quality; */
-    /*   } */
-    /* } */
-
-    /* if (best_outer->next()->next() != best_inner) */
-    /* { */
-    /*   // Candidate 3: best_inner->prev(), best_inner, best_outer */
-    /*   const double candidate_quality = std::min(get_plane_fit<Polyhedron>(best_outer, best_inner->prev()), */
-    /*                                             get_plane_fit<Polyhedron>(best_inner, best_outer)); */
-
-    /*   if (candidate_quality > best_quality) */
-    /*   { */
-    /*     std::cout << "Candidate 3" << std::endl; */
-    /*     v1 = best_outer; */
-    /*     v2 = best_inner->prev(); */
-    /*     best_quality = candidate_quality; */
-    /*   } */
-    /* } */
-
-    /* if (best_inner->next()->next() != best_outer) */
-    /* { */
-    /*   // Candidate 4: best_inner, best_outer->prev(), best_outer */
-    /*   const double candidate_quality = std::min(get_plane_fit<Polyhedron>(best_outer, best_inner), */
-    /*                                             get_plane_fit<Polyhedron>(best_inner, best_outer->prev())); */
-
-    /*   if (candidate_quality > best_quality) */
-    /*   { */
-    /*     std::cout << "Candidate 4" << std::endl; */
-    /*     v1 = best_inner; */
-    /*     v2 = best_outer->prev(); */
-    /*   } */
-    /* } */
-
-    /* dolfin_assert(v1 != Halfedge_handle()); */
-    /* dolfin_assert(v2 != Halfedge_handle()); */
-
-    /* // Divide hole by chosen triangle (v1, v2, v2->next()) */
-    /* Halfedge_handle f = P.fill_hole(h); */
-    /* dolfin_assert(v1->facet() == v2->facet()); */
-
-    /* Halfedge_handle hole1 = P.split_facet(v1, v2->next()); */
-    /* Halfedge_handle hole2 = P.split_facet(v2, hole1->opposite()); */
-    /* P.make_hole(hole1); */
-    /* P.make_hole(hole2); */
-
-    /* return true; */
+    return new_diagonal;
   }
   //-----------------------------------------------------------------------------
   /* template<typename Polyhedron> */
