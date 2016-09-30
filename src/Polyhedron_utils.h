@@ -467,10 +467,11 @@ class PolyhedronUtils
   }
   //-----------------------------------------------------------------------------
   // Compute the fit quality heuristic of the vertices from h1 to h2 both
-  // included Some experiences:
+  // included.
 
-  // The plane fit quality as returned from
-  // * CGAL::linear_least_squares_fitting_3() is not suitable here. It measures
+  // Some experiences:
+  // * The plane fit quality as returned from
+  // CGAL::linear_least_squares_fitting_3() is not suitable here. It measures
   // how distinct the best fitting plane is, rather than the actual quality of
   // the fit.
   // * The max angle between the segments and the normal work good is the hole
@@ -2160,8 +2161,9 @@ class PolyhedronUtils
     typedef typename Polyhedron::Traits::Segment_3 Segment_3;
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
 
-    // Search for triangles that divide the hole, such that the dividing triangle
-    // does not intersect triangles next to the hole
+    // Search for segments that divide the hole, such that the dividing segment
+    // does not intersect triangles next to the hole and the facets on each side
+    // of the split is as planar as possible.
 
     // Store all triangles around the hole and compute max edge length
     std::vector<Triangle_3> border_triangles;
@@ -2177,6 +2179,7 @@ class PolyhedronUtils
         {
           border_triangles.push_back(get_facet_triangle<Polyhedron>(current->opposite()));
         }
+
         current = current->next();
       } while (current != h);
     }
