@@ -627,14 +627,6 @@ namespace
         log(dolfin::TRACE, "Done reading file");
       }
 
-      if (s->debug_dump != "")
-      {
-        log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
-        mshr::OFFFileReader::write(s->debug_dump,
-                                   vertices,
-                                   facets);
-      }
-
       if (s->flip_facets)
       {
         log(dolfin::TRACE, "Flipping facets");
@@ -656,6 +648,19 @@ namespace
 
       if (s->repair)
       {
+        {
+          const std::size_t removed = mshr::SurfaceConsistency::remove_null_facets(facets);
+          if (removed > 0)
+            log(dolfin::TRACE, "Removed %u degenerate facets", removed);
+        }
+
+        {
+          const std::size_t removed = mshr::SurfaceConsistency::remove_isolated_vertices(vertices, facets);
+          if (removed > 0)
+            log(dolfin::TRACE, "Removed %u isolated vertices", removed);
+        }
+
+
         // TODO: Orient all components
         mshr::SurfaceConsistency::orient_component(facets, 0);
         // std::size_t start_facet = s->first_facet;
@@ -686,6 +691,15 @@ namespace
       // std::cout << std::endl;
 
     } // end read from file
+
+    if (s->debug_dump != "")
+    {
+      log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
+      mshr::OFFFileReader::write(s->debug_dump,
+                                 vertices,
+                                 facets);
+    }
+
 
     // Create the polyhedron
     BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
@@ -1585,6 +1599,9 @@ namespace
 
       if (parts.size() > 1)
       {
+        if (!q)
+          q = get_query_structure();
+
         for (std::vector<typename Exact_Polyhedron_3::Vertex_const_handle>::const_iterator it = parts.begin();
              it != parts.end(); it++)
         {
@@ -1750,6 +1767,29 @@ namespace
       return number_of_degenerate_facets(impl->p, threshold);
     }
 //-----------------------------------------------------------------------------
+    std::pair<double, double> CSGCGALDomain3D::facet_area_minmax() const
+    {
+      double smallest_triangle = std::numeric_limits<double>::max();
+      double largest_triangle = 0.;
+      for (auto f = impl->p.facets_begin(); f != impl->p.facets_end(); f++)
+      {
+        auto h = f->halfedge();
+        if (f->is_triangle())
+        {
+          const Exact_Triangle_3 t(h->vertex()->point(),
+                                   h->next()->vertex()->point(),
+                                   h->next()->next()->vertex()->point());
+          const double squared_area = CGAL::to_double(t.squared_area());
+          smallest_triangle = std::min(smallest_triangle,
+                                       squared_area);
+          largest_triangle = std::max(largest_triangle,
+                                      squared_area);
+        }
+      }
+      return std::make_pair(sqrt(smallest_triangle),
+                            sqrt(largest_triangle));
+    }
+  //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::save_off(std::string filename) const
     {
       {
@@ -1922,7 +1962,8 @@ void CSGCGALDomain3D::save(std::string filename) const
         ss << "Edge length range: (" << edge_lengths.first << ", " << edge_lengths.second << ")" << std::endl;
         ss << "Degenerate facets: " << num_degenerate_facets(1e-12) << std::endl;
         ss << "Is inside out:        " << (is_insideout() ? "Yes" : "No") << std::endl;
-        ss << "Is self-intersecting: " << (is_selfintersecting() ? "Yes" : "No");
+        ss << "Is self-intersecting: " << (is_selfintersecting() ? "Yes" : "No") << std::endl;
+        ss << "Is closed:            " << (num_holes() > 0 ? "Yes" : "No");
       }
 
       return ss.str();
@@ -1957,12 +1998,18 @@ void CSGCGALDomain3D::save(std::string filename) const
     {
       std::cout << "Filtering facets" << std::endl;
 
+      if (!q)
+        q = get_query_structure();
+
       typedef AABB_Tree::Point_and_primitive_id Point_and_primitive_id;
       typedef Exact_Polyhedron_3::Face_handle Face_handle;
       typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;
       Exact_Point_3 query_point(start[0], start[1], start[2]);
       Point_and_primitive_id pp = q->impl->aabb_tree.closest_point_and_primitive(query_point);
-      std::cout << "Closest point: " << pp.first << std::endl;
+      dolfin::log(dolfin::TRACE, "Closest point: (%f, %f, %f)",
+                  CGAL::to_double(pp.first.x()),
+                  CGAL::to_double(pp.first.y()),
+                  CGAL::to_double(pp.first.z()));
 
       const double cos_threshold = cos(threshold);
 
@@ -2004,7 +2051,7 @@ void CSGCGALDomain3D::save(std::string filename) const
         }
       }
 
-      std::cout << "Removing " << to_be_removed.size() << " facets" << std::endl;
+      dolfin::log(dolfin::TRACE, "Removing %d facets", to_be_removed.size());
 
       for (auto fit = to_be_removed.begin(); fit != to_be_removed.end(); fit++)
       {
@@ -2013,6 +2060,73 @@ void CSGCGALDomain3D::save(std::string filename) const
 
       dolfin_assert(impl->p.is_valid());
     }
+//-----------------------------------------------------------------------------
+    // std::shared_ptr<CSGCGALDomain3D> get_component(dolfin::Point p,
+    //                                                std::shared_ptr<CSGCGALDomain3DQueryStructure> qs)
+    // {
+    //   if (!qs)
+    //     qs = get_query_structure();
+
+
+    //   typedef AABB_Tree::Point_and_primitive_id Point_and_primitive_id;
+    //   typedef Exact_Polyhedron_3::Face_handle Face_handle;
+    //   typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;
+    //   Exact_Point_3 query_point(start[0], start[1], start[2]);
+    //   Point_and_primitive_id pp = q->impl->aabb_tree.closest_point_and_primitive(query_point);
+    //   dolfin::log(dolfin::TRACE, "Closest point: %s", dolfin::Point(CGAL::double(pp.first[0])),
+    //                                                   dolfin::Point(CGAL::to_double(pp.first[1])),
+    //                                                   dolfin::Point(CGAL::to_double(pp.first[2])));
+
+    //   const double cos_threshold = cos(threshold);
+
+    //   std::set<Face_handle> to_be_removed;
+    //   {
+    //     std::deque<Face_handle> queue;
+    //     queue.push_back(pp.second);
+
+    //     while (!queue.empty())
+    //     {
+    //       Face_handle f = queue.front();
+    //       queue.pop_front();
+
+    //       if (to_be_removed.count(f) > 0)
+    //         continue;
+
+    //       to_be_removed.insert(f);
+
+    //       const Halfedge_handle start = f->halfedge();
+    //       Halfedge_handle c = start;
+    //       const Exact_Triangle_3 f_triangle = PolyhedronUtils::get_facet_triangle<Exact_Polyhedron_3>(f->halfedge());
+    //       do
+    //       {
+    //         Halfedge_handle current = c;
+    //         c = c->next();
+
+    //         if (current->is_border_edge())
+    //           continue;
+
+    //         Face_handle f2 = current->opposite()->facet();
+    //         if (PolyhedronUtils::get_triangle_cos_angle<Exact_Triangle_3>(f_triangle,
+    //                                                                       PolyhedronUtils::get_facet_triangle<Exact_Polyhedron_3>(f2->halfedge())) > cos_threshold &&
+    //             to_be_removed.count(f2) == 0)
+    //         {
+    //           queue.push_back(f2);
+    //         }
+
+    //       } while (c != start);
+    //     }
+    //   }
+
+    //   std::cout << "Removing " << to_be_removed.size() << " facets" << std::endl;
+
+    //   for (auto fit = to_be_removed.begin(); fit != to_be_removed.end(); fit++)
+    //   {
+    //     impl->p.erase_facet((*fit)->halfedge());
+    //   }
+
+    //   dolfin_assert(impl->p.is_valid());
+
+    // }
 //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::inside_out()
     {
@@ -2030,7 +2144,7 @@ void CSGCGALDomain3D::save(std::string filename) const
       return holes.size();
     }
     //-----------------------------------------------------------------------------
-    void CSGCGALDomain3D::close_hole(std::size_t hole)
+    bool CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
     {
       dolfin::warning("Hole closing is an experimental feature");
       dolfin_assert(impl->p.is_valid(false, 0));
@@ -2038,14 +2152,44 @@ void CSGCGALDomain3D::save(std::string filename) const
 
       const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
 
-      PolyhedronUtils::close_hole(impl->p,
-                                  holes[hole]);
-      impl->p.normalize_border();
+      if (method == "auto")
+        PolyhedronUtils::close_hole(impl->p,
+                                    holes[hole]);
+      else if (method == "planar")
+      {
+        const bool res = PolyhedronUtils::triangulate_polygon_3d(impl->p,
+                                                                 holes[hole],
+                                                                 false);
 
-      dolfin_assert(impl->p.is_valid(false, 0));
-      dolfin_assert(impl->p.is_pure_triangle());
+        dolfin_assert(impl->p.is_valid(false, 0));
+        //dolfin_assert(impl->p.is_pure_triangle());
+        impl->p.normalize_border();
+        return res;
+      }
+      else if (method == "split")
+      {
+        const bool res = PolyhedronUtils::split_hole_planar(impl->p, holes[hole]);
+        dolfin_assert(impl->p.is_valid(false, 0));
+        //dolfin_assert(impl->p.is_pure_triangle());
+        impl->p.normalize_border();
+        return res;
+      }
+      else
+      {
+        dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+                             "triangulate hole",
+                             "Unknown hole closing method");
+        return false;
+      }
+      return true;
     }
     //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::list_hole(std::size_t hole) const
+  {
+      const std::vector<Exact_Polyhedron_3::Halfedge_handle> holes = PolyhedronUtils::get_holes(impl->p);
+      PolyhedronUtils::list_hole<Exact_Polyhedron_3>(holes[hole]);
+  }
+  //-----------------------------------------------------------------------------
     void CSGCGALDomain3D::close_holes()
     {
       dolfin::warning("Hole closing is an experimental feature");
@@ -2067,7 +2211,7 @@ void CSGCGALDomain3D::save(std::string filename) const
       dolfin_assert(impl->p.is_closed());
     }
   //-----------------------------------------------------------------------------
-  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::reconstruct_surface() const
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::reconstruct_surface(double expansion) const
   {
     std::vector<std::array<double, 3>> new_vertices;
     std::vector<std::array<std::size_t, 3>> new_facets;
@@ -2076,8 +2220,11 @@ void CSGCGALDomain3D::save(std::string filename) const
       std::unique_ptr<const std::vector<double>> vertices = get_vertices();
       std::unique_ptr<const std::vector<std::size_t>> facets = get_facets();
 
-      SurfaceReconstruction::reconstruct(*vertices, *facets,
-                                         new_vertices, new_facets);
+      SurfaceReconstruction::reconstruct(*vertices,
+                                         *facets,
+                                         new_vertices,
+                                         new_facets,
+                                         expansion);
     }
 
     return std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D(new_vertices,
@@ -2106,6 +2253,52 @@ void CSGCGALDomain3D::save(std::string filename) const
   std::size_t CSGCGALDomain3D::remove_selfintersections()
   {
     return PolyhedronUtils::remove_self_intersections(impl->p);
+  }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::normalize()
+  {
+    typedef typename Exact_Polyhedron_3::Vertex_iterator Vertex_iterator;
+    typedef typename Exact_Kernel::Aff_transformation_3 Aff_transformation_3;
+
+    if (impl->p.size_of_vertices() > 0)
+    {
+      Vertex_iterator v = impl->p.vertices_begin();
+      const Vertex_iterator end = impl->p.vertices_end();
+      CGAL::Bbox_3 bbox = v->point().bbox();
+      v++;
+
+      for (; v != end; v++)
+      {
+        bbox += v->point().bbox();
+      }
+
+      std::cout << "Bounding box: " << bbox << std::endl;
+      const Exact_Point_3 mid((bbox.xmax()+bbox.xmin())/2,
+                              (bbox.ymax()+bbox.ymin())/2,
+                              (bbox.zmax()+bbox.zmin())/2);
+      std::cout << "Mid point: " << mid << std::endl;
+      const Exact_Vector_3 translation = CGAL::ORIGIN-mid;
+      const Exact_Kernel::RT scaling = std::max(std::max(bbox.xmax()-bbox.xmin(),
+                                                         bbox.ymax()-bbox.ymin()),
+                                                bbox.zmax()-bbox.zmin());
+
+      std::cout << "Scaling: " << scaling << std::endl;
+
+      const Aff_transformation_3 t(CGAL::Translation(), translation);
+      const Aff_transformation_3 s(CGAL::Scaling(), 2/scaling);
+      const Aff_transformation_3 transform = s*t;
+
+      CGAL::Bbox_3 new_bbox = Exact_Point_3(0,0,0).bbox();
+
+      for (Vertex_iterator v = impl->p.vertices_begin(); v != end; v++)
+      {
+        //v->point() = v->point() + translation;
+        v->point() = transform.transform(v->point());
+        new_bbox += v->point().bbox();
+      }
+
+      std::cout << "New bbox: " << new_bbox << std::endl;
+    }
   }
   //-----------------------------------------------------------------------------
   void CSGCGALDomain3D::smooth_taubin(std::size_t iterations)
@@ -2167,3 +2360,4 @@ void CSGCGALDomain3D::save(std::string filename) const
   }
   //-----------------------------------------------------------------------------
 } // end namespace mshr
+

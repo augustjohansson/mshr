@@ -85,6 +85,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Count the number of degenerate facets wrt. the given tolerance
   std::size_t num_degenerate_facets(double threshold) const;
 
+  std::pair<double, double> facet_area_minmax() const;
+
   /// @brief get length of shortest edge
   std::pair<double, double> edge_length_range() const;
 
@@ -95,6 +97,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   bool is_selfintersecting(bool verbose=false) const;
 
   std::size_t remove_selfintersections();
+
+  void normalize();
 
   /// @brief Save polyhedron to off file
   /// @param filename Filename to write to
@@ -115,7 +119,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @param holes the returned points
   /// @param q a query structure returned from get_query_structure()
   void get_points_in_holes(std::vector<dolfin::Point>& holes,
-                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q) const;
+                           std::shared_ptr<CSGCGALDomain3DQueryStructure> q=std::shared_ptr<CSGCGALDomain3DQueryStructure>()) const;
 
   /// @brief Attempt to remove degenerate facets.
   void remove_degenerate_facets(double tolerance);
@@ -148,7 +152,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// point
   void filter_facets(dolfin::Point start,
                      double threshold,
-                     std::shared_ptr<CSGCGALDomain3DQueryStructure> q);
+                     std::shared_ptr<CSGCGALDomain3DQueryStructure> q=std::shared_ptr<CSGCGALDomain3DQueryStructure>());
 
   void inside_out();
 
@@ -171,7 +175,9 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   void close_holes();
 
   /// @brief Close and triangulate hole. Experimental.
-  void close_hole(std::size_t hole);
+  bool close_hole(std::size_t hole, std::string method="auto");
+
+  void list_hole(std::size_t hole) const;
 
   double sharpest_edge() const;
   std::size_t num_sharp_edges(double tolerance) const;
@@ -187,7 +193,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   void refine_edge_split();
 
   // @brief Reconstruct surface from point set. Experimental
-  std::shared_ptr<CSGCGALDomain3D> reconstruct_surface() const;
+  std::shared_ptr<CSGCGALDomain3D> reconstruct_surface(double expansion=0.0) const;
 
   // @brief Isotropic remeshing. Experimental
   std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
