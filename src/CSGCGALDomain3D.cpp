@@ -651,7 +651,7 @@ namespace
         {
           const std::size_t removed = mshr::SurfaceConsistency::remove_null_facets(facets);
           if (removed > 0)
-            log(dolfin::TRACE, "Removed %u degenerated facets", removed);
+            log(dolfin::TRACE, "Removed %u degenerate facets", removed);
         }
 
         {
