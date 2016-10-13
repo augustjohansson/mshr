@@ -1,7 +1,7 @@
-diff --git a/3rdparty/CGAL-4.8.1/include/CGAL/Polyhedral_mesh_domain_with_features_3.h b/3rdparty/CGAL-4.8.1/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
+diff --git a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h b/3rdparty/CGALinclude/CGAL/Polyhedral_mesh_domain_with_features_3.h
 index 1b8555e..6552018 100644
---- a/3rdparty/CGAL-4.8.1/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
-+++ b/3rdparty/CGAL-4.8.1/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
+--- a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
++++ b/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
 @@ -71,10 +71,10 @@ class Polyhedral_mesh_domain_with_features_3
      Polyhedral_mesh_domain_3<
        Polyhedron_, IGT_, TriangleAccessor,
