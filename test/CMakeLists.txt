@@ -1,4 +1,4 @@
-# Copyright (C) 2014 Benjamin Kehlet
+# Copyright (C) 2014-2016 Benjamin Kehlet
 #
 # This file is part of mshr.
 #
@@ -75,6 +75,9 @@ add_executable(cppTestSubdomains3D test-subdomain-3D.cpp)
 target_link_libraries(cppTestSubdomains3D mshr)
 add_test(CPPSubdomains3D cppTestSubdomains3D)
 
+add_executable(cppTestSubdomains3D-2 test-subdomain-3D-2.cpp)
+target_link_libraries(cppTestSubdomains3D-2 mshr)
+add_test(CPPSubdomains3D-2 cppTestSubdomains3D-2)
 
 ############# Try meshing some surface files found in the cgal source ########################
 # TODO: Print mesh quality measure from program and check the value
