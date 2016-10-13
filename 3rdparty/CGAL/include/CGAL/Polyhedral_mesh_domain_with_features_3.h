@@ -74,10 +74,10 @@ class Polyhedral_mesh_domain_with_features_3
     Polyhedral_mesh_domain_3<
       Polyhedron_, IGT_, TriangleAccessor,
       Use_patch_id_tag, Use_exact_intersection_construction_tag > > Base;
-  
-  typedef Polyhedron_ Polyhedron;
-  
+
 public:
+  typedef Polyhedron_ Polyhedron;
+
   // Index types
   typedef typename Base::Index                Index;
   typedef typename Base::Corner_index         Corner_index;
@@ -169,6 +169,16 @@ public:
 private:
   std::vector<Polyhedron> poly_;
   bool borders_detected_;
+
+public:
+  const Polyhedron& polyhedron() const
+  {
+    if (poly_.size() != 1)
+    {
+      std::cerr << "Unexpected number of polyhedrons! " << poly_.size() << std::endl;
+    }
+    return poly_[0];
+  }
 
 private:
   // Disabled copy constructor & assignment operator

@@ -1,28 +1,35 @@
-diff --git a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h b/3rdparty/CGALinclude/CGAL/Polyhedral_mesh_domain_with_features_3.h
-index 1b8555e..6552018 100644
+diff --git a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h b/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
+index 3731b02..53e3edf 100644
 --- a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
 +++ b/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
-@@ -71,10 +71,10 @@ class Polyhedral_mesh_domain_with_features_3
+@@ -74,10 +74,10 @@ class Polyhedral_mesh_domain_with_features_3
      Polyhedral_mesh_domain_3<
-       Polyhedron_, IGT_, TriangleAccessor,
-       Use_patch_id_tag, Use_exact_intersection_construction_tag > > Base;
--  
--  typedef Polyhedron_ Polyhedron;
--  
-+
- public:
-+  typedef Polyhedron_ Polyhedron;
-+
-   // Index types
-   typedef typename Base::Index                Index;
-   typedef typename Base::Corner_index         Corner_index;
-@@ -130,6 +130,9 @@ public:
- private:
-   Polyhedron polyhedron_;
- 
+            Polyhedron_, IGT_, TriangleAccessor,
+	           Use_patch_id_tag, Use_exact_intersection_construction_tag > > Base;
+		   -
+		   -  typedef Polyhedron_ Polyhedron;
+		   -
+		   +
+		    public:
+		    +  typedef Polyhedron_ Polyhedron;
+		    +
+		       // Index types
+		          typedef typename Base::Index                Index;
+			     typedef typename Base::Corner_index         Corner_index;
+			     @@ -170,6 +170,16 @@ private:
+			        std::vector<Polyhedron> poly_;
+				   bool borders_detected_;
+
 +public:
-+  const Polyhedron& polyhedron() const { return polyhedron_; }
++  const Polyhedron& polyhedron() const
++  {
++    if (poly_.size() != 1)
++    {
++      std::err << "Unexpected number of polyhedrons! " << poly_.size() << std::endl;
++      return poly_[0];
++    }
++  }
 +
  private:
-   // Disabled copy constructor & assignment operator
-   typedef Polyhedral_mesh_domain_with_features_3 Self;
+    // Disabled copy constructor & assignment operator
+       typedef Polyhedral_mesh_domain_with_features_3 Self;

@@ -69,7 +69,7 @@ set_property(TEST "Python-ASCFileReader" PROPERTY
 
 ############# Try meshing some surface files found in the cgal source ########################
 # TODO: Print mesh quality measure from program and check the value
-set(CGAL_DATA_DIR "${CMAKE_SOURCE_DIR}/3rdparty/CGAL-4.8.1/demo/Polyhedron/data")
+set(CGAL_DATA_DIR "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/demo/Polyhedron/data")
 
 # Files that should pass
 # Note elephant.off is valid a should passes but takes a very long (so test slave may time out)
