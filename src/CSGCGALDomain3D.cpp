@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
+#define CGAL_HEADER_ONLY 1
 #include <mshr/CSGCGALDomain3D.h>
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGOperators.h>
@@ -22,7 +23,7 @@
 #include <mshr/STLFileReader.h>
 #include <mshr/VTPFileReader.h>
 #include <mshr/OFFFileReader.h>
-#include <mshr/ASCFileReader.h>   // ADDED
+#include <mshr/ASCFileReader.h>
 #include <mshr/SurfaceConsistency.h>
 #include <mshr/CSGCGALDomain2D.h>
 #include <mshr/CSGCGALMeshGenerator2D.h>
@@ -41,7 +42,6 @@
 #include <dolfin/mesh/BoundaryMesh.h>
 #include <dolfin/mesh/Vertex.h>
 #include <dolfin/mesh/Cell.h>
-
 
 #include <CGAL/Exact_predicates_exact_constructions_kernel.h>
 #include <CGAL/Polyhedron_incremental_builder_3.h>

@@ -20,6 +20,7 @@
 #include <dolfin/log/log.h>
 #include <dolfin/common/constants.h>
 
+#define CGAL_HEADER_ONLY 1
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>

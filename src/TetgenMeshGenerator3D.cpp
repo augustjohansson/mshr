@@ -25,6 +25,7 @@
 #include <tetgen.h>
 
 // Bounding sphere computation
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/Cartesian.h>
 #include <CGAL/Min_sphere_of_spheres_d.h>
 #include <CGAL/Min_sphere_of_spheres_d_traits_3.h>

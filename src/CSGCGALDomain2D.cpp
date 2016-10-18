@@ -19,6 +19,7 @@
 // They should idellay have been added via the command line,
 // but since CGAL configure time is at mshr compile time, we don't
 // have access to CGALConfig.cmake at configure time...
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/compiler_config.h>
 #include <CGAL/Cartesian.h>
 #include <CGAL/Quotient.h>

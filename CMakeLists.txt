@@ -135,8 +135,7 @@ endif()
 set_target_properties(mshr PROPERTIES ${MSHR_LIBRARY_PROPERTIES})
 
 # Link the executable to (static) CGAL libraries
-target_link_libraries( mshr ${CGAL_LIB_DIR}/libCGAL.a
-			    ${Boost_LIBRARIES}
+target_link_libraries( mshr ${Boost_LIBRARIES}
                             ${GMP_LIBRARIES}
                             ${MPFR_LIBRARIES}
 			    tet
