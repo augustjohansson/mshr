@@ -328,15 +328,20 @@ inline bool remove_degree3_with_short_edges(Polyhedron& p,
 {
   bool removed = false;
 
-  for (typename Polyhedron::Vertex_iterator it = p.vertices_begin();
-       it != p.vertices_end(); it++)
+  typename Polyhedron::Vertex_iterator vit = p.vertices_begin();
+  typename Polyhedron::Vertex_iterator vertex_end = p.vertices_end();
+  while (vit != vertex_end)
   {
-    if (it->vertex_degree() < 3)
+    // iterator is invalid if we remove the vertex, so copy and advance now
+    typename Polyhedron::Vertex_handle v = vit;
+    vit++;
+
+    if (v->vertex_degree() < 3)
       log(dolfin::DBG, "Vertex with degree less than 3 detected");
 
-    if (it->is_trivalent())
+    if (v->is_trivalent())
     {
-      typename Polyhedron::Halfedge_handle h = it->halfedge();
+      typename Polyhedron::Halfedge_handle h = v->halfedge();
       if (get_edge_length<Polyhedron>(h) < tol_sq ||
           get_edge_length<Polyhedron>(h->next()) < tol_sq ||
           get_edge_length<Polyhedron>(h->prev()) < tol_sq)
