@@ -21,6 +21,7 @@
 #include <limits>
 #include <fstream>
 
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/compiler_config.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
 #include <CGAL/Triangulation_vertex_base_with_info_2.h>
@@ -184,7 +185,8 @@ double shortest_constrained_edge(const CDT &cdt)
 }
 //-----------------------------------------------------------------------------
 std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared_ptr<const CSGCGALDomain2D> total_domain,
-                                                               const std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>>& subdomains)
+                                                               const std::vector<std::pair<std::size_t,
+                                                                                           std::shared_ptr<const CSGCGALDomain2D>>>& subdomains)
 {
   const bool partition = parameters["partition"];
 
@@ -195,9 +197,22 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
   // If not partition, then generate the mesh on all processes
   if (!partition || !dolfin::MPI::is_receiver(mesh->mpi_comm()))
   {
+    double cell_size;
+    {
+      const double mesh_resolution = parameters["mesh_resolution"];
+      if (mesh_resolution > 0)
+      {
+        const double min_radius = total_domain->compute_boundingcircle_radius();
+        cell_size = 2.0*min_radius/mesh_resolution;
+      }
+      else
+        cell_size = parameters["cell_size"];
+    }
 
     std::vector<std::pair<std::size_t, CSGCGALDomain2D> >
       subdomain_geometries;
+
+    log(dolfin::TRACE, "Converting geometry to CGAL polygon");
 
     // Empty polygon, will be populated when traversing the subdomains
     CSGCGALDomain2D overlaying;
@@ -231,24 +246,7 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
 
     subdomain_geometries.push_back(std::make_pair(0, remaining));
 
-    // Compute cell size
-    double cell_size;
-    const double mesh_resolution = parameters["mesh_resolution"];
-    if (mesh_resolution > 0)
-    {
-      const double min_radius = total_domain->compute_boundingcircle_radius();
-      cell_size = 2.0*min_radius/mesh_resolution;
-    }
-    else
-    {
-      cell_size = parameters["cell_size"];
-    }
-
-    log(dolfin::TRACE, "Request cell size: %f", cell_size);
-
-    std::pair<std::vector<dolfin::Point>,
-              std::vector<std::pair<std::size_t, std::size_t>>> pslg =
-      CSGCGALDomain2D::compute_pslg(subdomain_geometries);
+    const auto pslg = CSGCGALDomain2D::compute_pslg(subdomain_geometries);
 
 
     // for (dolfin::Point p : pslg.first)

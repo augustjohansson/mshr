@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -50,7 +50,7 @@ CSGUnion::CSGUnion(std::shared_ptr<const CSGGeometry> g0,
   {
     dolfin::dolfin_error("CSGOperators.cpp",
                          "create union of CSG geometries",
-                         "Dimensions of geomestries don't match (%d vs %d)",
+                         "Dimensions of geometries don't match (%d vs %d)",
                          g0->dim(), g1->dim());
   }
 
@@ -175,7 +175,7 @@ std::string CSGIntersection::str(bool verbose) const
 //-----------------------------------------------------------------------------
 CSGTranslation::CSGTranslation(std::shared_ptr<const CSGGeometry> g,
                                dolfin::Point t)
-  : g(g), t(t) 
+  : g(g), t(t)
 {
   assert(g);
 

@@ -17,6 +17,7 @@
 
 #include <mshr/GlobalInitializer.h>
 
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/Random.h>
 
 #include <iostream>

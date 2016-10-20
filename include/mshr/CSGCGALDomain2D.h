@@ -41,7 +41,10 @@ class CSGCGALDomain2D : public dolfin::Variable
   CSGCGALDomain2D();
 
   /// @brief Construct polygon from Dolfin CSG geometry
-  CSGCGALDomain2D(std::shared_ptr<const mshr::CSGGeometry> csg);
+  CSGCGALDomain2D(
+      std::shared_ptr<const CSGGeometry> geometry,
+      double segment_granularity=0.1
+      );
 
   /// @brief Destructor
   ~CSGCGALDomain2D();

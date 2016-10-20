@@ -51,8 +51,13 @@
                           const std::vector<std::array<double, 3> >& vertices,
                           double tolerance);
 
-  static void orient_component(std::vector<std::array<std::size_t, 3> >& facets,
-                               std::size_t start);
+   static std::size_t remove_null_facets(std::vector<std::array<std::size_t, 3>>& facets);
+
+   static std::size_t remove_isolated_vertices(std::vector<std::array<double, 3>>& vertices,
+                                               std::vector<std::array<std::size_t, 3>>& facets);
+
+   static void orient_component(std::vector<std::array<std::size_t, 3> >& facets,
+                                std::size_t start);
 };
 
 }

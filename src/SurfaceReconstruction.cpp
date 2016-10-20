@@ -20,6 +20,7 @@
 #include <dolfin/log/log.h>
 #include <dolfin/common/constants.h>
 
+#define CGAL_HEADER_ONLY 1
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
@@ -180,10 +181,11 @@ void export_triangulation(const C2t3& c2t3,
 namespace mshr
 {
 //-----------------------------------------------------------------------------
-void SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
-                                        const std::vector<std::size_t>& facets,
-                                        std::vector<std::array<double, 3>>& reconstructed_vertices,
-                                        std::vector<std::array<std::size_t, 3>>& reconstructed_facets)
+void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
+                                              const std::vector<std::size_t>& facets,
+                                              std::vector<std::array<double, 3>>& reconstructed_vertices,
+                                              std::vector<std::array<std::size_t, 3>>& reconstructed_facets,
+                                              double expansion)
 {
   // Poisson options
   FT sm_angle = 20.0; // Min triangle angle in degrees.
@@ -204,8 +206,10 @@ void SurfaceReconstruction::reconstruct(const std::vector<double>& vertices,
     // compute normal
     const Vector normal = CGAL::cross_product(b-a, c-a);
     const Point centroid = CGAL::ORIGIN + ((a-CGAL::ORIGIN)+(b-CGAL::ORIGIN)+(c-CGAL::ORIGIN))/3.0;
-    Point_with_normal pm( centroid,
-                          normal/std::sqrt(normal.squared_length()));
+    const Vector normal_normalized = normal/std::sqrt(normal.squared_length());
+    Point_with_normal pm( centroid + normal_normalized*expansion,
+                          normal_normalized );
+
     points.push_back(pm);
   }
 

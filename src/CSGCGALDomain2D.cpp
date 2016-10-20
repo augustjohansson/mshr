@@ -19,6 +19,7 @@
 // They should idellay have been added via the command line,
 // but since CGAL configure time is at mshr compile time, we don't
 // have access to CGALConfig.cmake at configure time...
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/compiler_config.h>
 #include <CGAL/Cartesian.h>
 #include <CGAL/Quotient.h>
@@ -147,7 +148,7 @@ Point_2 point_in_polygon(const Polygon_2& p)
 //-----------------------------------------------------------------------------
 void truncate_short_edges(Polygon_set_2& polygon_set,
                           FT tolerance,
-                          const std::set<Point_2> collapsable_vertices = std::set<Point_2>())
+                          const std::set<Point_2> & collapsable_vertices = std::set<Point_2>())
 {
   const FT tolerance_squared = tolerance*tolerance;
 
@@ -213,18 +214,31 @@ struct CSGCGALDomain2DImpl
   Polygon_set_2 polygon_set;
 
   CSGCGALDomain2DImpl(){}
-  CSGCGALDomain2DImpl(const Polygon_set_2& p)
+  explicit CSGCGALDomain2DImpl(const Polygon_set_2& p)
     : polygon_set(p) {}
 };
 //-----------------------------------------------------------------------------
-Polygon_2 make_circle(const Circle* c)
+Polygon_2 make_circle(
+    const Circle* c,
+    const double segment_granularity
+    )
 {
-  std::vector<Point_2> pts;
-  pts.reserve(c->segments());
+  unsigned int num_segments = 0;
+  if (c->segments() > 0) {
+    num_segments = c->segments();
+  } else {
+    dolfin_assert(segment_granularity > 0.0);
+    num_segments = std::round(
+        (2 * DOLFIN_PI * c->radius()) / segment_granularity
+        );
+  }
 
-  for (std::size_t i = 0; i < c->segments(); i++)
+  std::vector<Point_2> pts;
+  pts.reserve(num_segments);
+
+  for (std::size_t i = 0; i < num_segments; i++)
   {
-    const double phi = (2*DOLFIN_PI*i) / c->segments();
+    const double phi = (2*DOLFIN_PI*i) / num_segments;
     const double x = c->center().x() + c->radius()*cos(phi);
     const double y = c->center().y() + c->radius()*sin(phi);
     pts.push_back(Point_2(x, y));
@@ -233,13 +247,32 @@ Polygon_2 make_circle(const Circle* c)
   return Polygon_2(pts.begin(), pts.end());
 }
 //-----------------------------------------------------------------------------
-Polygon_2 make_ellipse(const Ellipse* e)
+Polygon_2 make_ellipse(
+    const Ellipse* e,
+    const double segment_granularity
+    )
 {
-  std::vector<Point_2> pts;
+  unsigned int num_segments = 0;
+  if (e->segments() > 0) {
+    num_segments = e->segments();
+  } else {
+    dolfin_assert(segment_granularity > 0.0);
+    // https://en.wikipedia.org/wiki/Ellipse#Circumference
+    const double a_min_b = e->a() - e->b();
+    const double a_plus_b = e->a() + e->b();
+    const double h = (a_min_b*a_min_b) / (a_plus_b*a_plus_b);
+    const double arc_length_ellipse_approx = DOLFIN_PI * a_plus_b * (
+        1.0 + 3.0*h / (10 + sqrt(4.0 - 3.0*h))
+        );
+    num_segments = std::round(arc_length_ellipse_approx / segment_granularity);
+  }
 
-  for (std::size_t i = 0; i < e->segments(); i++)
+  std::vector<Point_2> pts;
+  pts.reserve(num_segments);
+
+  for (std::size_t i = 0; i < num_segments; i++)
   {
-    const double phi = (2*DOLFIN_PI*i) / e->segments();
+    const double phi = (2*DOLFIN_PI*i) / num_segments;
     const double x = e->center().x() + e->a()*cos(phi);
     const double y = e->center().y() + e->b()*sin(phi);
     pts.push_back(Point_2(x, y));
@@ -314,10 +347,11 @@ CSGCGALDomain2D::~CSGCGALDomain2D()
 {
 }
 //-----------------------------------------------------------------------------
-CSGCGALDomain2D::CSGCGALDomain2D(std::shared_ptr<const CSGGeometry> geometry)
-: impl(new CSGCGALDomain2DImpl)
+CSGCGALDomain2D::CSGCGALDomain2D(
+    std::shared_ptr<const CSGGeometry> geometry,
+    double segment_granularity)
+ : impl(new CSGCGALDomain2DImpl)
 {
-
   if (geometry->dim() != 2)
     dolfin::dolfin_error("CSGCGALDomain2D.cpp",
                          "Creating polygonal domain",
@@ -423,14 +457,14 @@ CSGCGALDomain2D::CSGCGALDomain2D(std::shared_ptr<const CSGGeometry> geometry)
     {
       const Circle* c = dynamic_cast<const Circle*>(geometry.get());
       dolfin_assert(c);
-      impl->polygon_set.insert(make_circle(c));
+      impl->polygon_set.insert(make_circle(c, segment_granularity));
       break;
     }
     case CSGGeometry::Ellipse:
     {
       const Ellipse* c = dynamic_cast<const Ellipse*>(geometry.get());
       dolfin_assert(c);
-      impl->polygon_set.insert(make_ellipse(c));
+      impl->polygon_set.insert(make_ellipse(c, segment_granularity));
       break;
     }
     case CSGGeometry::Rectangle:
@@ -654,7 +688,7 @@ pslg_segment_intersection(Point_2 p,
                           const std::vector<Point_2>& vertices,
                           const std::set<std::pair<std::size_t, std::size_t>>& segments)
 {
-  for (SegmentIterator it = segments.begin(); it != segments.end(); it++)
+  for (SegmentIterator it = segments.begin(); it != segments.end(); ++it)
   {
     const Segment_2 current(vertices[it->first], vertices[it->second]);
     if (CGAL::do_intersect(p, current))

@@ -328,26 +328,24 @@ inline bool remove_degree3_with_short_edges(Polyhedron& p,
 {
   bool removed = false;
 
-  typename Polyhedron::Vertex_iterator it = p.vertices_begin();
-  while (it != p.vertices_end())
+  typename Polyhedron::Vertex_iterator vit = p.vertices_begin();
+  typename Polyhedron::Vertex_iterator vertex_end = p.vertices_end();
+  while (vit != vertex_end)
   {
-    typename Polyhedron::Vertex_handle v = it;
-    it++;
+    // iterator is invalid if we remove the vertex, so copy and advance now
+    typename Polyhedron::Vertex_handle v = vit;
+    vit++;
 
-    if (v->vertex_degree() < 4)
+    if (v->vertex_degree() < 3)
+      log(dolfin::DBG, "Vertex with degree less than 3 detected");
+
+    if (v->is_trivalent())
     {
-      if (!v->is_trivalent())
-        std::cout << "Strange! Degree: " << v->vertex_degree() << std::endl;
-      dolfin_assert(v->is_trivalent());
-
       typename Polyhedron::Halfedge_handle h = v->halfedge();
       if (get_edge_length<Polyhedron>(h) < tol_sq ||
           get_edge_length<Polyhedron>(h->next()) < tol_sq ||
           get_edge_length<Polyhedron>(h->prev()) < tol_sq)
       {
-
-        // std::cout << "Removing degree 3 with short edges" << std::endl;
-
         p.erase_center_vertex(h);
         removed = true;
       }
@@ -542,7 +540,7 @@ bool remove_degenerate(Polyhedron &p, double tolerance)
 
   const bool edges_removed = remove_degree3_with_short_edges(p, tol_sq);
   if (edges_removed)
-    std::cout << "Remove degree 3 vertices" << std::endl;
+    log(dolfin::TRACE, "Remove degree 3 vertices");
 
   ASSERT_GOOD_STATE(p);
 

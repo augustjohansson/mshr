@@ -30,7 +30,8 @@ namespace mshr
     static void reconstruct(const std::vector<double>& vertices,
                             const std::vector<std::size_t>& facets,
                             std::vector<std::array<double, 3>>& reconstructed_vertices,
-                            std::vector<std::array<std::size_t, 3>>& reconstruct_facets);
+                            std::vector<std::array<std::size_t, 3>>& reconstruct_facets,
+                            double expansion);
 
     static void remesh(double edge_length,
                        double sharp_edge_tolerance,

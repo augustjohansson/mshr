@@ -27,6 +27,7 @@
 #include <tetgen.h>
 
 // Bounding sphere computation
+#define CGAL_HEADER_ONLY 1
 #include <CGAL/Cartesian.h>
 #include <CGAL/Min_sphere_of_spheres_d.h>
 #include <CGAL/Min_sphere_of_spheres_d_traits_3.h>
@@ -357,12 +358,9 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   }
 
   // Mark holes in the domain
-  // TODO: Check if there are more than one disconnected part
-  // before creating the query structure.
   {
     std::vector<dolfin::Point> holes;
-    std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = domain->get_query_structure();
-    domain->get_points_in_holes(holes, qs);
+    domain->get_points_in_holes(holes);
 
     dolfin::log(dolfin::TRACE, "Marking %u holes", holes.size());
     if (holes.size() > 0)
