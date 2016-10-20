@@ -2166,7 +2166,7 @@ void CSGCGALDomain3D::save(std::string filename) const
       return num_border_edges/2;
     }
     //-----------------------------------------------------------------------------
-    void CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
+    bool CSGCGALDomain3D::close_hole(std::size_t hole, std::string method)
     {
       dolfin::warning("Hole closing is an experimental feature");
       dolfin_assert(impl->p.is_valid(false, 0));
