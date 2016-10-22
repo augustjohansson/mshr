@@ -2542,6 +2542,12 @@ void CSGCGALDomain3D::save(std::string filename) const
     return std::make_pair(outside, inside);
   }
   //-----------------------------------------------------------------------------
+  bool CSGCGALDomain3D::match_boundary(std::shared_ptr<CSGCGALDomain3D> other)
+  {
+
+    return false;
+  }
+  //-----------------------------------------------------------------------------
   std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::glue(std::shared_ptr<CSGCGALDomain3D> a,
                                                          std::shared_ptr<CSGCGALDomain3D> b)
   {

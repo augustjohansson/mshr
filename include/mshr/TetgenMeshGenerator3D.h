@@ -38,7 +38,7 @@ namespace mshr
     ~TetgenMeshGenerator3D();
 
     std::shared_ptr<dolfin::Mesh> generate(std::shared_ptr<const CSGCGALDomain3D> domain,
-                                           const std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>>& subdomains =
+                                           std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>> subdomains =
                                              std::vector<std::pair<std::size_t, std::shared_ptr<CSGCGALDomain3D>>>()) const;
 
     /// Default parameter values
