@@ -208,14 +208,16 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   // FuzzyPointMap vertices(1e-14);
   // std::vector<std::array<std::size_t, 3>> facets;
   std::vector<std::pair<std::size_t, dolfin::Point>> region_markers;
-  std::vector<std::shared_ptr<CSGCGALDomain3D>> previously_processes_subdomains;
 
+  std::vector<std::shared_ptr<CSGCGALDomain3D>> processed_subdomains;
 
-  // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
-  // added subdomain on top
-  std::vector<std::pair<std::size_t,
-                        std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator it;
-  for (it = subdomains.rbegin(); it != subdomains.rend(); it++)
+  // Traverse in reverse order to get the latest added subdomain on top and get
+  // a polyhedron for each subdomain s.t. edges adjacent to more than one
+  // subdomains are represented equally in the corresponding polyhedrons.
+  // Also collect points inside the subdomains add markers to tetgen.
+  typedef std::vector<std::pair<std::size_t,
+                                std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator reverse_iterator;
+  for (reverse_iterator it = subdomains.rbegin(); it != subdomains.rend(); it++)
   {
     dolfin::log(dolfin::DBG, "Processing subdomain (%u)", it->first);
 
@@ -250,7 +252,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
       if (parameters["remesh_surface"])
       {
-        // Remesh with constraints protected (so the border is not touched)
+        // Remesh subdomain interface (if requested)
         std::shared_ptr<CSGCGALDomain3D> remeshed = splitted.first->remesh_surface(max_edge_length,
                                                                                    60,
                                                                                    false);
@@ -263,14 +265,14 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
       while (modified)
       {
         modified = false;
-        for (std::shared_ptr<CSGCGALDomain> subdomain : previously_processed_subdomains)
+        for (std::shared_ptr<CSGCGALDomain3D> subdomain : processed_subdomains)
         {
           modified = subdomain->match_boundary(splitted.first);
           if (modified)
             break;
         }
       }
-      previously_processed_subdomains.push_back(splitted.first);
+      processed_subdomains.push_back(splitted.first);
 
       // std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
       // std::unique_ptr<std::vector<std::size_t>> subdomain_facets = splitted.first->get_facets();
@@ -306,8 +308,9 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     }
   }
 
-  std::shared_ptr<CSGCGALDomain3D> rest_of_domain;
+  // Add the remaining part of the total domain
   {
+    std::shared_ptr<CSGCGALDomain3D> rest_of_domain;
     std::shared_ptr<CSGGeometry> diff(new CSGDifference(domain, previously_added_subdomains));
     rest_of_domain.reset(new CSGCGALDomain3D(diff));
 
@@ -316,77 +319,80 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     dolfin::log(dolfin::DBG, "  Found %u separated regions in total domain", region_points.size());
     for (dolfin::Point p : region_points)
       region_markers.push_back(std::make_pair(MAIN_DOMAIN_MARKER, p));
-  }
 
-  // Add the remaining part of the total domain
-  std::pair<std::shared_ptr<CSGCGALDomain3D>,
-            std::shared_ptr<CSGCGALDomain3D>> splitted = rest_of_domain->split(previously_added_subdomains);
+    std::pair<std::shared_ptr<CSGCGALDomain3D>,
+              std::shared_ptr<CSGCGALDomain3D>> splitted = rest_of_domain->split(previously_added_subdomains);
 
-  std::cout << "Total domain outside: " << splitted.first->num_vertices() << std::endl;
-  splitted.first->save("rest-of-domain.off");
-  // {
-  //   std::unique_ptr<std::vector<double>> total_domain_vertices = splitted.first->get_vertices();
-  //   std::unique_ptr<std::vector<std::size_t>> total_domain_facets = splitted.first->get_facets();
+    std::cout << "Total domain outside: " << splitted.first->num_vertices() << std::endl;
+    splitted.first->save("rest-of-domain.off");
 
-  //   add_surface_patch_to_plc(vertices, facets,
-  //                            *total_domain_vertices,
-  //                            *total_domain_facets);
-  // }
-
-  bool modified = false;
-  while (modified)
-  {
-    modified = false;
-    for (std::shared_ptr<CSGCGALDomain> subdomain : previously_processed_subdomains)
+    bool modified = false;
+    while (modified)
     {
-      modified = subdomain->match_boundary(splitted.first);
-      if (modified)
-        break;
+      modified = false;
+      for (std::shared_ptr<CSGCGALDomain3D> subdomain : processed_subdomains)
+      {
+        modified = subdomain->match_boundary(splitted.first);
+        if (modified)
+          break;
+      }
     }
+    processed_subdomains.push_back(splitted.first);
   }
-  previously_processed_subdomains.push_back(splitted.first);
 
   // Now prepare the plc
-  FuzzyPointMap vertices(1e-14);;
-  std::vector<std::array<std::size_t, 3>> facets;
-
   tetgenio in;
 
-  // Copy the vertices to the tetgen structure
   {
-    const std::vector<std::array<double, 3>>& v = vertices.get_points();
-    dolfin::log(dolfin::TRACE, "Copying %u vertices", v.size());
-    in.numberofpoints = v.size();
-    in.pointlist = new REAL[in.numberofpoints * 3];
-
-    for (std::size_t i = 0; i < v.size(); i++)
+    FuzzyPointMap vertices(1e-14);;
+    std::vector<std::array<std::size_t, 3>> facets;
+    for (std::shared_ptr<CSGCGALDomain3D> subdomain : processed_subdomains)
     {
-      in.pointlist[i*3]   = v[i][0];
-      in.pointlist[i*3+1] = v[i][1];
-      in.pointlist[i*3+2] = v[i][2];
+      std::unique_ptr<std::vector<double>> subdomain_vertices = subdomain->get_vertices();
+      std::unique_ptr<std::vector<std::size_t>> subdomain_facets = subdomain->get_facets();
+
+      //const std::size_t num_vertices_prev = vertices.size();
+      add_surface_patch_to_plc(vertices, facets,
+                               *subdomain_vertices,
+                               *subdomain_facets);
     }
-  }
 
-  // Copy the facets to the tetgen structure
-  {
-    dolfin::log(dolfin::TRACE, "Copying %u facets", facets.size());
-    in.numberoffacets = facets.size();
-    in.facetlist = new tetgenio::facet[in.numberoffacets];
-    //in.facetmarkerlist = new int[in.numberoffacets];
-
-    for (std::size_t i = 0; i < facets.size(); i++)
+    // Copy the vertices to the tetgen structure
     {
-      tetgenio::facet& f = in.facetlist[i];
-      f.numberofpolygons = 1;
-      f.polygonlist = new tetgenio::polygon[f.numberofpolygons];
-      f.numberofholes = 0;
-      f.holelist = NULL;
-      tetgenio::polygon& p = f.polygonlist[0];
-      p.numberofvertices = 3;
-      p.vertexlist = new int[p.numberofvertices];
-      p.vertexlist[0] = facets[i][0];
-      p.vertexlist[1] = facets[i][1];
-      p.vertexlist[2] = facets[i][2];
+      const std::vector<std::array<double, 3>>& v = vertices.get_points();
+      dolfin::log(dolfin::TRACE, "Copying %u vertices", v.size());
+      in.numberofpoints = v.size();
+      in.pointlist = new REAL[in.numberofpoints * 3];
+
+      for (std::size_t i = 0; i < v.size(); i++)
+      {
+        in.pointlist[i*3]   = v[i][0];
+        in.pointlist[i*3+1] = v[i][1];
+        in.pointlist[i*3+2] = v[i][2];
+      }
+    }
+
+    // Copy the facets to the tetgen structure
+    {
+      dolfin::log(dolfin::TRACE, "Copying %u facets", facets.size());
+      in.numberoffacets = facets.size();
+      in.facetlist = new tetgenio::facet[in.numberoffacets];
+      //in.facetmarkerlist = new int[in.numberoffacets];
+
+      for (std::size_t i = 0; i < facets.size(); i++)
+      {
+        tetgenio::facet& f = in.facetlist[i];
+        f.numberofpolygons = 1;
+        f.polygonlist = new tetgenio::polygon[f.numberofpolygons];
+        f.numberofholes = 0;
+        f.holelist = NULL;
+        tetgenio::polygon& p = f.polygonlist[0];
+        p.numberofvertices = 3;
+        p.vertexlist = new int[p.numberofvertices];
+        p.vertexlist[0] = facets[i][0];
+        p.vertexlist[1] = facets[i][1];
+        p.vertexlist[2] = facets[i][2];
+      }
     }
   }
 

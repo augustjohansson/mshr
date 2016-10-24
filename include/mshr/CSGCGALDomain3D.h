@@ -228,7 +228,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   // contained a single facet in this, then split it. Returns true if any
   // boundary edge in other have been split.
   // Explerimental - mostly for internal use
-  bool match_boundary(std::shared_ptr<CSGCGDomain3D> other;)
+  bool match_boundary(std::shared_ptr<CSGCGALDomain3D> other);
 
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const std::vector<std::array<double, 3>>& point_set);
