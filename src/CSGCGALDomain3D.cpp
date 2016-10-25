@@ -1841,21 +1841,21 @@ namespace
     }
 //-----------------------------------------------------------------------------
 void CSGCGALDomain3D::save(std::string filename) const
-     { 
+     {
      boost::filesystem::path fpath(filename);
-     if (fpath.extension() == ".off") 
+     if (fpath.extension() == ".off")
      {
 	save_off(filename);
-     }	
-     else if  (fpath.extension() == ".asc") 
+     }
+     else if  (fpath.extension() == ".asc")
      {
        std::vector<std::array<double, 3>> new_vertices;
-       std::vector<std::array<std::size_t, 3>> new_facets;    
-       std::vector<double> vertices = *get_vertices(); 
+       std::vector<std::array<std::size_t, 3>> new_facets;
+       std::vector<double> vertices = *get_vertices();
        std::vector<std::size_t> facets = *get_facets();
        for (std::size_t i = 0; i < vertices.size(); i += 3)
        {
-         std::array<double, 3> vertex; 
+         std::array<double, 3> vertex;
          vertex[0] = vertices[i];
          vertex[1] =vertices[i+1];
          vertex[2] = vertices[i+2];
@@ -1871,15 +1871,15 @@ void CSGCGALDomain3D::save(std::string filename) const
        }
        mshr::ASCFileReader::write(filename,new_vertices,new_facets);
      }
-     else if  (fpath.extension() == ".vtp") 
+     else if  (fpath.extension() == ".vtp")
      {
        std::vector<std::array<double, 3>> new_vertices;
-       std::vector<std::array<std::size_t, 3>> new_facets;    
-       std::vector<double> vertices = *get_vertices(); 
+       std::vector<std::array<std::size_t, 3>> new_facets;
+       std::vector<double> vertices = *get_vertices();
        std::vector<std::size_t> facets = *get_facets();
        for (std::size_t i = 0; i < vertices.size(); i += 3)
        {
-         std::array<double, 3> vertex; 
+         std::array<double, 3> vertex;
          vertex[0] = vertices[i];
          vertex[1] =vertices[i+1];
          vertex[2] = vertices[i+2];
@@ -1898,12 +1898,12 @@ void CSGCGALDomain3D::save(std::string filename) const
      else if (fpath.extension() == ".stl")
      {
        std::vector<std::array<double, 3>> new_vertices;
-       std::vector<std::array<std::size_t, 3>> new_facets;    
-       std::vector<double> vertices = *get_vertices(); 
+       std::vector<std::array<std::size_t, 3>> new_facets;
+       std::vector<double> vertices = *get_vertices();
        std::vector<std::size_t> facets = *get_facets();
        for (std::size_t i = 0; i < vertices.size(); i += 3)
        {
-         std::array<double, 3> vertex; 
+         std::array<double, 3> vertex;
          vertex[0] = vertices[i];
          vertex[1] =vertices[i+1];
          vertex[2] = vertices[i+2];
@@ -1918,13 +1918,13 @@ void CSGCGALDomain3D::save(std::string filename) const
          new_facets.push_back(facet);
        }
        mshr::STLFileReader::write(filename,new_vertices,new_facets);
-     } 
+     }
      else
      {
      dolfin::dolfin_error("CSGCGALDomain3D",
                          "extension to file is not known",
                          "Failed write file");
-     } 
+     }
     }
 //-----------------------------------------------------------------------------
   std::pair<double, double> CSGCGALDomain3D::edge_length_range() const
@@ -2542,8 +2542,23 @@ void CSGCGALDomain3D::save(std::string filename) const
     return std::make_pair(outside, inside);
   }
   //-----------------------------------------------------------------------------
-  bool CSGCGALDomain3D::match_boundary(std::shared_ptr<CSGCGALDomain3D> other)
+  bool CSGCGALDomain3D::match_boundary(std::shared_ptr<CSGCGALDomain3D> other,
+                                       std::shared_ptr<CSGCGALDomain3DQueryStructure> q)
   {
+    other->impl->p.normalize_border();
+
+
+    typedef Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
+    for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
+         hit != other->impl->p.halfedges_end(); hit++)
+    {
+      // Collect intersecting facets in self.
+      
+    }
+
+    // Add edges where new vertices are needed
+
+    // Add new edges when needed
 
     return false;
   }
@@ -2605,4 +2620,3 @@ void CSGCGALDomain3D::save(std::string filename) const
 
 
 } // end namespace mshr
-
