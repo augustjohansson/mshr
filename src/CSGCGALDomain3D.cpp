@@ -2595,7 +2595,7 @@ void CSGCGALDomain3D::save(std::string filename) const
           }
           else
           {
-            std::cout << "Need ot add segment" << std::endl;
+            // std::cout << "Need to add segment" << std::endl;
             facets_to_be_splitted[facet].push_back(*s);
           }
         } // end intersection is segment
@@ -2606,7 +2606,9 @@ void CSGCGALDomain3D::save(std::string filename) const
 
     for (const std::pair<Facet_handle, std::vector<Exact_Segment_3>>& i : facets_to_be_splitted)
     {
-
+      std::cout << "Facet must be splitted" << std::endl;
+      for (Exact_Segment_3 s : i.second)
+        std::cout << "  " << s << std::endl;
     }
 
     // Add edges where new vertices are needed
