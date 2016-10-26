@@ -261,12 +261,13 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
       splitted.first->save(std::string("subdomain-clipped-")+std::to_string(it->first)+".off");
 
-      bool modified = false;
+      bool modified = true;
       while (modified)
       {
         modified = false;
         for (std::shared_ptr<CSGCGALDomain3D> subdomain : processed_subdomains)
         {
+          std::cout << "Preparing subdomain" << std::endl;
           modified = subdomain->match_boundary(splitted.first);
           if (modified)
             break;
@@ -326,7 +327,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
     std::cout << "Total domain outside: " << splitted.first->num_vertices() << std::endl;
     splitted.first->save("rest-of-domain.off");
 
-    bool modified = false;
+    bool modified = true;
     while (modified)
     {
       modified = false;

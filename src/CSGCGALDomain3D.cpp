@@ -82,11 +82,14 @@ namespace
   typedef Exact_Kernel::Vector_3                 Exact_Vector_3;
   typedef CGAL::Polyhedron_3<Exact_Kernel>       Exact_Polyhedron_3;
   typedef Exact_Polyhedron_3::HalfedgeDS         Exact_HalfedgeDS;
+  typedef Exact_Polyhedron_3::Halfedge_handle    Halfedge_handle;
+  typedef Exact_Polyhedron_3::Facet_handle       Facet_handle;
   typedef Exact_Kernel::Point_3                  Exact_Point_3;
   typedef Exact_Kernel::Direction_3              Exact_Direction_3;
   typedef Exact_Kernel::Point_2                  Exact_Point_2;
-  typedef Exact_Kernel::Vector_3                 Vector_3;
-  typedef Exact_Kernel::Ray_3                    Ray_3;
+  typedef Exact_Kernel::Vector_3                 Exact_Vector_3;
+  typedef Exact_Kernel::Segment_3                Exact_Segment_3;
+  typedef Exact_Kernel::Ray_3                    Exact_Ray_3;
   typedef Exact_Kernel::Aff_transformation_3     Aff_transformation_3;
 
 #ifndef MSHR_ENABLE_EXPERIMENTAL
@@ -945,9 +948,9 @@ namespace
     if (s.translate)
     {
       Aff_transformation_3 translation(CGAL::TRANSLATION,
-                                       Vector_3(-s.c.x(),
-                                                -s.c.y(),
-                                                -s.c.z()));
+                                       Exact_Vector_3(-s.c.x(),
+                                                      -s.c.y(),
+                                                      -s.c.z()));
       transformation = translation * transformation;
     }
 
@@ -957,9 +960,9 @@ namespace
     if (s.translate)
     {
       Aff_transformation_3 translation(CGAL::TRANSLATION,
-                                       Vector_3(s.c.x(),
-                                                s.c.y(),
-                                                s.c.z()));
+                                       Exact_Vector_3(s.c.x(),
+                                                      s.c.y(),
+                                                      s.c.z()));
       transformation = translation * transformation;
     }
 
@@ -976,9 +979,9 @@ namespace
     if (r.translate)
     {
       Aff_transformation_3 translation(CGAL::TRANSLATION,
-                                       Vector_3(-r.c.x(),
-                                                -r.c.y(),
-                                                -r.c.z()));
+                                       Exact_Vector_3(-r.c.x(),
+                                                      -r.c.y(),
+                                                      -r.c.z()));
       transformation = translation * transformation;
     }
 
@@ -1002,9 +1005,9 @@ namespace
     if (r.translate)
     {
       Aff_transformation_3 translation(CGAL::TRANSLATION,
-                                       Vector_3(r.c.x(),
-                                                r.c.y(),
-                                                r.c.z()));
+                                       Exact_Vector_3(r.c.x(),
+                                                      r.c.y(),
+                                                      r.c.z()));
       transformation = translation * transformation;
     }
 
@@ -1118,7 +1121,7 @@ namespace
       const mshr::CSGTranslation* t = dynamic_cast<const mshr::CSGTranslation*>(geometry);
       dolfin_assert(t);
       convertSubTree(t->g.get(), P);
-      Aff_transformation_3 translation(CGAL::TRANSLATION, Vector_3(t->t.x(), t->t.y(), t->t.z()));
+      Aff_transformation_3 translation(CGAL::TRANSLATION, Exact_Vector_3(t->t.x(), t->t.y(), t->t.z()));
       std::transform(P.points_begin(), P.points_end(), P.points_begin(), translation);
       break;
     }
@@ -1248,7 +1251,7 @@ namespace
         const mshr::CSGTranslation* t = dynamic_cast<const mshr::CSGTranslation*>(geometry);
         dolfin_assert(t);
         std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
-        Aff_transformation_3 translation(CGAL::TRANSLATION, Vector_3(t->t.x(), t->t.y(), t->t.z()));
+        Aff_transformation_3 translation(CGAL::TRANSLATION, Exact_Vector_3(t->t.x(), t->t.y(), t->t.z()));
         g->transform(translation);
         return g;
         break;
@@ -1544,9 +1547,9 @@ namespace
            it != impl->p.facets_end(); it++)
       {
         const Exact_Polyhedron_3::Halfedge_const_handle h = it->halfedge();
-        const Vector_3 V0 = h->vertex()->point()-CGAL::ORIGIN;
-        const Vector_3 V1 = h->next()->vertex()->point()-CGAL::ORIGIN;
-        const Vector_3 V2 = h->next()->next()->vertex()->point()-CGAL::ORIGIN;
+        const Exact_Vector_3 V0 = h->vertex()->point()-CGAL::ORIGIN;
+        const Exact_Vector_3 V1 = h->next()->vertex()->point()-CGAL::ORIGIN;
+        const Exact_Vector_3 V2 = h->next()->next()->vertex()->point()-CGAL::ORIGIN;
 
         volume += CGAL::to_double(V0*CGAL::cross_product(V1, V2));
       }
@@ -1625,11 +1628,11 @@ namespace
                                         (x1.y()+x2.y()+x3.y())/3,
                                         (x1.z()+x2.z()+x3.z())/3);
 
-            const Vector_3 n = CGAL::cross_product(x2-x1, x3-x1);
+            const Exact_Vector_3 n = CGAL::cross_product(x2-x1, x3-x1);
 
             // shoot a ray from the facet and count the number of hits
             std::cout << "Origin: " << origin << ", direction: " << n << std::endl;
-            Ray_3 ray(origin, n);
+            Exact_Ray_3 ray(origin, n);
 
             std::list<AABB_Tree::Object_and_primitive_id> intersections;
             q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
@@ -1702,8 +1705,6 @@ namespace
 //-----------------------------------------------------------------------------
     bool CSGCGALDomain3D::is_insideout() const
     {
-      typedef Exact_Kernel::Ray_3 Exact_Ray_3;
-
       // Pick a point on a facet a. Shoot in the direction of the normal and count
       // the number of distinct hits (if the ray hit an edge, the same intersection
       // point will hit sevel facets). Excluding the hit on facet a the number
@@ -2385,12 +2386,12 @@ void CSGCGALDomain3D::save(std::string filename) const
                                   (x1.z()+x2.z()+x3.z())/3);
 
       // Normal pointing invards (regardless of facet orientation)
-      const Vector_3 n = vol < 0 ? CGAL::cross_product(x2-x1, x3-x1) :
+      const Exact_Vector_3 n = vol < 0 ? CGAL::cross_product(x2-x1, x3-x1) :
         CGAL::cross_product(x3-x1, x2-x1);
 
       // shoot a ray from the facet and count the number of hits
       std::cout << "Origin: " << origin << ", direction: " << n << std::endl;
-      Ray_3 ray(origin, n);
+      Exact_Ray_3 ray(origin, n);
 
       std::list<AABB_Tree::Object_and_primitive_id> intersections;
       q->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
@@ -2478,7 +2479,7 @@ void CSGCGALDomain3D::save(std::string filename) const
                                                    h->next()->vertex()->point(),
                                                    h->next()->next()->vertex()->point());
       // shoot a ray from the vertex and count the number of hits
-      const Ray_3 ray(origin, Exact_Direction_3(.1, .2, .7));
+      const Exact_Ray_3 ray(origin, Exact_Direction_3(.1, .2, .7));
 
       std::list<AABB_Tree::Object_and_primitive_id> intersections;
       qs->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
@@ -2547,13 +2548,65 @@ void CSGCGALDomain3D::save(std::string filename) const
   {
     other->impl->p.normalize_border();
 
+    if (!q)
+      q = get_query_structure();
+
+    std::map<Facet_handle, std::vector<Exact_Segment_3>> facets_to_be_splitted;
 
     typedef Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
     for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
          hit != other->impl->p.halfedges_end(); hit++)
     {
       // Collect intersecting facets in self.
-      
+      std::list<AABB_Tree::Object_and_primitive_id> intersections;
+      Exact_Segment_3 s(hit->vertex()->point(),
+                        hit->opposite()->vertex()->point());
+      q->impl->aabb_tree.all_intersections(s, std::back_inserter(intersections));
+
+      // if (intersections.size() > 0)
+      //   std::cout << "Intersecting: " << s << std::endl;
+
+      for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
+             iit = intersections.begin();
+           iit != intersections.end(); iit++)
+      {
+        Facet_handle facet = iit->second;
+        dolfin_assert(facet->is_triangle());
+        Halfedge_handle h = facet->halfedge();
+        // std::cout << "Intersection entity: " << std::endl;
+
+        if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
+        {
+          // std::cout << "  Intersection point: " << *p << std::endl;
+          dolfin_assert(*p == h->vertex()->point() ||
+                        *p == h->next()->vertex()->point() ||
+                        *p == h->next()->next()->vertex()->point());
+        }
+
+        if (const Exact_Segment_3* s = CGAL::object_cast<Exact_Segment_3>(&(iit->first)))
+        {
+          const Exact_Segment_3 s1(h->vertex()->point(), h->next()->vertex()->point());
+          const Exact_Segment_3 s2(h->next()->vertex()->point(), h->next()->next()->vertex()->point());
+          const Exact_Segment_3 s3(h->next()->next()->vertex()->point(), h->vertex()->point());
+
+          if (*s == s1 || s->opposite() == s1 || *s == s2 || s->opposite() == s2 || *s == s3 || s->opposite() == s3)
+          {
+            // std::cout << "  Segment is already present" << std::endl;
+          }
+          else
+          {
+            std::cout << "Need ot add segment" << std::endl;
+            facets_to_be_splitted[facet].push_back(*s);
+          }
+        } // end intersection is segment
+      } // end iterate over intersection
+    } // end iterate over boundary segments
+
+    std::cout << "Number of facets that must be splitted: " << facets_to_be_splitted.size() << std::endl;
+
+    for (const std::pair<Facet_handle, std::vector<Exact_Segment_3>>& i : facets_to_be_splitted)
+    {
+
     }
 
     // Add edges where new vertices are needed
