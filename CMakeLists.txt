@@ -9,20 +9,7 @@ if (NOT MSHR_VERSION_RELEASE)
 endif()
 
 ########################## Initialize cmake ############################
-cmake_minimum_required(VERSION 2.6.2)
-if("${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}" VERSION_GREATER 2.6)
-  if("${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION}" VERSION_GREATER 2.8.3)
-    cmake_policy(VERSION 2.8.4)
-  else()
-    cmake_policy(VERSION 2.6)
-  endif()
-endif()
-
-set( CMAKE_ALLOW_LOOSE_LOOP_CONSTRUCTS true )
-
-if ( COMMAND cmake_policy )
-  cmake_policy( SET CMP0003 NEW )
-endif()
+cmake_minimum_required(VERSION 2.8.4)
 
 # CGAL setup
 option(USE_SYSTEM_CGAL "Do not build CGAL but use an existing build instead." OFF)
