@@ -12,7 +12,7 @@ endif()
 cmake_minimum_required(VERSION 2.8.4)
 
 # CGAL setup
-option(USE_SYSTEM_CGAL "Do not build CGAL but use an existing build instead." OFF)
+option(USE_SYSTEM_CGAL "Do not build CGAL, but use an existing build instead." OFF)
 if (USE_SYSTEM_CGAL)
   find_package(CGAL CONFIG REQUIRED)
   if ("${CGAL_VERSION}" VERSION_LESS "4.10")
@@ -25,6 +25,12 @@ if (USE_SYSTEM_CGAL)
   set(CMAKE_MODULE_PATH "${CGAL_MODULES_DIR}")
 else()
   set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
+endif()
+
+option(USE_SYSTEM_TETGEN "Do not build tetgen, but use an existing build instead." OFF)
+if (USE_SYSTEM_TETGEN)
+find_package(tetgen)
+
 endif()
 
 # Helper macro for testing if particular value is contained in list
