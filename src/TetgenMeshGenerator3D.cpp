@@ -255,7 +255,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
         // Remesh subdomain interface (if requested)
         std::shared_ptr<CSGCGALDomain3D> remeshed = splitted.first->remesh_surface(max_edge_length,
                                                                                    60,
-                                                                                   false);
+                                                                                   true);
         splitted.first = remeshed;
       }
 
