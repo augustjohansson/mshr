@@ -207,6 +207,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   std::shared_ptr<CSGCGALDomain3D> reconstruct_surface(double expansion=0.0) const;
 
   // @brief Isotropic remeshing. Experimental
+  // If protect_constraints is true, then boundary vertices are guaranteed to be
+  // exactly in the same point. Other vertices may be rounded.
   std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
                                                   double sharp_edge_tolerance=60,
                                                   bool protect_constraints=false) const;

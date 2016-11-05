@@ -2258,11 +2258,32 @@ void CSGCGALDomain3D::save(std::string filename) const
                                                                    double sharp_edge_tolerance,
                                                                    bool protect_constraints) const
   {
+    typedef Exact_Polyhedron_3::Halfedge_const_iterator Halfedge_const_iterator;
+    typedef Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
+
     std::vector<std::array<double, 3>> remeshed_vertices;
     std::vector<std::array<std::size_t, 3>> remeshed_facets;
 
     std::unique_ptr<std::vector<double>> vertices = get_vertices();
     std::unique_ptr<std::vector<std::size_t>> facets = get_facets();
+
+    std::vector<Exact_Point_3> boundary_vertices;
+    FuzzyPointMap boundary_point_map(1e-15);
+
+    if (protect_constraints)
+    {
+      impl->p.normalize_border();
+      Halfedge_const_iterator hit_end = impl->p.halfedges_end();
+      for (Halfedge_const_iterator hit = impl->p.border_halfedges_begin();
+           hit != hit_end; hit++)
+      {
+        const Exact_Point_3 p = hit->vertex()->point();
+        boundary_vertices.push_back(p);
+        boundary_point_map.forced_insert_point(dolfin::Point(CGAL::to_double(p.x()),
+                                                             CGAL::to_double(p.y()),
+                                                             CGAL::to_double(p.z())));
+      }
+    }
 
     SurfaceReconstruction::remesh(edge_length,
                                   sharp_edge_tolerance,
@@ -2271,8 +2292,29 @@ void CSGCGALDomain3D::save(std::string filename) const
                                   remeshed_vertices,
                                   remeshed_facets,
 				  protect_constraints);
-    return std::shared_ptr<CSGCGALDomain3D>(new CSGCGALDomain3D(remeshed_vertices,
-                                                                remeshed_facets));
+    std::shared_ptr<CSGCGALDomain3D> remeshed(new CSGCGALDomain3D(remeshed_vertices,
+                                                                  remeshed_facets));
+
+    if (protect_constraints)
+    {
+      remeshed->impl->p.normalize_border();
+      Halfedge_iterator hit_end = remeshed->impl->p.halfedges_end();
+      for (Halfedge_iterator hit = remeshed->impl->p.border_halfedges_begin();
+           hit != hit_end; hit++)
+      {
+        const Exact_Point_3 p = hit->vertex()->point();
+        const dolfin::Point p_double(CGAL::to_double(p.x()),
+                                     CGAL::to_double(p.y()),
+                                     CGAL::to_double(p.z()));
+
+        dolfin_assert(boundary_point_map.contains(p_double));
+        const std::size_t i = boundary_point_map.get_index(p_double);
+
+        hit->vertex()->point() = boundary_vertices[i];
+      }
+    }
+
+    return remeshed;
   }
   //-----------------------------------------------------------------------------
   std::size_t CSGCGALDomain3D::remove_selfintersections()
