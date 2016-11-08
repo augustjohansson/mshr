@@ -2307,7 +2307,7 @@ void CSGCGALDomain3D::save(std::string filename) const
     std::cout << "Triangular  : " << p.impl->p.is_pure_triangle() << std::endl;
     p.triangulate_surface();
     std::cout << "Triangular 2: " << p.impl->p.is_pure_triangle() << std::endl;
-    save("to_be_remeshed.off");
+    p.save("to_be_remeshed.off");
 
     typedef Exact_Polyhedron_3::Halfedge_const_iterator Halfedge_const_iterator;
     typedef Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
@@ -2323,7 +2323,7 @@ void CSGCGALDomain3D::save(std::string filename) const
 
     if (protect_constraints)
     {
-      impl->p.normalize_border();
+      p.impl->p.normalize_border();
       Halfedge_const_iterator hit_end = p.impl->p.halfedges_end();
       for (Halfedge_const_iterator hit = p.impl->p.border_halfedges_begin();
            hit != hit_end; hit++)
@@ -2790,6 +2790,8 @@ void CSGCGALDomain3D::save(std::string filename) const
   //-----------------------------------------------------------------------------
   {
     typedef Exact_Polyhedron_3::Facet_iterator Facet_iterator;
+    // typedef Exact_Polyhedron_3::Halfedge_around_vertex_circulator vertex_circulator;
+    typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;
 
     Facet_iterator fend = impl->p.facets_end();
     for (Facet_iterator fit = impl->p.facets_begin(); fit != fend; fit++)
@@ -2798,19 +2800,54 @@ void CSGCGALDomain3D::save(std::string filename) const
       {
         // triangulate facet
         std::vector<dolfin::Point> vertices;
+        std::vector<Exact_Polyhedron_3::Vertex_handle> vertex_handles;
         typename Exact_Polyhedron_3::Halfedge_handle h = fit->halfedge();
         typename Exact_Polyhedron_3::Halfedge_handle h_stop = fit->halfedge();
         do
         {
           const Exact_Point_3 p = h->vertex()->point();
+          vertex_handles.push_back(h->vertex());
           vertices.push_back(dolfin::Point(CGAL::to_double(p.x()),
                                             CGAL::to_double(p.y()),
                                             CGAL::to_double(p.z())));
           h = h->next();
         } while(h != h_stop);
 
-          std::vector<std::pair<std::size_t, std::size_t>> new_edges =
-                      SurfaceReconstruction::triangulate_face(vertices);
+        std::vector<std::pair<std::size_t, std::size_t>> new_edges =
+          SurfaceReconstruction::triangulate_face(vertices);
+
+        // Insert the new edges into the polyhedron
+        for (const std::pair<std::size_t, std::size_t>& edge : new_edges)
+        {
+          if ( (edge.first+1)%vertices.size() == edge.second ||
+               (edge.second+1)%vertices.size() == edge.first)
+            continue;
+
+          bool done = false;
+          Halfedge_handle outer_stop = vertex_handles[edge.first]->halfedge();
+          Halfedge_handle outer = outer_stop;
+          do
+          {
+            Halfedge_handle inner_stop = vertex_handles[edge.second]->halfedge();
+            Halfedge_handle inner = inner_stop;
+            do
+            {
+              if (outer->facet() == inner->facet())
+              {
+                impl->p.split_facet(inner, outer);
+                done = true;
+                break;
+              }
+              inner = inner->next()->opposite();
+            } while (inner != inner_stop);
+
+            if (done)
+              break;
+
+            outer = outer->next()->opposite();
+          }  while (outer != outer_stop);
+
+        }
       }
     }
   }
