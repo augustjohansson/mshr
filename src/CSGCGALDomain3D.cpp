@@ -55,6 +55,7 @@
 #include <CGAL/Origin.h>
 //#include <CGAL/Self_intersection_polyhedron_3.h>
 #include <CGAL/Polygon_mesh_processing/self_intersections.h>
+#include <CGAL/Polygon_mesh_processing/remesh.h>
 
 #include <CGAL/AABB_tree.h>
 #include <CGAL/AABB_traits.h>
@@ -2254,18 +2255,68 @@ void CSGCGALDomain3D::save(std::string filename) const
                                                                 new_facets));
   }
   //-----------------------------------------------------------------------------
-  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double edge_length,
+  std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::remesh_surface(double max_edge_length,
                                                                    double sharp_edge_tolerance,
                                                                    bool protect_constraints) const
   {
+    // Copy polyhedron
+    CSGCGALDomain3D p(*this);
+
+    // split long edeges
+    {
+      typedef Exact_Polyhedron_3::Edge_iterator Edge_iterator;
+      typedef Exact_Polyhedron_3::Halfedge_handle Halfedge_handle;
+      std::vector<Halfedge_handle> long_edges;
+      for (Edge_iterator hit = p.impl->p.edges_begin();
+           hit != p.impl->p.edges_end(); hit++)
+      {
+        if ((hit->vertex()->point()-hit->opposite()->vertex()->point()).squared_length() > max_edge_length*max_edge_length)
+          long_edges.push_back(hit);
+      }
+
+      std::cout << "Num edges to split: " << long_edges.size() << std::endl;
+
+      for (Halfedge_handle h : long_edges)
+      {
+        const Exact_Point_3 source = h->opposite()->vertex()->point();
+        const Exact_Vector_3 segment = h->vertex()->point()-source;
+        const double edge_length = std::sqrt(CGAL::to_double( segment.squared_length() ));
+        std::cout << "Edge length: " << edge_length << " (" << max_edge_length << ")" << std::endl;
+        const int splits = static_cast<int>(ceil(edge_length/max_edge_length));
+        dolfin_assert(splits > 1);
+
+        // const double segment_length = edge_length/splits;
+        const Exact_Vector_3 unit_segment = segment/splits;
+
+        // std::cout << "Edge: " << source << ", " << h->vertex()->point() << std::endl;
+        // std::cout << "Splits: " << splits << std::endl;
+        // std::cout << "Unit segment: " << unit_segment << std::endl;
+
+        for (int i = 1; i < splits; i++)
+        {
+          const Halfedge_handle new_halfedge = p.impl->p.split_edge(h);
+          new_halfedge->vertex()->point() = source + i*unit_segment;
+          // std::cout << "New vertex: " << new_halfedge->vertex()->point() << std::endl;
+          // std::cout << new_halfedge->opposite()->vertex()->point() << ", "
+          //           << new_halfedge->vertex()->point() << ", "
+          //           << new_halfedge->next()->vertex()->point() << std::endl;
+        }
+      }
+    }
+
+    std::cout << "Triangular  : " << p.impl->p.is_pure_triangle() << std::endl;
+    p.triangulate_surface();
+    std::cout << "Triangular 2: " << p.impl->p.is_pure_triangle() << std::endl;
+    save("to_be_remeshed.off");
+
     typedef Exact_Polyhedron_3::Halfedge_const_iterator Halfedge_const_iterator;
     typedef Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
 
     std::vector<std::array<double, 3>> remeshed_vertices;
     std::vector<std::array<std::size_t, 3>> remeshed_facets;
 
-    std::unique_ptr<std::vector<double>> vertices = get_vertices();
-    std::unique_ptr<std::vector<std::size_t>> facets = get_facets();
+    std::unique_ptr<std::vector<double>> vertices = p.get_vertices();
+    std::unique_ptr<std::vector<std::size_t>> facets = p.get_facets();
 
     std::vector<Exact_Point_3> boundary_vertices;
     FuzzyPointMap boundary_point_map(1e-15);
@@ -2273,19 +2324,19 @@ void CSGCGALDomain3D::save(std::string filename) const
     if (protect_constraints)
     {
       impl->p.normalize_border();
-      Halfedge_const_iterator hit_end = impl->p.halfedges_end();
-      for (Halfedge_const_iterator hit = impl->p.border_halfedges_begin();
+      Halfedge_const_iterator hit_end = p.impl->p.halfedges_end();
+      for (Halfedge_const_iterator hit = p.impl->p.border_halfedges_begin();
            hit != hit_end; hit++)
       {
-        const Exact_Point_3 p = hit->vertex()->point();
-        boundary_vertices.push_back(p);
-        boundary_point_map.forced_insert_point(dolfin::Point(CGAL::to_double(p.x()),
-                                                             CGAL::to_double(p.y()),
-                                                             CGAL::to_double(p.z())));
+        const Exact_Point_3 boundary_point = hit->vertex()->point();
+        boundary_vertices.push_back(boundary_point);
+        boundary_point_map.forced_insert_point(dolfin::Point(CGAL::to_double(boundary_point.x()),
+                                                             CGAL::to_double(boundary_point.y()),
+                                                             CGAL::to_double(boundary_point.z())));
       }
     }
 
-    SurfaceReconstruction::remesh(edge_length,
+    SurfaceReconstruction::remesh(max_edge_length,
                                   sharp_edge_tolerance,
                                   *vertices,
                                   *facets,
@@ -2507,6 +2558,8 @@ void CSGCGALDomain3D::save(std::string filename) const
   std::pair<std::shared_ptr<CSGCGALDomain3D>,
             std::shared_ptr<CSGCGALDomain3D>> CSGCGALDomain3D::split(std::shared_ptr<CSGCGALDomain3D> s) const
   {
+    dolfin::log(dolfin::TRACE, "Splitting polyhedron");
+
     std::shared_ptr<CSGCGALDomain3D> outside(new CSGCGALDomain3D(*this));
     std::shared_ptr<CSGCGALDomain3DQueryStructure> qs = s->get_query_structure();
 
@@ -2582,6 +2635,8 @@ void CSGCGALDomain3D::save(std::string filename) const
       outside->impl->p.erase_facet(f->halfedge());
     }
 
+    dolfin::log(dolfin::TRACE, "  Done splitting");
+
     return std::make_pair(outside, inside);
   }
   //-----------------------------------------------------------------------------
@@ -2599,10 +2654,13 @@ void CSGCGALDomain3D::save(std::string filename) const
     for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
          hit != other->impl->p.halfedges_end(); hit++)
     {
+      const Exact_Segment_3 s(hit->vertex()->point(),
+                              hit->opposite()->vertex()->point());
+
+      std::cout << "Checking " << s << std::endl;
+
       // Collect intersecting facets in self.
       std::list<AABB_Tree::Object_and_primitive_id> intersections;
-      Exact_Segment_3 s(hit->vertex()->point(),
-                        hit->opposite()->vertex()->point());
       q->impl->aabb_tree.all_intersections(s, std::back_inserter(intersections));
 
       // if (intersections.size() > 0)
@@ -2612,14 +2670,20 @@ void CSGCGALDomain3D::save(std::string filename) const
              iit = intersections.begin();
            iit != intersections.end(); iit++)
       {
-        Facet_handle facet = iit->second;
+        const Facet_handle facet = iit->second;
+        const Halfedge_handle h = facet->halfedge();
+        const Exact_Triangle_3 intersecting_triangle(h->vertex()->point(),
+                                                     h->next()->vertex()->point(),
+                                                     h->next()->next()->vertex()->point());
+
         dolfin_assert(facet->is_triangle());
-        Halfedge_handle h = facet->halfedge();
-        // std::cout << "Intersection entity: " << std::endl;
+        dolfin_assert(CGAL::do_intersect(intersecting_triangle, s));
+
+        std::cout << "  Intersecting facet: " << intersecting_triangle << std::endl;
 
         if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
         {
-          // std::cout << "  Intersection point: " << *p << std::endl;
+          std::cout << "  Intersection point: " << *p << std::endl;
           dolfin_assert(*p == h->vertex()->point() ||
                         *p == h->next()->vertex()->point() ||
                         *p == h->next()->next()->vertex()->point());
@@ -2627,17 +2691,18 @@ void CSGCGALDomain3D::save(std::string filename) const
 
         if (const Exact_Segment_3* s = CGAL::object_cast<Exact_Segment_3>(&(iit->first)))
         {
+          std::cout << "  Intersection segment: " << *s << std::endl;
           const Exact_Segment_3 s1(h->vertex()->point(), h->next()->vertex()->point());
           const Exact_Segment_3 s2(h->next()->vertex()->point(), h->next()->next()->vertex()->point());
           const Exact_Segment_3 s3(h->next()->next()->vertex()->point(), h->vertex()->point());
 
           if (*s == s1 || s->opposite() == s1 || *s == s2 || s->opposite() == s2 || *s == s3 || s->opposite() == s3)
           {
-            // std::cout << "  Segment is already present" << std::endl;
+            std::cout << "  Segment is already present" << std::endl;
           }
           else
           {
-            // std::cout << "Need to add segment" << std::endl;
+            std::cout << "Need to add segment" << std::endl;
             facets_to_be_splitted[facet].push_back(*s);
           }
         } // end intersection is segment
@@ -2660,8 +2725,15 @@ void CSGCGALDomain3D::save(std::string filename) const
     return false;
   }
   //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::split_long_edges(double max_length)
+  //-----------------------------------------------------------------------------
+  {
+
+  }
+  //-----------------------------------------------------------------------------
   std::shared_ptr<CSGCGALDomain3D> CSGCGALDomain3D::glue(std::shared_ptr<CSGCGALDomain3D> a,
                                                          std::shared_ptr<CSGCGALDomain3D> b)
+  //-----------------------------------------------------------------------------
   {
     // FIXME: Do this with exact numbers
 
@@ -2713,7 +2785,34 @@ void CSGCGALDomain3D::save(std::string filename) const
 
     return res;
   }
+  //-----------------------------------------------------------------------------
+  void CSGCGALDomain3D::triangulate_surface()
+  //-----------------------------------------------------------------------------
+  {
+    typedef Exact_Polyhedron_3::Facet_iterator Facet_iterator;
 
+    Facet_iterator fend = impl->p.facets_end();
+    for (Facet_iterator fit = impl->p.facets_begin(); fit != fend; fit++)
+    {
+      if (fit->facet_degree() > 3)
+      {
+        // triangulate facet
+        std::vector<dolfin::Point> vertices;
+        typename Exact_Polyhedron_3::Halfedge_handle h = fit->halfedge();
+        typename Exact_Polyhedron_3::Halfedge_handle h_stop = fit->halfedge();
+        do
+        {
+          const Exact_Point_3 p = h->vertex()->point();
+          vertices.push_back(dolfin::Point(CGAL::to_double(p.x()),
+                                            CGAL::to_double(p.y()),
+                                            CGAL::to_double(p.z())));
+          h = h->next();
+        } while(h != h_stop);
 
+          std::vector<std::pair<std::size_t, std::size_t>> new_edges =
+                      SurfaceReconstruction::triangulate_face(vertices);
+      }
+    }
+  }
 
 } // end namespace mshr

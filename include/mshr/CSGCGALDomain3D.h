@@ -216,6 +216,10 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
   std::shared_ptr<CSGCGALDomain3D> convex_hull() const;
 
+  // Split edges longer than max_length. Inserted vertices lies _exactly_ on the
+  // splitted edge
+  void split_long_edges(double max_length);
+
   // Split surface in the parts (strictly) outside and inside s
   // The returned surfaces may not be closed.
   // Experimental - for now assumes that intersection polyline between
@@ -246,6 +250,8 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   // FIXME: Make this private again
   // private :
   std::unique_ptr<CSGCGALDomain3DImpl> impl;
+
+  void triangulate_surface();
 };
 
 }

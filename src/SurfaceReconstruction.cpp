@@ -19,6 +19,7 @@
 #include <mshr/SurfaceReconstruction.h>
 #include <dolfin/log/log.h>
 #include <dolfin/common/constants.h>
+#include <dolfin/geometry/Point.h>
 
 #define CGAL_HEADER_ONLY 1
 #define CGAL_EIGEN3_ENABLED true
@@ -34,6 +35,7 @@
 
 #include <CGAL/Surface_mesh.h>
 #include <CGAL/Polygon_mesh_processing/remesh.h>
+#include <CGAL/Polygon_mesh_processing/triangulate_faces.h>
 
 // Based on CGAL/Surface_reconstruction_points_3/poisson_reconstruction_example.cpp
 typedef CGAL::Exact_predicates_inexact_constructions_kernel Kernel;
@@ -267,7 +269,7 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
                        reconstructed_vertices,
                        reconstructed_facets);
 }
-  //-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 void SurfaceReconstruction::remesh(double edge_length,
                                    double sharp_edge_tolerance,
                                    const std::vector<double>& vertices,
@@ -275,6 +277,7 @@ void SurfaceReconstruction::remesh(double edge_length,
                                    std::vector<std::array<double, 3>>& remeshed_vertices,
                                    std::vector<std::array<std::size_t, 3>>& remeshed_facets,
                                    bool protect_constraints)
+//-----------------------------------------------------------------------------
 {
   typedef CGAL::Surface_mesh<Point> Surface_mesh;
   typedef Surface_mesh::Vertex_index Vertex_index;
@@ -300,6 +303,10 @@ void SurfaceReconstruction::remesh(double edge_length,
                v_index_mapping[facets[i+1]],
                v_index_mapping[facets[i+2]]);
   }
+
+  // // Make sure all facets are triangles
+  // CGAL::Polygon_mesh_processing::triangulate_faces(faces(m),
+  //                                                  m);
 
   // Collect edges that should be protected during remeshing
   const double cos_tolerance = cos(2*DOLFIN_PI*sharp_edge_tolerance/360);
@@ -377,6 +384,52 @@ void SurfaceReconstruction::remesh(double edge_length,
                                 vertex_index_mapping[m.source(h_next)],
                                 vertex_index_mapping[m.source(h_next_next)]}});
   }
+
+  dolfin::log(dolfin::TRACE,
+              "Surface remeshed (%u vertices, %u facets)",
+              remeshed_vertices.size(),
+              remeshed_facets.size());
+
+}
+//-----------------------------------------------------------------------------
+std::vector<std::pair<std::size_t, std::size_t>>
+  SurfaceReconstruction::triangulate_face(const std::vector<dolfin::Point>& vertices)
+//-----------------------------------------------------------------------------
+{
+  typedef CGAL::Surface_mesh<Point> Surface_mesh;
+
+  Surface_mesh sm;
+
+
+  typedef Surface_mesh::Vertex_index Vertex_index;
+  // typedef Surface_mesh::Face_index Face_index;
+  typedef Surface_mesh::Edge_index Edge_index;
+  // typedef Surface_mesh::Halfedge_index Halfedge_index;
+
+  std::vector<Vertex_index> v_index_mapping;
+
+  for (const dolfin::Point& p : vertices)
+  {
+    v_index_mapping.push_back(sm.add_vertex(Point(p.x(), p.y(), p.z())));
+  }
+
+
+  std::cout << "Num vertices  : " << sm.number_of_vertices() << std::endl;
+  sm.add_face(v_index_mapping);
+  CGAL::Polygon_mesh_processing::triangulate_faces(sm);
+
+  std::cout << "Num vertices 2: " << sm.number_of_vertices() << std::endl;
+
+  std::vector<std::pair<std::size_t, std::size_t>> edges;
+  for (Edge_index e : sm.edges())
+  {
+    Vertex_index v1 = sm.vertex(e, 0);
+    Vertex_index v2 = sm.vertex(e, 1);
+    edges.push_back(std::make_pair(static_cast<std::size_t>(v1),
+                                   static_cast<std::size_t>(v2)));
+  }
+
+  return edges;
 }
 
 } // end namespace mshr

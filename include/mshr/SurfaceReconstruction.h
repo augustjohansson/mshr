@@ -1,4 +1,4 @@
-// Copyright (C) 2015 Benjamin Kehlet
+// Copyright (C) 2015-2016 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -22,6 +22,8 @@
 #include <vector>
 #include <array>
 
+#include <dolfin/geometry/Point.h>
+
 namespace mshr
 {
   class SurfaceReconstruction
@@ -40,8 +42,10 @@ namespace mshr
                        std::vector<std::array<double, 3>>& remeshed_vertices,
                        std::vector<std::array<std::size_t, 3>>& remeshed_facets,
                        bool protect_constraints=false);
-  };
 
+    static std::vector<std::pair<std::size_t, std::size_t>>
+      triangulate_face(const std::vector<dolfin::Point>& vertices);
+  };
 }
 
 #endif
