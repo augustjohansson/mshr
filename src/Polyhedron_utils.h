@@ -2927,6 +2927,38 @@ class PolyhedronUtils
     }
     return volume/6;
   }
+  //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static void split_edge(Polyhedron& polyhedron,
+                         typename Polyhedron::Halfedge_handle h,
+                         typename Polyhedron::Traits::Point_3 p)
+  //-----------------------------------------------------------------------------
+  {
+    typedef typename Polyhedron::Traits::Segment_3 Segment_3;
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+
+    /* std::cout << "Splitting (" << h->vertex()->point() */
+    /*           << ", " << h->opposite()->vertex()->point() */
+    /*           << " with " << p << std::endl; */
+
+    dolfin_assert(!h->is_border());
+    dolfin_assert(Segment_3(h->vertex()->point(),
+                            h->opposite()->vertex()->point()).has_on(p));
+
+    Halfedge_handle new_vertex = polyhedron.split_edge(h);
+    new_vertex->vertex()->point() = p;
+
+    polyhedron.split_facet(new_vertex,
+                           new_vertex->next()->next());
+
+    if (!new_vertex->opposite()->is_border())
+    {
+      Halfedge_handle other1 = new_vertex->opposite()->prev();
+      Halfedge_handle other2 = new_vertex->opposite()->next();
+      dolfin_assert(other1->vertex() == new_vertex->vertex());
+      polyhedron.split_facet(other1, other2);
+    }
+  }
 };
 //-----------------------------------------------------------------------------
 // Taken from demo/Polyhedron/Scene_nef_polyhedron_item.cpp in the

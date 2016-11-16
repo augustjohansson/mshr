@@ -243,16 +243,18 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
       }
     }
 
-
-
     {
+      // keep only the part of the subdomain outside the already added
+      // subdomains
       std::pair<std::shared_ptr<CSGCGALDomain3D>,
                 std::shared_ptr<CSGCGALDomain3D>> splitted
         = subdomain->split(previously_added_subdomains);
 
+      // Remesh subdomain interface (if requested)
       if (parameters["remesh_surface"])
       {
-        // Remesh subdomain interface (if requested)
+
+        splitted.first->save("to_be_remeshed.off");
         std::shared_ptr<CSGCGALDomain3D> remeshed = splitted.first->remesh_surface(max_edge_length,
                                                                                    60,
                                                                                    true);
