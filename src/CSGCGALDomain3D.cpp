@@ -2644,9 +2644,6 @@ void CSGCGALDomain3D::save(std::string filename) const
   {
     typedef typename Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
 
-    std::map<Facet_handle, std::vector<Exact_Segment_3>> facets_to_be_splitted;
-    std::map<Facet_handle, std::vector<Exact_Point_3>>   edges_to_be_splitted;
-
     std::shared_ptr<CSGCGALDomain3DQueryStructure> q = get_query_structure();
 
     // First split boundary edge in other so each edge intersects with only one
@@ -2697,11 +2694,77 @@ void CSGCGALDomain3D::save(std::string filename) const
       }
     }
 
-    // bool done = true;
+    // Now split facets in this to match boundary of other
+
+    other->impl->p.normalize_border();
+    // collect border edges
+    std::set<Halfedge_handle> border_edges;
+    for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
+         hit != other->impl->p.halfedges_end(); hit++)
+    {
+      border_edges.insert(hit);
+    }
+
+
+    while (!border_edges.empty())
+    {
+      Facet_handle f;
+      Halfedge_handle h;
+      {
+        std::set<Halfedge_handle>::iterator front = border_edges.begin();
+        h = *front;
+        Halfedge_handle start = h;
+
+        do
+        {
+          Exact_Segment_3 ss(h->vertex()->point(),
+                             h->opposite()->vertex()->point());
+
+          // find a halfedge part of the this border sequence that starts at en
+          // edge
+          std::list<AABB_Tree::Object_and_primitive_id> intersections;
+          q->impl->aabb_tree.all_intersections(ss, std::back_inserter(intersections));
+          dolfin_assert(intersections.size() > 0);
+
+          bool found = false;
+
+          for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
+                 iit = intersections.begin();
+               iit != intersections.end(); iit++)
+          {
+            if (const Exact_Segment_3* s = CGAL::object_cast<Exact_Segment_3>(&(iit->first)))
+            {
+              const Facet_handle facet = iit->second;
+              if (PolyhedronUtils::facet_has_on_edge(impl->p, facet, s->source()))
+              {
+                f = facet;
+                found = true;
+                break;
+              }
+            }
+          }
+
+          if (found)
+            break;
+
+          h = h->next();
+        }  while (h != start);
+
+        dolfin_assert(PolyhedronUtils::facet_has_on_edge(impl->p,
+                                                         facet,
+                                                         h->opposite()->vertex()->point()));
+      }
+
+      std::cout << "Edge to be inserted: " << h->opposite()->vertex()->point() << ", " << h->vertex()->point() << std::endl;
+    }
+
+    // std::map<Facet_handle, std::vector<Exact_Segment_3>> facets_to_be_splitted;
+
+    // done = true;
     // while (!done)
     // {
     //   done = true;
-    //   other->impl->p.normalize_border();
+
 
     //   for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
     //        hit != other->impl->p.halfedges_end(); hit++)
@@ -2733,7 +2796,7 @@ void CSGCGALDomain3D::save(std::string filename) const
     //       if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
     //       {
     //         std::cout << "  Intersection point: " << *p << std::endl;
-    //         if (*s != s1 && *s != s2 && *s != s3)
+    //         if (s != s1 && s != s2 && s != s3)
     //         {
     //           std::cout << "  Segment is not present as edge" << std::endl;
 
@@ -2837,9 +2900,9 @@ void CSGCGALDomain3D::save(std::string filename) const
     //     std::cout << "  " << s << std::endl;
     // }
 
-    // Add edges where new vertices are needed
+    // // Add edges where new vertices are needed
 
-    // Add new edges when needed
+    // // Add new edges when needed
 
     return false;
   }

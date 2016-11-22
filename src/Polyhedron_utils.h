@@ -2959,6 +2959,31 @@ class PolyhedronUtils
       polyhedron.split_facet(other1, other2);
     }
   }
+
+    //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static bool facet_has_on_edge(Polyhedron& polyhedron,
+                                typename Polyhedron::Facet_handle f,
+                                typename Polyhedron::Traits::Point_3 p)
+  //-----------------------------------------------------------------------------
+  {
+    typedef typename Polyhedron::Traits::Segment_3 Segment_3;
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+
+    Halfedge_handle h = f->halfedge();
+    Halfedge_handle start = h;
+    do
+    {
+      Segment_3 s(h->vertex()->point(),
+                  h->opposite()->vertex()->point());
+      if (s.has_on(p))
+        return true;
+
+      h = h->next();
+    } while (h != start);
+
+    return false;
+  }
 };
 //-----------------------------------------------------------------------------
 // Taken from demo/Polyhedron/Scene_nef_polyhedron_item.cpp in the
