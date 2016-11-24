@@ -21,7 +21,7 @@
 find_path(TETGEN_INCLUDE_DIR tetgen.h
           DOC "The TetGen include directory")
 
-set(TETGEN_NAMES ${TETGEN_NAMES} libtetgen tetgen)
+set(TETGEN_NAMES ${TETGEN_NAMES} libtetgen tetgen tet)
 find_library(TETGEN_LIBRARY NAMES ${TETGEN_NAMES}
             DOC "The TetGen library")
 
