@@ -1,5 +1,9 @@
 if (NOT USE_SYSTEM_CGAL)
+  # Enable ExternalProject CMake module
   include(ExternalProject)
+
+  # Set default ExternalProject root directory
+  set_directory_properties(PROPERTIES EP_PREFIX ${CMAKE_BINARY_DIR}/3rdparty)
 
   message(STATUS "Building CGAL")
 
@@ -28,10 +32,39 @@ if (NOT USE_SYSTEM_CGAL)
   # Note: Need to add fPIC in order to be able to link staticly with CGAL
   # FIXME: The CMAKE_CXX_FLAGS=-std=c++11 is a hack to remove CGAL's dependency on boost.thread (see setup_Boost.cmake)
   # This should be removed when CGAL's boost dependecy is eventually removed.
+  set(CMAKE_ARGS
+    -DCMAKE_INSTALL_PREFIX:PATH=${CGAL_INSTALL_DIR}
+    -DCMAKE_BUILD_TYPE=${CGAL_BUILD_TYPE}
+    -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+    -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+    -DCMAKE_CXX_FLAGS=-std=c++11
+    -DCGAL_CXX_FLAGS=-fPIC
+    -DWITH_CGAL_Core:BOOL=OFF
+    -DWITH_CGAL_ImageIO:BOOL=OFF
+    -DWITH_CGAL_Qt5:BOOL=OFF
+    -DWITH_demos:BOOL=OFF
+    -DWITH_examples:BOOL=OFF
+    -DWITH_LEDA:BOOL=OFF
+    -DWITH_GMP:BOOL=ON
+    -DWITH_MPFR:BOOL=ON
+    -DWITH_Eigen3:BOOL=ON
+    -DBUILD_SHARED_LIBS:BOOL=OFF
+    -DBOOST_ROOT=${BOOST_ROOT}
+    -DGMP_INCLUDE_DIR=${GMP_INCLUDE_DIR}
+    -DGMP_LIBRARIES=${GMP_LIBRARIES}
+    -DMPFR_INCLUDE_DIR=${MPFR_INCLUDE_DIR}
+    -DMPFR_LIBRARIES=${MPFR_LIBRARIES}
+    -DCGAL_HEADER_ONLY:BOOL=ON
+    )
+
   ExternalProject_Add(CGAL
-    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/CGAL
     INSTALL_DIR ${CGAL_INSTALL_DIR}
-    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX:PATH=${CGAL_INSTALL_DIR} -DCMAKE_BUILD_TYPE=${CGAL_BUILD_TYPE} -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER} -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} -DCMAKE_CXX_FLAGS=-std=c++11 -DCGAL_CXX_FLAGS=-fPIC -DWITH_CGAL_Core:BOOL=OFF -DWITH_CGAL_ImageIO:BOOL=OFF -DWITH_CGAL_Qt5:BOOL=OFF -DWITH_demos:BOOL=OFF -DWITH_examples:BOOL=OFF -DWITH_LEDA:BOOL=OFF -DWITH_GMP:BOOL=ON -DWITH_MPFR:BOOL=ON -DWITH_Eigen3:BOOL=ON -DBUILD_SHARED_LIBS:BOOL=OFF -DBOOST_ROOT=${BOOST_ROOT} -DGMP_INCLUDE_DIR=${GMP_INCLUDE_DIR} -DGMP_LIBRARIES=${GMP_LIBRARIES} -DMPFR_INCLUDE_DIR=${MPFR_INCLUDE_DIR} -DMPFR_LIBRARIES=${MPFR_LIBRARIES} -DCGAL_HEADER_ONLY:BOOL=ON
+    #URL https://github.com/CGAL/cgal/archive/releases/CGAL-4.9.tar.gz
+    URL https://fenicsproject.org/pub/software/contrib/CGAL-4.9.tar.gz
+    URL_MD5 7b628db3e5614347f776c046b7666089
+    PATCH_COMMAND patch -p1 --forward --batch < ${CMAKE_CURRENT_SOURCE_DIR}/cgal.patch
+    CMAKE_GENERATOR ${CMAKE_GENERATOR}
+    CMAKE_ARGS ${CMAKE_ARGS}
 
       # -DWITH_ESBTL:BOOL=OFF        \
       # -DWITH_GMPXX:BOOL=OFF        \
@@ -65,7 +98,9 @@ if (NOT USE_SYSTEM_CGAL)
   #     IMPORTED_LOCATION ${CGAL_INSTALL_DIR}/lib/libCGAL_Core.a)
 endif()
 
-add_subdirectory( tetgen1.5.0 )
+if (NOT USE_SYSTEM_TETGEN)
+  add_subdirectory( tetgen1.5.0 )
+endif()
 
 set(EXTERNAL_INCLUDE_DIRS "${CGAL_INSTALL_DIR}/include;${TETGEN_INCLUDE_DIR}" PARENT_SCOPE)
 set(EXTERNAL_LIBS "tet" PARENT_SCOPE)
