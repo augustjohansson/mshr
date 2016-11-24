@@ -27,9 +27,12 @@ else()
   set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
 endif()
 
+# Add cmake directory to module path
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+
 option(USE_SYSTEM_TETGEN "Do not build tetgen, but use an existing build instead." OFF)
 if (USE_SYSTEM_TETGEN)
-find_package(tetgen)
+find_package(TetGen)
 
 endif()
 
