@@ -2657,6 +2657,9 @@ void CSGCGALDomain3D::save(std::string filename) const
       for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
            hit != other->impl->p.halfedges_end(); hit++)
       {
+        if (!hit->is_border()) continue;
+        dolfin_assert(hit->is_border());
+
         const Exact_Segment_3 s(hit->vertex()->point(),
                                 hit->opposite()->vertex()->point());
 
@@ -2679,36 +2682,45 @@ void CSGCGALDomain3D::save(std::string filename) const
 
             if (b_edge.source() != s->source() && b_edge.target() != s->source())
             {
-              PolyhedronUtils::split_edge(other->impl->p, hit, s->source());
+              PolyhedronUtils::split_edge(other->impl->p, hit->opposite(), s->source());
               done = false;
               break;
             }
             else if (b_edge.source() != s->target() && b_edge.target() != s->target())
             {
-              PolyhedronUtils::split_edge(other->impl->p, hit, s->target());
+              PolyhedronUtils::split_edge(other->impl->p,
+                                          hit->opposite(),
+                                          s->target());
               done = false;
               break;
             }
           }
         }
       }
-    }
+    } // Done splitting boundary in other
 
     // Now split facets in this to match boundary of other
-
     other->impl->p.normalize_border();
     // collect border edges
     std::set<Halfedge_handle> border_edges;
     for (Halfedge_iterator hit = other->impl->p.border_halfedges_begin();
          hit != other->impl->p.halfedges_end(); hit++)
     {
+      if (!hit->is_border())
+        continue;
+
+      dolfin_assert(hit->is_border());
+      PolyhedronUtils::print_triangle<Exact_Polyhedron_3>(hit->opposite());
       border_edges.insert(hit);
     }
 
-
     while (!border_edges.empty())
     {
-      Facet_handle f;
+
+      // Find a facet in this st. h in other intersects facet completely and
+      // h->source is on the boundary of facet, ie. facet should be split in
+      // h->source
+      Facet_handle facet;
       Halfedge_handle h;
       {
         std::set<Halfedge_handle>::iterator front = border_edges.begin();
@@ -2717,8 +2729,8 @@ void CSGCGALDomain3D::save(std::string filename) const
 
         do
         {
-          Exact_Segment_3 ss(h->vertex()->point(),
-                             h->opposite()->vertex()->point());
+          Exact_Segment_3 ss(h->opposite()->vertex()->point(),
+                             h->vertex()->point());
 
           // find a halfedge part of the this border sequence that starts at en
           // edge
@@ -2734,10 +2746,15 @@ void CSGCGALDomain3D::save(std::string filename) const
           {
             if (const Exact_Segment_3* s = CGAL::object_cast<Exact_Segment_3>(&(iit->first)))
             {
-              const Facet_handle facet = iit->second;
-              if (PolyhedronUtils::facet_has_on_edge(impl->p, facet, s->source()))
+              if (*s != ss && s->opposite() != ss)
+                dolfin::dolfin_error("", "", "");
+
+              const Facet_handle f = iit->second;
+              if (PolyhedronUtils::facet_has_on_edge(impl->p,
+                                                     f,
+                                                     h->opposite()->vertex()->point()))
               {
-                f = facet;
+                facet = f;
                 found = true;
                 break;
               }
@@ -2750,12 +2767,47 @@ void CSGCGALDomain3D::save(std::string filename) const
           h = h->next();
         }  while (h != start);
 
+        // assert the facet was found
+        dolfin_assert(facet != Facet_handle());
+
         dolfin_assert(PolyhedronUtils::facet_has_on_edge(impl->p,
                                                          facet,
                                                          h->opposite()->vertex()->point()));
+
       }
 
-      std::cout << "Edge to be inserted: " << h->opposite()->vertex()->point() << ", " << h->vertex()->point() << std::endl;
+      // Now find the last vertex to be inserted in this facet
+      Halfedge_handle end = h;
+      int edge_count = 1;
+      while(!PolyhedronUtils::facet_has_on_edge(impl->p,
+                                                facet,
+                                                h->vertex()->point()))
+      {
+        end = end->next();
+        edge_count++;
+      }
+
+      std::cout << "Edge to be inserted: "
+                << h->opposite()->vertex()->point()
+                << ", " << h->vertex()->point() << std::endl;
+      std::cout << "Number of edges: " << edge_count << std::endl;
+
+      // Remove the edges from the queue
+      {
+        border_edges.erase(h);
+        if (h != end)
+        {
+          Halfedge_handle current = h->next();
+          while (current != end)
+          {
+            border_edges.erase(current);
+            current = current->next();
+          }
+          border_edges.erase(end);
+        }
+      }
+
+      // Remove
     }
 
     // std::map<Facet_handle, std::vector<Exact_Segment_3>> facets_to_be_splitted;
