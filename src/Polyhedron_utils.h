@@ -2959,8 +2959,42 @@ class PolyhedronUtils
       polyhedron.split_facet(other1, other2);
     }
   }
+  //-----------------------------------------------------------------------------
+  template<typename Polyhedron>
+  static typename Polyhedron::Halfedge_handle insert_vertex_on_facet_edge(Polyhedron& polyhedron,
+									  typename Polyhedron::Facet_handle f,
+									  typename Polyhedron::Traits::Point_3 p)
+  {
+     typename Polyhedron::Halfedge_handle h = f->halfedge();
 
-    //-----------------------------------------------------------------------------
+     typename Polyhedron::Halfedge_handle current = h;
+     do
+     {
+	typename Polyhedron::Traits::Segment_3 s(current->opposite()->vertex()->point(),
+						 current->vertex()->point());
+
+
+	if (s.has_on(p))
+	{
+	   if (current->vertex()->point() == p)
+	      return current;
+
+	   typename Polyhedron::Halfedge_handle prev = current->prev();
+	   if (prev->vertex()->point() == p)
+	      return prev;
+
+	   typename Polyhedron::Halfedge_handle new_edge = polyhedron.split_edge(current);
+	   new_edge->vertex()->point() = p;
+
+	   return new_edge;
+	}
+
+	current = current->next();
+     } while (current != h);
+
+     return typename Polyhedron::Halfedge_handle();
+  }
+  //-----------------------------------------------------------------------------
   template <typename Polyhedron>
   static bool facet_has_on_edge(Polyhedron& polyhedron,
                                 typename Polyhedron::Facet_handle f,
