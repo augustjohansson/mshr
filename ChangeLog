@@ -1,3 +1,5 @@
+201x.x.x [201x-xx-xx]
+ -
 2016.2.0 [2016-11-30]
  - Improvements and bugfixes
  - Upgrade to CGAL 4.9 and use CGAL as header only library
