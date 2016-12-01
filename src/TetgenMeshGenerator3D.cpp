@@ -275,6 +275,8 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
             break;
         }
       }
+
+      splitted.first->save(std::string("subdomain-splitted-")+std::to_string(it->first)+".off");
       processed_subdomains.push_back(splitted.first);
 
       // std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
@@ -340,6 +342,8 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
           break;
       }
     }
+
+    splitted.first->save("rest-splitted.off");
     processed_subdomains.push_back(splitted.first);
   }
 

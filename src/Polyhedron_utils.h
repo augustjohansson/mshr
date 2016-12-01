@@ -2983,6 +2983,7 @@ class PolyhedronUtils
 	   if (prev->vertex()->point() == p)
 	      return prev;
 
+	   std::cout << "Splitting edge" << std::endl;
 	   typename Polyhedron::Halfedge_handle new_edge = polyhedron.split_edge(current);
 	   new_edge->vertex()->point() = p;
 
