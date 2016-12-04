@@ -2850,8 +2850,36 @@ void CSGCGALDomain3D::save(std::string filename) const
         std::cout << "Splitting facet" << std::endl;
         impl->p.split_facet(new_start, new_end);
 
-	// TODO: Triangulate the new facets
+	// Triangulate the new facets
 
+	// FIXME: This scans all facets of the polyhedron.
+	// Just triangulate the facets new_start and new_end instead
+
+	triangulate_surface();
+
+	// {
+	//    std::vector<Vertex_handle> vhandles;
+	//    std::vector<dolfin::Point> points;
+	//    Halfedge_handle h = new_start;
+	//    do
+	//    {
+	//       v_handles.push_back(h->vertex());
+	//       Exact_Point_3 p = h->vertex()->point();
+	//       points.push_back(CGAL::to_double(p[0]),
+	// 		       CGAL::to_double(p[1]),
+	// 		       CGAL::to_double(p[2]));
+	//       h = h->next();
+	//    } while(h != new_start);
+
+	//    std::vector<std::pair<std::size_t,
+	// 			 std::size_t>> edges =
+	//       SurfaceReconstruction::triangulate_face(points);
+
+	//    for (const std::pair<std::size_t, std::size_t>& edge : edges)
+	//    {
+
+	//    }
+	// }
 
 	// Update the aabb tree
 	q = get_query_structure();
