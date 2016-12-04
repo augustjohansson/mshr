@@ -1,7 +1,7 @@
 project( MSHR )
 set(MSHR_VERSION_RELEASE 0)
-set(MSHR_VERSION_MAJOR "2016")
-set(MSHR_VERSION_MINOR "2")
+set(MSHR_VERSION_MAJOR "2017")
+set(MSHR_VERSION_MINOR "1")
 set(MSHR_VERSION_MICRO "0")
 set(MSHR_VERSION "${MSHR_VERSION_MAJOR}.${MSHR_VERSION_MINOR}.${MSHR_VERSION_MICRO}")
 if (NOT MSHR_VERSION_RELEASE)
@@ -52,7 +52,8 @@ endif()
 # Prevent FindBoost.cmake from looking for system Boost{foo}.cmake files
 set(Boost_NO_BOOST_CMAKE true)
 find_package( Boost REQUIRED system filesystem program_options )
-
+# Save this because it will be overwritten by find_package(DOLFIN)
+set(Boost_MSHR_LIBRARIES ${Boost_LIBRARIES})
 include_directories("${Boost_INCLUDE_DIRS}")
 
 #  GMP_INCLUDE_DIR       - the GMP include directory
@@ -135,7 +136,7 @@ endif()
 set_target_properties(mshr PROPERTIES ${MSHR_LIBRARY_PROPERTIES})
 
 # Link the executable to (static) CGAL libraries
-target_link_libraries( mshr ${Boost_LIBRARIES}
+target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
                             ${GMP_LIBRARIES}
                             ${MPFR_LIBRARIES}
 			    tet
@@ -164,7 +165,7 @@ export(PACKAGE mshr)
 
 target_link_libraries( mshr
   ${DOLFIN_LIBRARIES}
-  ${Boost_LIBRARIES}
+  ${Boost_MSHR_LIBRARIES}
   )
 
 # install library
@@ -177,10 +178,11 @@ install(TARGETS mshr
 option(ENABLE_MSHRABLE "Enable building the command line client, mshrable" ON)
 if (ENABLE_MSHRABLE)
   add_executable( mshrable app/mshrable.cpp )
+
   target_link_libraries( mshrable
     mshr
     ${DOLFIN_LIBRARIES}
-    ${Boost_LIBRARIES}
+    ${Boost_MSHR_LIBRARIES}
     )
 
   # install app

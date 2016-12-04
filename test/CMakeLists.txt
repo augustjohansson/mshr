@@ -26,42 +26,42 @@ set(PYTHON_ENVIR "${CMAKE_BINARY_DIR}/swig:$ENV{PYTHONPATH};DOLFIN_NOPLOT=True")
 
 
 ############# A python program that just imports dolfin and mshr ##############################
-add_test("Python-DummyImport" "python" "${CMAKE_SOURCE_DIR}/test/dummy.py")
+add_test("Python-DummyImport" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/dummy.py")
 set_property(TEST "Python-DummyImport" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
 ############# A union which is particularly prone to roundoff errors ##########################
-add_test("Python-DegenerateRemoval" "python" "${CMAKE_SOURCE_DIR}/test/degenerate_removal.py")
+add_test("Python-DegenerateRemoval" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/degenerate_removal.py")
 set_property(TEST "Python-DegenerateRemoval" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
 ############# Test the csg operators ##########################################################
-add_test("Python-CSGOperators" "python" "${CMAKE_SOURCE_DIR}/test/test-csg.py")
+add_test("Python-CSGOperators" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-csg.py")
 set_property(TEST "Python-CSGOperators" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
 ############# Test the fuzzy point map ########################################################
-add_test("Python-FuzzyPointMap" "python" "${CMAKE_SOURCE_DIR}/test/test-fuzzypointmap.py")
+add_test("Python-FuzzyPointMap" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-fuzzypointmap.py")
 set_property(TEST "Python-FuzzyPointMap" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
 ############# Test the mesh generation ########################################################
-add_test("Python-MeshGeneration" "python" "${CMAKE_SOURCE_DIR}/test/test-mesh-generation.py")
+add_test("Python-MeshGeneration" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-mesh-generation.py")
 set_property(TEST "Python-MeshGeneration" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 
 ############# Test the predefined meshes ##########################################################
-add_test("Python-Meshes" "python" "${CMAKE_SOURCE_DIR}/test/test-meshes.py")
+add_test("Python-Meshes" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-meshes.py")
 set_property(TEST "Python-Meshes" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
 ############# Test the ASCFileReader ##########################################################
-add_test("Python-ASCFileReader" "python" "${CMAKE_SOURCE_DIR}/test/test-ASCFileReader.py")
+add_test("Python-ASCFileReader" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-ASCFileReader.py")
 set_property(TEST "Python-ASCFileReader" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
 )
@@ -101,7 +101,7 @@ endforeach(CURRENT_DATA_FILE)
 ############ Run the demos as regression test ################################################
 file(GLOB PYTHONDEMOS "${CMAKE_SOURCE_DIR}/demo/python/*.py")
 foreach(CURRENT_DEMO IN LISTS PYTHONDEMOS)
-  add_test("PythonDemo-${CURRENT_DEMO}" "python" "${CURRENT_DEMO}")
+  add_test("PythonDemo-${CURRENT_DEMO}" "${PYTHON_EXECUTABLE}" "${CURRENT_DEMO}")
   set_property(TEST "PythonDemo-${CURRENT_DEMO}" PROPERTY
     ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
   )

@@ -1,3 +1,8 @@
+201x.x.x [201x-xx-xx]
+ -
+2016.2.0 [2016-11-30]
+ - Improvements and bugfixes
+ - Upgrade to CGAL 4.9 and use CGAL as header only library
 2016.1.0 [2016-06-23]
  - Major improvements, in particular boundary conditions
 1.6.0 [2015-07-28]

@@ -22,8 +22,9 @@
 
 #include <dolfin/mesh/Mesh.h>
 #include <dolfin/mesh/MeshEditor.h>
-#include <dolfin/common/NoDeleter.h>
+#include <dolfin/mesh/MeshPartitioning.h>
 #include <dolfin/log/log.h>
+
 #include <tetgen.h>
 
 // Bounding sphere computation
@@ -502,6 +503,10 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
   std::shared_ptr<dolfin::Mesh> mesh(new dolfin::Mesh());
   build_dolfin_mesh(out, *mesh);
+
+  // Distribute the mesh (if in parallel)
+  dolfin::MeshPartitioning::build_distributed_mesh(*mesh);
+
   return mesh;
 }
 //-----------------------------------------------------------------------------
