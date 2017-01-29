@@ -79,6 +79,11 @@ add_executable(cppTestSubdomains3D-2 test-subdomain-3D-2.cpp)
 target_link_libraries(cppTestSubdomains3D-2 mshr)
 add_test(CPPSubdomains3D-2 cppTestSubdomains3D-2)
 
+add_executable(cppTestSubdomains3D-3 test-subdomain-3D-3.cpp)
+target_link_libraries(cppTestSubdomains3D-3 mshr)
+add_test(CPPSubdomains3D-3 cppTestSubdomains3D-3)
+
+
 ############# Try meshing some surface files found in the cgal source ########################
 # TODO: Print mesh quality measure from program and check the value
 set(CGAL_DATA_DIR "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/demo/Polyhedron/data")
