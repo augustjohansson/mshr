@@ -233,8 +233,17 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   // lies on a facet, then split this facet. If the edge in other is not
   // contained a single facet in this, then split it. Returns true if any
   // boundary edge in other have been split.
-  // Explerimental - mostly for internal use
-  bool match_boundary(std::shared_ptr<CSGCGALDomain3D> other);
+  // Experimental - mostly for internal use
+  bool match_boundary(std::shared_ptr<CSGCGALDomain3D> other) const;
+
+  // Make sure that all boundary edges in other that intersects facets in this are matched by edges and vertices in this,
+  // ie. if a boundary edge in other is not in this, but
+  // lies on a facet, then split this facet. If the edge in other is not
+  // contained a single facet in this, then split it. Returns true if any
+  // boundary edge in other have been split.
+  // Experimental - mostly for internal use
+  bool match_facets(const std::shared_ptr<const CSGCGALDomain3D> other);
+
 
   static std::shared_ptr<CSGCGALDomain3D>
     convex_hull(const std::vector<std::array<double, 3>>& point_set);

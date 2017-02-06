@@ -216,6 +216,9 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
   // a polyhedron for each subdomain s.t. edges adjacent to more than one
   // subdomains are represented equally in the corresponding polyhedrons.
   // Also collect points inside the subdomains add markers to tetgen.
+
+  dolfin::cout << "Num subdomains: " << subdomains.size() << dolfin::endl;
+
   typedef std::vector<std::pair<std::size_t,
                                 std::shared_ptr<CSGCGALDomain3D>>>::const_reverse_iterator reverse_iterator;
   for (reverse_iterator it = subdomains.rbegin(); it != subdomains.rend(); it++)
@@ -274,10 +277,15 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
           modified = subdomain->match_boundary(splitted.first);
           if (modified)
             break;
+
+          modified |= subdomain->match_facets(splitted.first);
+          if (modified)
+            break;
         }
       }
 
-      splitted.first->save(std::string("subdomain-splitted-")+std::to_string(it->first)+".off");
+      splitted.first->save(std::string("subdomain-processed-")+std::to_string(it->first)+".off");
+
       processed_subdomains.push_back(splitted.first);
 
       // std::unique_ptr<std::vector<double>> subdomain_vertices = splitted.first->get_vertices();
