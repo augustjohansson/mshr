@@ -19,6 +19,8 @@
 #ifndef POLYHEDRON_UTILS_H__
 #define POLYHEDRON_UTILS_H__
 
+#include <mshr/PolygonUtils.h>
+
 #include <dolfin/math/basic.h>
 
 #include <CGAL/basic.h>
@@ -606,6 +608,13 @@ class PolyhedronUtils
   {
     typedef typename CGAL::Kernel_traits<Vector_3>::Kernel::RT RT;
     typedef typename CGAL::Aff_transformation_3<typename CGAL::Kernel_traits<Vector_3>::Kernel> Aff_transformation_3;
+
+    // FIXME: This becomes unstable if a if sufficiently close to (0,0,-1)
+    if (a.x() < 0)
+    {
+      // rotate 180 degress such that a.x() becomes positive
+    }
+
 
     // Inner product of a and target vector (0,0,1)
     const RT cos_theta = a[2];
@@ -2934,7 +2943,7 @@ class PolyhedronUtils
                          typename Polyhedron::Traits::Point_3 p)
   //-----------------------------------------------------------------------------
   {
-    typedef typename Polyhedron::Traits::Segment_3 Segment_3;
+    // typedef typename Polyhedron::Traits::Segment_3 Segment_3;
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
 
     /* std::cout << "Splitting (" << h->vertex()->point() */
@@ -3009,8 +3018,8 @@ class PolyhedronUtils
     Halfedge_handle start = h;
     do
     {
-      Segment_3 s(h->vertex()->point(),
-                  h->opposite()->vertex()->point());
+      const Segment_3 s(h->vertex()->point(),
+                        h->opposite()->vertex()->point());
       if (s.has_on(p))
         return true;
 
@@ -3018,6 +3027,76 @@ class PolyhedronUtils
     } while (h != start);
 
     return false;
+  }
+  //-----------------------------------------------------------------------------
+  template <typename Point_3>
+  static std::vector<std::array<std::size_t, 3>>
+  triangulate_constrained_edges(const std::vector<Point_3>& vertices,
+                                const std::vector<std::array<std::size_t, 2>>& edges)
+  //-----------------------------------------------------------------------------
+  {
+    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Plane_3 Plane_3;
+    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Vector_3 Vector_3;
+    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Segment_3 Segment_3;
+    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Aff_transformation_3 Aff_transformation_3;
+
+    dolfin_assert(vertices.size() >= 3);
+
+    // We need to make sure that we don't pick three colinear vertices and
+    // construct a degenerate plane.
+
+    // TODO: Since we need to normalize the plane normal (which can't be done
+    // exactly, this should probably be done in a more robust way, ie. pick the
+    // three vertices so they as far from colinear as possible.
+    std::array<size_t, 3> vertices_to_build_plane_from;
+    double best_so_far = 0.;
+    for (std::size_t i = 0; i < vertices.size()-2;i++)
+      for (std::size_t j = i+1; j < vertices.size()-1; j++)
+        for (std::size_t k = j+1; k < vertices.size(); k++)
+        {
+          const double l0 = CGAL::to_double(Segment_3(vertices[i], vertices[j]).squared_length());
+          const double l1 = CGAL::to_double(Segment_3(vertices[j], vertices[k]).squared_length());
+          const double l2 = CGAL::to_double(Segment_3(vertices[k], vertices[i]).squared_length());
+
+          const double q = std::min(l0, std::min(l1, l2))/std::max(l0, std::max(l1, l2))*(l0+l1+l2);
+          if (q > best_so_far)
+          {
+            best_so_far = q;
+            vertices_to_build_plane_from = {i, j, k};
+          }
+        }
+    const Plane_3 p(vertices[vertices_to_build_plane_from[0]],
+                    vertices[vertices_to_build_plane_from[1]],
+                    vertices[vertices_to_build_plane_from[2]]);
+
+    std::cout << "Plane: " << p << " : " << p.is_degenerate() << std::endl;
+
+    Vector_3 normal = p.orthogonal_vector();
+    // Normalize the plane normal (inexactly)
+    normal = normal/std::sqrt(CGAL::to_double(normal.squared_length()));
+
+    std::cout << "Normal vector: " << normal << ", " << normal.squared_length() << std::endl;
+
+    const Aff_transformation_3 rotation = rotate_to_xy(normal);
+
+    std::cout << "Her!" << std::endl;
+
+    std::vector<std::array<double, 2>> projected;
+    for (const Point_3& p : vertices)
+    {
+      const Point_3 r = rotation.transform(p);
+      std::cout << "(" << p << ") rotated to (" << r << ")" << std::endl;
+      projected.push_back({ CGAL::to_double(r.x()),
+                            CGAL::to_double(r.y()) });
+    }
+
+
+    std::vector<std::array<std::size_t, 3>> triangulation =
+      PolygonUtils::triangulate_polygon(projected, edges);
+
+
+
+    return triangulation;
   }
 };
 //-----------------------------------------------------------------------------

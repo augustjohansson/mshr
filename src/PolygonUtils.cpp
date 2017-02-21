@@ -1,4 +1,4 @@
-// Copyright (C) 2016 Benjamin Kehlet
+// Copyright (C) 2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -23,9 +23,12 @@
 
 namespace mshr
 {
-   void PolygonUtils::triangulate_polygon(const std::vector<dolfin::Point>& vertices,
-			       std::vector<std::pair<std::size_t, std::size_t>>& edges)
+       std::vector<std::array<std::size_t, 3>>
+       PolygonUtils::triangulate_polygon(const std::vector<std::array<double, 2>>& vertices,
+                                         const std::vector<std::array<std::size_t, 2>>& constraints)
    {
+     std::cout << "Now triangulating polygon in 2D" << std::endl;
+
       typedef CGAL::Exact_predicates_inexact_constructions_kernel                K;
       typedef CGAL::Exact_predicates_tag                                         Itag;
       typedef CGAL::Constrained_Delaunay_triangulation_2<K, CGAL::Default, Itag> CDT;
@@ -37,27 +40,36 @@ namespace mshr
       std::vector<typename CDT::Vertex_handle> v_handles;
       std::map<typename CDT::Vertex_handle, std::size_t> vertex_map;
 
-      for (const dolfin::Point& p : vertices)
+      for (const std::array<double, 2>& p : vertices)
       {
-	 v_handles.push_back(cdt.insert(Point_2(p.x(), p.y())));
-	 vertex_map.emplace(std::make_pair(v_handles.back(), v_handles.size()-1));
+        v_handles.push_back(cdt.insert(Point_2(p[0], p[1])));
+        vertex_map.emplace(std::make_pair(v_handles.back(), v_handles.size()-1));
       }
 
-      for (std::size_t i = 0; i < v_handles.size(); i++)
-	 cdt.insert_constraint(v_handles[i], v_handles[(i+1)%v_handles.size()]);
-      
-
-      for (CDT::Finite_edges_iterator eit = cdt.finite_edges_begin();
-	   eit != cdt.finite_edges_end(); ++eit)
+      if (constraints.empty())
       {
-	 if (!cdt.is_constrained(*eit))
-	 {
-	    typename CDT::Vertex_handle v1 = eit->first->vertex((eit->second+1)%3);
-	    typename CDT::Vertex_handle v2 = eit->first->vertex((eit->second+2)%3);
-	    
-	    edges.push_back(std::make_pair(vertex_map[v1],
-					   vertex_map[v2]));
-	 }
+        for (std::size_t i = 0; i < v_handles.size(); i++)
+          cdt.insert_constraint(v_handles[i], v_handles[(i+1)%v_handles.size()]);
       }
+      else
+      {
+        for (const std::array<std::size_t, 2>& c : constraints)
+          cdt.insert_constraint(v_handles[c[0]], v_handles[c[1]]);
+      }
+
+
+      std::vector<std::array<std::size_t, 3>> triangulation;
+
+      // Assuming for now that the domain is convex, so all finite faces will be in the domain
+      for (CDT::Finite_faces_iterator fit = cdt.finite_faces_begin();
+	   fit != cdt.finite_faces_end(); ++fit)
+      {
+	    triangulation.push_back({ vertex_map[fit->vertex(0)],
+                                      vertex_map[fit->vertex(1)],
+                                      vertex_map[fit->vertex(2)] });
+      }
+
+      std::cout << "Done triangulating in 2D" << std::endl;
+      return triangulation;
    }
 }

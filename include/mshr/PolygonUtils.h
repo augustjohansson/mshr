@@ -29,10 +29,16 @@ namespace mshr
 {
    class PolygonUtils
    {
+     public:
       /// Computes the constrained delaunay triangulation.
-      /// Returns the edges as the 
-      static void triangulate_polygon(const std::vector<dolfin::Point>& vertices,
-				      std::vector<std::pair<std::size_t, std::size_t>>& edges);
+      /// If constraints is non-empty, then it must contain the edges that
+      /// bounds the domain (ie. the outer boundary of the polygon). Constraints
+      /// can contain other edges as well. If constraints is empty then the
+      /// sequence of the vertices is assumed define the polygon.
+     static std::vector<std::array<std::size_t, 3>>
+       triangulate_polygon(const std::vector<std::array<double, 2>>& vertices,
+                           const std::vector<std::array<std::size_t, 2>>& constraints =
+                             std::vector<std::array<std::size_t, 2>>());
 
 
    };

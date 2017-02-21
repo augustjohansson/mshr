@@ -1,4 +1,4 @@
-// Copyright (C) 2012-2016 Benjamin Kehlet
+// Copyright (C) 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -2758,6 +2758,9 @@ void CSGCGALDomain3D::save(std::string filename) const
   //-----------------------------------------------------------------------------
   bool CSGCGALDomain3D::match_facets(std::shared_ptr<const CSGCGALDomain3D> other)
   {
+    std::cout << "Matching facets" << std::endl;
+
+
     typedef typename Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
 
     if (!other->impl->p.normalized_border_is_valid())
@@ -2806,6 +2809,13 @@ void CSGCGALDomain3D::save(std::string filename) const
     for (std::pair<const Facet_handle, std::vector<Exact_Segment_3>>& facet_segments : facet_segments_map)
     {
       std::cout << "Handling facet" << std::endl;
+
+      const std::vector<Exact_Segment_3>& segments_to_be_inserted = facet_segments.second;
+
+      // If any of the segment endpoints are on the boundary of the facet (but
+      // not in a vertex), we split the boundary, so they are represented.
+      // Note that facet is not guaranteed to be a triangle now (a neighbour
+      // facet can have been split earlier).
       Halfedge_handle h = facet_segments.first->halfedge();
       for (const Exact_Segment_3& s : facet_segments.second)
       {
@@ -2839,22 +2849,65 @@ void CSGCGALDomain3D::save(std::string filename) const
         } while (current != h);
       }
 
+      // Now all segments that lie exactly on the boundary of the facet are
+      // represented as edges in the facet.
+
+      std::vector<Exact_Point_3> vertices;
+      std::vector<std::array<std::size_t, 2>> segments;
+
+      // First collect vertices and edges from the facet polygon
       {
         std::size_t i = 0;
         Halfedge_handle h = facet_segments.first->halfedge();
         Halfedge_handle current = h;
         do
         {
+          vertices.push_back(current->vertex()->point());
           i++;
           current = current->next();
         } while (current != h);
 
+        segments.push_back( {vertices.size()-1, 0} );
+        for (std::size_t i = 0; i < vertices.size()-1; i++)
+          segments.push_back( {i, i+1} );
+
         std::cout << "Facets now has " << i << " edges" << std::endl;
 
+        for (const Exact_Segment_3& s : segments_to_be_inserted)
+        {
+          int source_index = -1, target_index = -1;
+          for (std::size_t i = 0; i < vertices.size(); i++)
+          {
+            const Exact_Point_3& p  = vertices[i];
+            if (p == s.source())
+              source_index = i;
+
+            if (p == s.target())
+              target_index = i;
+          }
+
+          if (source_index < 0)
+          {
+            source_index = vertices.size();
+            vertices.push_back(s.source());
+          }
+
+          if (target_index < 0)
+          {
+            target_index = vertices.size();
+            vertices.push_back(s.target());
+          }
+        }
+
+        std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
+
         // Triangulate facet with all segments as constraints
+        std::vector<std::array<std::size_t, 3>> triangulation =
+          PolyhedronUtils::triangulate_constrained_edges<Exact_Point_3>(vertices, segments);
+        std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
+        exit(1);
       }
     }
-
 
 
     return false;
