@@ -301,7 +301,7 @@ namespace mshr
   inline std::shared_ptr<CSGScaling> operator*(std::shared_ptr<CSGGeometry> g,
                                                    double s)
   {
-    return std::shared_ptr<CSGScaling>(new CSGScaling(g, s, false));
+    return std::shared_ptr<CSGScaling>(new CSGScaling(g, s));
   }
 
 }
