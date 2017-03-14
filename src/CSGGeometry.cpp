@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg
+// Copyright (C) 2012 Anders Logg, Benjamin Kehlet 2013-2017
 //
 // This file is part of mshr.
 //
@@ -15,8 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
-// Modified by Benjamin Kehlet, 2013
-
 
 #include <dolfin/common/NoDeleter.h>
 #include <mshr/CSGGeometry.h>
@@ -81,5 +79,25 @@ bool CSGGeometry::has_subdomains() const
 {
   return subdomains.size() > 0;
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGGeometry::bounding_box() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
+}
+//-----------------------------------------------------------------------------
+bool CSGGeometry::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+
 
 }

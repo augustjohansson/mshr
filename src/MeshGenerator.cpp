@@ -79,12 +79,15 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
     generator.parameters["mesh_resolution"] = -1.0;
     generator.parameters["cell_size"] = cell_size;
 
-    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry));
+    const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
+    const double segment_granularity = 2*bounding_circle.second/resolution;
+
+    std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry, segment_granularity));
     std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;
     for (const std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>& subdomain : geometry->get_subdomains())
     {
       subdomain_geometries.push_back(std::make_pair(subdomain.first,
-                                                    std::shared_ptr<CSGCGALDomain2D>(new CSGCGALDomain2D(subdomain.second))));
+                                                    std::shared_ptr<CSGCGALDomain2D>(new CSGCGALDomain2D(subdomain.second, segment_granularity))));
     }
     return generator.generate(total_domain, subdomain_geometries);
   }
