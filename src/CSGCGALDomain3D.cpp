@@ -2860,36 +2860,44 @@ void CSGCGALDomain3D::save(std::string filename) const
       bool all_segments_on_boundary = true;
       for (const Exact_Segment_3& s0 : segments_to_be_inserted)
       {
-        std::cout << "Checking segment: " << s0 << std::endl;
+        // std::cout << "Checking segment: " << s0 << std::endl;
         Halfedge_handle h = facet_segments.first->halfedge();
         Halfedge_handle current = h;
+
+        bool segment_on_boundary = false;
+
         do
         {
           Exact_Segment_3 s1(current->vertex()->point(), current->opposite()->vertex()->point());
 
-          std::cout << "  Comparing with " << s1 << std::endl;
+          // std::cout << "  Comparing with " << s1 << std::endl;
 
-          bool segment_on_boundary = false;
           if (s0 == s1 || s0 == s1.opposite())
           {
             segment_on_boundary = true;
+            // std::cout << "     on boundary" << std::endl;
             break;
           }
-
-          if (!segment_on_boundary)
-          {
-            all_segments_on_boundary = false;
-            break;
-          }
+          // else
+          // {
+          //   std::cout << "    Not oon boundary" << std::endl;
+          // }
 
           current = current->next();
         } while (current != h);
+
+        if (!segment_on_boundary)
+        {
+          all_segments_on_boundary = false;
+          break;
+        }
+
       }
 
-      if (all_segments_on_boundary)
-      {
-        std::cout << "  All segments on boundary" << std::endl;
-      }
+      // if (all_segments_on_boundary)
+      // {
+      //   std::cout << "  All segments on boundary" << std::endl;
+      // }
 
       if (!all_segments_on_boundary)
       {
@@ -2898,21 +2906,18 @@ void CSGCGALDomain3D::save(std::string filename) const
 
         // First collect vertices and edges from the facet polygon
         {
-          std::size_t i = 0;
           Halfedge_handle h = facet_segments.first->halfedge();
           Halfedge_handle current = h;
           do
           {
             vertices.push_back(current->vertex()->point());
-            i++;
             current = current->next();
           } while (current != h);
 
-          segments.push_back( {vertices.size()-1, 0} );
-          for (std::size_t i = 0; i < vertices.size()-1; i++)
-            segments.push_back( {i, i+1} );
+          for (std::size_t i = 0; i < vertices.size(); i++)
+            segments.push_back( { i, (i+1)%vertices.size() } );
 
-          std::cout << "Facets now has " << i << " edges" << std::endl;
+          std::cout << "Facets now has " << segments.size() << " edges" << std::endl;
 
           for (const Exact_Segment_3& s : segments_to_be_inserted)
           {
