@@ -2805,6 +2805,8 @@ void CSGCGALDomain3D::save(std::string filename) const
     }
 
     std::cout << "Num facets involved: " << facet_segments_map.size() << std::endl;
+    bool modified = false;
+
 
     for (std::pair<const Facet_handle, std::vector<Exact_Segment_3>>& facet_segments : facet_segments_map)
     {
@@ -2843,6 +2845,7 @@ void CSGCGALDomain3D::save(std::string filename) const
             std::cout << "Splitting edge: " << edge << " ::: " << s.target() << std::endl;
             Halfedge_handle new_edge = impl->p.split_edge(current);
             new_edge->vertex()->point() = s.target();
+            modified = true;
           }
 
           current = current->next();
@@ -2852,65 +2855,108 @@ void CSGCGALDomain3D::save(std::string filename) const
       // Now all segments that lie exactly on the boundary of the facet are
       // represented as edges in the facet.
 
-      std::vector<Exact_Point_3> vertices;
-      std::vector<std::array<std::size_t, 2>> segments;
-
-      // First collect vertices and edges from the facet polygon
+      // If all segments to be inserted are on the boundary of the facet, then
+      // we are done now
+      bool all_segments_on_boundary = true;
+      for (const Exact_Segment_3& s0 : segments_to_be_inserted)
       {
-        std::size_t i = 0;
+        std::cout << "Checking segment: " << s0 << std::endl;
         Halfedge_handle h = facet_segments.first->halfedge();
         Halfedge_handle current = h;
         do
         {
-          vertices.push_back(current->vertex()->point());
-          i++;
+          Exact_Segment_3 s1(current->vertex()->point(), current->opposite()->vertex()->point());
+
+          std::cout << "  Comparing with " << s1 << std::endl;
+
+          bool segment_on_boundary = false;
+          if (s0 == s1 || s0 == s1.opposite())
+          {
+            segment_on_boundary = true;
+            break;
+          }
+
+          if (!segment_on_boundary)
+          {
+            all_segments_on_boundary = false;
+            break;
+          }
+
           current = current->next();
         } while (current != h);
-
-        segments.push_back( {vertices.size()-1, 0} );
-        for (std::size_t i = 0; i < vertices.size()-1; i++)
-          segments.push_back( {i, i+1} );
-
-        std::cout << "Facets now has " << i << " edges" << std::endl;
-
-        for (const Exact_Segment_3& s : segments_to_be_inserted)
-        {
-          int source_index = -1, target_index = -1;
-          for (std::size_t i = 0; i < vertices.size(); i++)
-          {
-            const Exact_Point_3& p  = vertices[i];
-            if (p == s.source())
-              source_index = i;
-
-            if (p == s.target())
-              target_index = i;
-          }
-
-          if (source_index < 0)
-          {
-            source_index = vertices.size();
-            vertices.push_back(s.source());
-          }
-
-          if (target_index < 0)
-          {
-            target_index = vertices.size();
-            vertices.push_back(s.target());
-          }
-        }
-
-        std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
-
-        // Triangulate facet with all segments as constraints
-        std::vector<std::array<std::size_t, 3>> triangulation =
-          PolyhedronUtils::triangulate_constrained_edges<Exact_Point_3>(vertices, segments);
-        std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
-        exit(1);
       }
+
+      if (all_segments_on_boundary)
+      {
+        std::cout << "  All segments on boundary" << std::endl;
+      }
+
+      if (!all_segments_on_boundary)
+      {
+        std::vector<Exact_Point_3> vertices;
+        std::vector<std::array<std::size_t, 2>> segments;
+
+        // First collect vertices and edges from the facet polygon
+        {
+          std::size_t i = 0;
+          Halfedge_handle h = facet_segments.first->halfedge();
+          Halfedge_handle current = h;
+          do
+          {
+            vertices.push_back(current->vertex()->point());
+            i++;
+            current = current->next();
+          } while (current != h);
+
+          segments.push_back( {vertices.size()-1, 0} );
+          for (std::size_t i = 0; i < vertices.size()-1; i++)
+            segments.push_back( {i, i+1} );
+
+          std::cout << "Facets now has " << i << " edges" << std::endl;
+
+          for (const Exact_Segment_3& s : segments_to_be_inserted)
+          {
+            // Hmm, use a std::set instead?
+            int source_index = -1, target_index = -1;
+            for (std::size_t i = 0; i < vertices.size(); i++)
+            {
+              const Exact_Point_3& p  = vertices[i];
+              if (p == s.source())
+                source_index = i;
+
+              if (p == s.target())
+                target_index = i;
+            }
+
+            if (source_index < 0)
+            {
+              source_index = vertices.size();
+              vertices.push_back(s.source());
+            }
+
+            if (target_index < 0)
+            {
+              target_index = vertices.size();
+              vertices.push_back(s.target());
+            }
+          }
+
+          std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
+
+          dolfin_assert(segments.size() > 3);
+
+          // Triangulate facet with all segments as constraints
+          std::vector<std::array<std::size_t, 3>> triangulation =
+            PolyhedronUtils::triangulate_constrained_edges<Exact_Point_3>(vertices, segments);
+          std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
+          dolfin_not_implemented();
+        }
+      }
+      modified = true;
     }
 
-
-    return false;
+    std::cout << " --- Done matching facets" << std::endl;
+    return modified;
   }
   //-----------------------------------------------------------------------------
   void CSGCGALDomain3D::split_long_edges(double max_length)
