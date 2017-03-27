@@ -1556,7 +1556,7 @@ namespace
       parameters = default_parameters();
 
       // Create the polyhedron
-      BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, {});
+      BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, std::set<std::size_t>{});
       impl->p.delegate(builder);
     }
     //-----------------------------------------------------------------------------
