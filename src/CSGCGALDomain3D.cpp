@@ -2807,10 +2807,12 @@ void CSGCGALDomain3D::save(std::string filename) const
     std::cout << "Num facets involved: " << facet_segments_map.size() << std::endl;
     bool modified = false;
 
-
+    int counter = 0;
     for (std::pair<const Facet_handle, std::vector<Exact_Segment_3>>& facet_segments : facet_segments_map)
     {
-      std::cout << "Handling facet" << std::endl;
+      counter++;
+      std::cout << "Handling facet " << counter << "/ " << facet_segments_map.size() << std::endl;
+      PolyhedronUtils::list_hole<Exact_Polyhedron_3>(facet_segments.first->halfedge());
 
       const std::vector<Exact_Segment_3>& segments_to_be_inserted = facet_segments.second;
 
@@ -2855,51 +2857,7 @@ void CSGCGALDomain3D::save(std::string filename) const
       // Now all segments that lie exactly on the boundary of the facet are
       // represented as edges in the facet.
 
-      // If all segments to be inserted are on the boundary of the facet, then
-      // we are done now
-      bool all_segments_on_boundary = true;
-      for (const Exact_Segment_3& s0 : segments_to_be_inserted)
-      {
-        // std::cout << "Checking segment: " << s0 << std::endl;
-        Halfedge_handle h = facet_segments.first->halfedge();
-        Halfedge_handle current = h;
-
-        bool segment_on_boundary = false;
-
-        do
-        {
-          Exact_Segment_3 s1(current->vertex()->point(), current->opposite()->vertex()->point());
-
-          // std::cout << "  Comparing with " << s1 << std::endl;
-
-          if (s0 == s1 || s0 == s1.opposite())
-          {
-            segment_on_boundary = true;
-            // std::cout << "     on boundary" << std::endl;
-            break;
-          }
-          // else
-          // {
-          //   std::cout << "    Not oon boundary" << std::endl;
-          // }
-
-          current = current->next();
-        } while (current != h);
-
-        if (!segment_on_boundary)
-        {
-          all_segments_on_boundary = false;
-          break;
-        }
-
-      }
-
-      // if (all_segments_on_boundary)
-      // {
-      //   std::cout << "  All segments on boundary" << std::endl;
-      // }
-
-      if (!all_segments_on_boundary)
+      if (true)
       {
         std::vector<Exact_Point_3> vertices;
         std::vector<std::array<std::size_t, 2>> segments;
@@ -2945,22 +2903,23 @@ void CSGCGALDomain3D::save(std::string filename) const
               vertices.push_back(s.target());
             }
           }
+        }
 
-          std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
-
-          dolfin_assert(segments.size() > 3);
-
+        std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
+        if (segments.size() > 3)
+        {
           // Triangulate facet with all segments as constraints
           std::vector<std::array<std::size_t, 3>> triangulation =
             PolyhedronUtils::triangulate_constrained_edges<Exact_Point_3>(vertices, segments);
           std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
+          modified = true;
           dolfin_not_implemented();
         }
       }
-      modified = true;
+
     }
 
-    std::cout << " --- Done matching facets" << std::endl;
+    std::cout << " --- Done matching facets: " << (modified ? "Yes" : "No") << std::endl;
     return modified;
   }
   //-----------------------------------------------------------------------------
