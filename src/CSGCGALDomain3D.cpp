@@ -2909,11 +2909,14 @@ void CSGCGALDomain3D::save(std::string filename) const
         if (segments.size() > 3)
         {
           // Triangulate facet with all segments as constraints
-          std::vector<std::array<std::size_t, 3>> triangulation =
-            PolyhedronUtils::triangulate_constrained_edges<Exact_Point_3>(vertices, segments);
-          std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
+          //std::vector<std::array<std::size_t, 3>> triangulation =
+            PolyhedronUtils::triangulate_constrained_edges<Exact_Polyhedron_3>(impl->p,
+                                                                               facet_segments.first->halfedge(),
+                                                                               vertices,
+                                                                               segments);
+
+            //std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
           modified = true;
-          dolfin_not_implemented();
         }
       }
 

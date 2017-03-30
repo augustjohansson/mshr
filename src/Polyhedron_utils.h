@@ -1,4 +1,4 @@
-// Copyright (C) 2014-2016 Benjamin Kehlet
+// Copyright (C) 2014-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -3028,17 +3028,97 @@ class PolyhedronUtils
 
     return false;
   }
+
+
+
+
   //-----------------------------------------------------------------------------
-  template <typename Point_3>
-  static std::vector<std::array<std::size_t, 3>>
-  triangulate_constrained_edges(const std::vector<Point_3>& vertices,
-                                const std::vector<std::array<std::size_t, 2>>& edges)
+  template <typename HDS, typename Point_3>
+  class AddFacetTriangulation : public CGAL::Modifier_base<HDS>
   //-----------------------------------------------------------------------------
   {
-    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Plane_3 Plane_3;
-    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Vector_3 Vector_3;
-    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Segment_3 Segment_3;
-    typedef typename CGAL::Kernel_traits<Point_3>::Kernel::Aff_transformation_3 Aff_transformation_3;
+   public:
+    AddFacetTriangulation(const std::vector<Point_3>& vertices,
+                          const std::vector<std::array<std::size_t, 3>>& triangulation,
+                          typename HDS::Halfedge_const_handle h=typename HDS::Halfedge_const_handle())
+     : vertices(vertices),
+       triangulation(triangulation),
+       hh(h)
+ { }
+
+    void operator()(HDS& hds)
+    {
+      CGAL::Polyhedron_incremental_builder_3<HDS> builder(hds, true);
+
+      // Find the face incident to both v0 and v1
+      // We will use this to check the orientation of the faces when they are
+      // inserted into the 3D polyhedron
+
+
+      // Check the orientation of the facets
+      // const bool flip = ((f->index(v1_2d)+1)%3 == f->index(v0_2d));
+      const bool flip = false;
+
+      // const typename HDS::Traits::Vector_3 displacement_flipped = flip ? -displacement : displacement;
+
+      builder.begin_surface(vertices.size(), triangulation.size());
+
+      std::cout << "Adding " << vertices.size() << " vertices and " << triangulation.size() << " cells" << std::endl;
+
+      // Add vertices
+      std::size_t vertex_index = 0;
+      for (Point_3 p : vertices)
+      {
+        typename HDS::Vertex_handle h = builder.add_vertex(p);
+      }
+
+      // Add cells to mesh and build domain marker mesh function
+      // std::size_t cell_index = 0;
+      for (std::array<std::size_t, 3> t : triangulation)
+      {
+          builder.begin_facet();
+          builder.add_vertex_to_facet(t[0]);
+          if (flip)
+          {
+            builder.add_vertex_to_facet(t[2]);
+            builder.add_vertex_to_facet(t[1]);
+          }
+          else
+          {
+            builder.add_vertex_to_facet(t[1]);
+            builder.add_vertex_to_facet(t[2]);
+          }
+          builder.end_facet();
+      }
+
+      builder.end_surface();
+    }
+
+    const std::vector<Point_3>& vertices;
+    const std::vector<std::array<std::size_t, 3>>& triangulation;
+    const typename HDS::Halfedge_const_handle hh;
+  };
+
+
+
+
+
+
+  //-----------------------------------------------------------------------------
+  template <typename Polyhedron>
+  static void
+    triangulate_constrained_edges(Polyhedron& P,
+                                  typename Polyhedron::Halfedge_handle h,
+                                  const std::vector<typename Polyhedron::Traits::Point_3>& vertices,
+                                  const std::vector<std::array<std::size_t, 2>>& edges)
+  //-----------------------------------------------------------------------------
+  {
+    typedef typename Polyhedron::Traits::Point_3 Point_3;
+    typedef typename Polyhedron::Traits::Plane_3 Plane_3;
+    typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+    typedef typename Polyhedron::Traits::Segment_3 Segment_3;
+    typedef typename Polyhedron::Traits::Aff_transformation_3 Aff_transformation_3;
+    // typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
 
     dolfin_assert(vertices.size() >= 3);
 
@@ -3090,13 +3170,101 @@ class PolyhedronUtils
                             CGAL::to_double(r.y()) });
     }
 
-
+    // Carry out the triangulation
     std::vector<std::array<std::size_t, 3>> triangulation =
       PolygonUtils::triangulate_polygon(projected, edges);
 
+    // dump_2D_triangulation(cdt, "triangulation2D.off");
+
+    AddFacetTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3>
+      builder(vertices, triangulation);
+
+    P.delegate(builder);
+
+    // std::cout << "Inserted: " << builder.new_facets.size() << " new facets" << std::endl;
+
+    /* // Find the border edge incident to "inserted h" */
+    /* const typename Polyhedron::Halfedge_around_vertex_circulator start = builder.v0->vertex_begin(); */
+    /* typename Polyhedron::Halfedge_around_vertex_circulator current = start; */
+
+    /* do */
+    /* { */
+    /*   if (current->opposite()->vertex() == builder.v1) */
+    /*   { */
+    /*     std::cout << "Found the edge" << std::endl; */
+    /*     break; */
+    /*   } */
+    /*   std::cout << "Advancing" << std::endl; */
+    /*   current++; */
+    /* } while (current != start); */
+
+    /* const typename Polyhedron::Halfedge_handle h_new = current->is_border() ? current : current->opposite(); */
+
+    /* if (!h_new->is_border()) */
+    /* { */
+    /*   std::cout << "Is border edge: " << h_new->is_border_edge() << std::endl; */
+    /*   dolfin::dolfin_error("Polyhedron_utils.h", */
+    /*                        "Locating border edge", */
+    /*                        "locating border edge"); */
+    /* } */
+
+    /* std::cout << "2D: " << vertices[0]->point() << std::endl; */
+    /* std::cout << "Original: " << h->vertex()->point() << std::endl; */
+    /* std::cout << "Original Next: " << h->next()->vertex()->point() << std::endl; */
+    /* std::cout << "Original prev: " << h->prev()->vertex()->point() << std::endl; */
+    /* std::cout << "Inserted: " << h_new->vertex()->point() << std::endl; */
+    /* std::cout << "Inserted next: " << h_new->next()->vertex()->point() << std::endl; */
+    /* std::cout << "Inserted prev: " << h_new->prev()->vertex()->point() << std::endl; */
+    /* std::cout << "Vertex degree: " << h_new->vertex()->vertex_degree() << std::endl; */
 
 
-    return triangulation;
+    /* std::cout << "Joining loop" << std::endl; */
+
+    /* { */
+    /*   Halfedge_handle a = h_new; */
+    /*   Halfedge_handle b = h; */
+    /*   double max_distance = 0.; */
+    /*   do */
+    /*   { */
+    /*     max_distance = std::max(max_distance, CGAL::to_double((a->vertex()->point()-b->vertex()->point()).squared_length())); */
+
+    /*     a = a->next(); */
+    /*     b = b->prev(); */
+    /*   } while (a != h_new); */
+    /*   std::cout << "Max distance between merged vertices: " << max_distance << std::endl; */
+    /* } */
+
+    /* { */
+    /*   double shortest_edge = std::numeric_limits<double>::max(); */
+    /*   for (auto e = P.halfedges_begin(); e != P.halfedges_end(); e++) */
+    /*   { */
+    /*     shortest_edge = std::min(shortest_edge, CGAL::to_double((e->vertex()->point()-e->opposite()->vertex()->point()).squared_length())); */
+    /*   } */
+
+    /*   std::cout << "Shortest edge: " << shortest_edge << std::endl; */
+    /* } */
+
+    /* { */
+    /*   double smallest_triangle = std::numeric_limits<double>::max();; */
+    /*   for (auto f = P.facets_begin(); f != P.facets_end(); f++) */
+    /*   { */
+    /*     auto h = f->halfedge(); */
+    /*     if (f->is_triangle()) */
+    /*     { */
+    /*       typename Polyhedron::Traits::Triangle_3 t(h->vertex()->point(), */
+    /*                                                 h->next()->vertex()->point(), */
+    /*                                                 h->next()->next()->vertex()->point()); */
+    /*       smallest_triangle = std::min(smallest_triangle, */
+    /*                                   CGAL::to_double(t.squared_area())); */
+    /*     } */
+    /*   } */
+    /*   std::cout << "Smallest triangle before join: " << smallest_triangle << std::endl; */
+    /* } */
+
+
+    /* // */
+    /* P.join_loop(h, h_new); */
+
   }
 };
 //-----------------------------------------------------------------------------
