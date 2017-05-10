@@ -91,7 +91,7 @@ bool CSGGeometry::inside(dolfin::Point p1, dolfin::Point p2) const
   return false;
 }
 //-----------------------------------------------------------------------------
-std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere() const
+std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere(std::size_t numSamples) const
 {
   std::pair<dolfin::Point, dolfin::Point> aabb = bounding_box();
   const dolfin::Point min = aabb.first;
@@ -105,10 +105,20 @@ std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere() const
   typedef MinSphereTraits::Sphere Sphere;
 
   std::vector<Sphere> S;
-  S.push_back(Sphere(Point_2(min.x(), min.y()), 0.0));
-  S.push_back(Sphere(Point_2(min.x(), max.y()), 0.0));
-  S.push_back(Sphere(Point_2(max.x(), min.y()), 0.0));
-  S.push_back(Sphere(Point_2(max.x(), max.y()), 0.0));
+  S.reserve(numSamples);
+  const std::size_t N = static_cast<std::size_t>(std::sqrt(static_cast<double>(numSamples)+.5));
+  const double dX = max.x()-min.x();
+  const double dY = max.y()-min.y();
+  // const double dTheta = 2*DOLFIN_PI/N;
+  for (std::size_t i = 0; i < N; i++)
+  {
+    for (std::size_t j = 0; j < N; j++)
+    {
+      const dolfin::Point p(min.x() + i*dX, min.y() + j*dY);
+      if (inside(p))
+        S.push_back(Sphere(Point_2(p.x(), p.y()), 0.0));
+    }
+  }
 
   Min_sphere ms(S.begin(), S.end());
   CGAL_assertion(ms.is_valid());
