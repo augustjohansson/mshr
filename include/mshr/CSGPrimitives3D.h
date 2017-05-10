@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg, 2012-2015 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg, 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -38,6 +38,13 @@ namespace mshr
   public:
     /// @return get dimension of geometry
     std::size_t dim() const { return 3; }
+
+    // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+
+    // Test if given point is inside geometry. 2D only (for now)
+    bool inside(dolfin::Point p) const;
+
 
   };
 

@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg
+// Copyright (C) 2012 Anders Logg, Benjamin Kehlet 2013-2017
 //
 // This file is part of mshr.
 //
@@ -16,7 +16,6 @@
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
 // Modified by Johannes Ring, 2012
-// Modified by Benjamin Kehlet, 2013
 
 #include <mshr/CSGOperators.h>
 
@@ -81,6 +80,26 @@ std::string CSGUnion::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGUnion::bounding_box() const
+{
+  std::pair<dolfin::Point, dolfin::Point> a = _g0->bounding_box();
+  std::pair<dolfin::Point, dolfin::Point> b = _g1->bounding_box();
+
+  return std::make_pair(dolfin::Point(std::min(a.first.x(), b.first.x()),
+                                      std::min(a.first.y(), b.first.y()),
+                                      std::min(a.first.z(), b.first.z())),
+                        dolfin::Point(std::max(a.second.x(), b.second.x()),
+                                      std::max(a.second.y(), b.second.y()),
+                                      std::max(a.second.z(), b.second.z())));
+}
+//-----------------------------------------------------------------------------
+bool CSGUnion::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+//-----------------------------------------------------------------------------
 // CSGDifference
 //-----------------------------------------------------------------------------
 CSGDifference::CSGDifference(std::shared_ptr<CSGGeometry> g0,
@@ -125,6 +144,19 @@ std::string CSGDifference::str(bool verbose) const
 
   return s.str();
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGDifference::bounding_box() const
+{
+  // FIXME: This is where the bounding_box implementation may overshoot
+  return _g0->bounding_box();
+}
+//-----------------------------------------------------------------------------
+bool CSGDifference::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 //-----------------------------------------------------------------------------
 // CSGIntersection
 //-----------------------------------------------------------------------------
@@ -171,6 +203,26 @@ std::string CSGIntersection::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGIntersection::bounding_box() const
+{
+  std::pair<dolfin::Point, dolfin::Point> a = _g0->bounding_box();
+  std::pair<dolfin::Point, dolfin::Point> b = _g1->bounding_box();
+
+  return std::make_pair(dolfin::Point(std::min(a.first.x(), b.first.x()),
+                                      std::min(a.first.y(), b.first.y()),
+                                      std::min(a.first.z(), b.first.z())),
+                        dolfin::Point(std::max(a.second.x(), b.second.x()),
+                                      std::max(a.second.y(), b.second.y()),
+                                      std::max(a.second.z(), b.second.z())));
+}
+//-----------------------------------------------------------------------------
+bool CSGIntersection::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+//-----------------------------------------------------------------------------
 // CSGTranslation
 //-----------------------------------------------------------------------------
 CSGTranslation::CSGTranslation(std::shared_ptr<CSGGeometry> g,
@@ -200,6 +252,20 @@ std::string CSGTranslation::str(bool verbose) const
 
   return s.str();
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGTranslation::bounding_box() const
+{
+  std::pair<dolfin::Point, dolfin::Point> aabb = g->bounding_box();
+
+  return std::make_pair(aabb.first+t, aabb.second+t);
+}
+//-----------------------------------------------------------------------------
+bool CSGTranslation::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 //-----------------------------------------------------------------------------
 // CSGScaling
 //-----------------------------------------------------------------------------
@@ -247,6 +313,22 @@ std::string CSGScaling::str(bool verbose) const
 
   return ss.str();
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGScaling::bounding_box() const
+{
+  std::pair<dolfin::Point, dolfin::Point> aabb = g->bounding_box();
+
+  const dolfin::Point scaled_c = translate ? (1-s)*c : dolfin::Point(0,0,0);
+
+  return std::make_pair(aabb.first*s + scaled_c, aabb.second*s + scaled_c);
+}
+//-----------------------------------------------------------------------------
+bool CSGScaling::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 //-----------------------------------------------------------------------------
 // CSGRotation
 //-----------------------------------------------------------------------------
@@ -330,4 +412,33 @@ std::string CSGRotation::str(bool verbose) const
   return ss.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGRotation::bounding_box() const
+{
+  if (dim() != 2)
+  {
+    dolfin_not_implemented();
+  }
+
+  const std::pair<dolfin::Point, dolfin::Point> aabb = g->bounding_box();
+  const dolfin::Point axis(0,0,1);
+
+  // Rotate all corners
+  const dolfin::Point a = aabb.first.rotate(axis, theta);
+  const dolfin::Point b = dolfin::Point(aabb.first.x(), aabb.second.y()).rotate(axis, theta);
+  const dolfin::Point c = dolfin::Point(aabb.second.x(), aabb.first.y()).rotate(axis, theta);
+  const dolfin::Point d = aabb.second.rotate(axis, theta);
+
+  return std::make_pair(dolfin::Point(std::min(a.x(), std::min(b.x(), std::min(c.x(), d.x()))),
+                                      std::min(a.y(), std::min(b.y(), std::min(c.y(), d.y())))),
+                        dolfin::Point(std::max(a.x(), std::max(b.x(), std::max(c.x(), d.x()))),
+                                      std::max(a.y(), std::max(b.y(), std::max(c.y(), d.y())))));
+
+}
+//-----------------------------------------------------------------------------
+bool CSGRotation::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 }

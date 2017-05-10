@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg, 2012-2015 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg, 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -71,6 +71,9 @@ namespace mshr
     /// @brief get number of segments used when computing polygonal approximation
     std::size_t segments() const { return _segments; }
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    bool inside(dolfin::Point p) const;
+
   private:
     dolfin::Point c;
     double _r;
@@ -111,6 +114,10 @@ namespace mshr
     /// @brief get resolution when computing polygonal approximation
     std::size_t segments() const { return _segments; }
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    bool inside(dolfin::Point p) const;
+
+
   private:
     dolfin::Point c;
     double _a, _b;
@@ -142,6 +149,9 @@ namespace mshr
     /// @brief get second corner
     dolfin::Point second_corner() const { return b; }
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    bool inside(dolfin::Point p) const;
+
   private:
     const dolfin::Point a, b;
   };
@@ -169,6 +179,9 @@ namespace mshr
 
     /// @brief get vertices in polygon. Can be modified inplace.
     const std::vector<dolfin::Point>& vertices() const { return _vertices; }
+
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    bool inside(dolfin::Point p) const;
 
   private:
     const std::vector<dolfin::Point> _vertices;

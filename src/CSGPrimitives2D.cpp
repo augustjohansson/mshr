@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg, 2014-2015 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg, 2014-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -16,8 +16,6 @@
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
 // Modified by Johannes Ring, 2012
-// Modified by Benjamin Kehlet, 2012-2013
-
 
 #include <mshr/CSGPrimitives2D.h>
 #include <dolfin/math/basic.h>
@@ -75,6 +73,26 @@ std::string Circle::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> Circle::estimate_bounding_sphere() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Circle::bounding_box() const
+{
+  return std::make_pair(dolfin::Point(c.x()-radius(), c.y()-radius()),
+                        dolfin::Point(c.x()+radius(), c.y()+radius()));
+}
+//-----------------------------------------------------------------------------
+bool Circle::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+
+//-----------------------------------------------------------------------------
 // Ellipse
 //-----------------------------------------------------------------------------
 Ellipse::Ellipse(dolfin::Point c, double a, double b,
@@ -115,6 +133,25 @@ std::string Ellipse::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> Ellipse::estimate_bounding_sphere() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Ellipse::bounding_box() const
+{
+  return std::make_pair(dolfin::Point(c.x()-a(), c.y()-b()),
+                        dolfin::Point(c.x()+a(), c.y()+b()));
+}
+//-----------------------------------------------------------------------------
+bool Ellipse::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+//-----------------------------------------------------------------------------
 // Rectangle
 //-----------------------------------------------------------------------------
 Rectangle::Rectangle(dolfin::Point a, dolfin::Point b)
@@ -146,6 +183,25 @@ std::string Rectangle::str(bool verbose) const
 
   return s.str();
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> Rectangle::estimate_bounding_sphere() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Rectangle::bounding_box() const
+{
+  return std::make_pair(a, b);
+}
+//-----------------------------------------------------------------------------
+bool Rectangle::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
+
 //-----------------------------------------------------------------------------
 // Polygon
 //-----------------------------------------------------------------------------
@@ -213,4 +269,23 @@ bool Polygon::ccw() const
 
   return signed_area > 0;
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> Polygon::estimate_bounding_sphere() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Polygon::bounding_box() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
+}
+//-----------------------------------------------------------------------------
+bool Polygon::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 }

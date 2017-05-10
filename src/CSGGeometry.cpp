@@ -6,18 +6,23 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
 
 #include <dolfin/common/NoDeleter.h>
 #include <mshr/CSGGeometry.h>
+
+// Bounding sphere computation
+#include <CGAL/Cartesian.h>
+#include <CGAL/Min_sphere_of_spheres_d.h>
+#include <CGAL/Min_sphere_of_spheres_d_traits_3.h>
 
 namespace mshr
 {
@@ -80,24 +85,40 @@ bool CSGGeometry::has_subdomains() const
   return subdomains.size() > 0;
 }
 //-----------------------------------------------------------------------------
-std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere() const
-{
-  dolfin_not_implemented();
-  return std::make_pair(dolfin::Point(0.,0.,0.), 0);
-}
-//-----------------------------------------------------------------------------
-std::pair<dolfin::Point, dolfin::Point> CSGGeometry::bounding_box() const
-{
-  dolfin_not_implemented();
-  return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
-}
-//-----------------------------------------------------------------------------
-bool CSGGeometry::inside(dolfin::Point p) const
+bool CSGGeometry::inside(dolfin::Point p1, dolfin::Point p2) const
 {
   dolfin_not_implemented();
   return false;
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere() const
+{
+  std::pair<dolfin::Point, dolfin::Point> aabb = bounding_box();
+  const dolfin::Point min = aabb.first;
+  const dolfin::Point max = aabb.second;
 
+  //typedef CGAL::Exact_predicates_exact_constructions_kernel K;
+  typedef CGAL::Cartesian<double> K;
+  typedef K::Point_2                      Point_2;
+  typedef CGAL::Min_sphere_of_spheres_d_traits_2<K, K::FT> MinSphereTraits;
+  typedef CGAL::Min_sphere_of_spheres_d<MinSphereTraits> Min_sphere;
+  typedef MinSphereTraits::Sphere Sphere;
 
+  std::vector<Sphere> S;
+  S.push_back(Sphere(Point_2(min.x(), min.y()), 0.0));
+  S.push_back(Sphere(Point_2(min.x(), max.y()), 0.0));
+  S.push_back(Sphere(Point_2(max.x(), min.y()), 0.0));
+  S.push_back(Sphere(Point_2(max.x(), max.y()), 0.0));
+
+  Min_sphere ms(S.begin(), S.end());
+  CGAL_assertion(ms.is_valid());
+
+  auto it = ms.center_cartesian_begin();
+  const double center_x = CGAL::to_double(*it);
+  it++;
+  const double center_y = CGAL::to_double(*it);
+  return std::make_pair(dolfin::Point(center_x, center_y),
+                        CGAL::to_double(ms.radius()));
+}
 
 }

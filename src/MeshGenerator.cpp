@@ -55,32 +55,16 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
 
     CSGCGALMeshGenerator2D generator;
 
-    // Compute cell size
-    // Chicken-and-egg problem:
-    // The cell size is needed to transform the circles into polygons, but
-    // the cell size can only be determined via the bounding circle radius
-    // which can only be computed if we already have a polygon.
-    //
-    // Proper solution:
-    // Compute the bounding circle radius from the geometry information
-    // alone.
-    //
-    // Workaround:
-    // Polygonize with some arbitrary cell size, compute the bounding circle
-    // of the resulting polygonal object, and take the cell size from that.
-    double cell_size;
-    {
-      const double tmp_cell_size = 0.1;
-      CSGCGALDomain2D total_domain_coarse(geometry, tmp_cell_size);
-      const double min_radius = total_domain_coarse.compute_boundingcircle_radius();
-      cell_size = 2.0*min_radius/resolution;
-    }
+    // Estimate the bounding circle radius from the geometry
+    const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
+    dolfin::cout << "Center: " << bounding_circle.first << ", radius: " << bounding_circle.second << dolfin::endl;
+    const double segment_granularity = 2*bounding_circle.second/resolution;
+    const double cell_size = 2.0*bounding_circle.second/resolution;
+
+    // Calculate surface representation
     log(dolfin::TRACE, "Request cell size: %f", cell_size);
     generator.parameters["mesh_resolution"] = -1.0;
     generator.parameters["cell_size"] = cell_size;
-
-    const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
-    const double segment_granularity = 2*bounding_circle.second/resolution;
 
     std::shared_ptr<CSGCGALDomain2D> total_domain(new CSGCGALDomain2D(geometry, segment_granularity));
     std::vector<std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>> subdomain_geometries;

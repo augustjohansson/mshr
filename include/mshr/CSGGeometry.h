@@ -71,10 +71,13 @@ namespace mshr
     std::pair<dolfin::Point, double> estimate_bounding_sphere() const;
 
     // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
-    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    virtual std::pair<dolfin::Point, dolfin::Point> bounding_box() const = 0;
 
     // Test if given point is inside geometry. 2D only (for now)
-    bool inside(dolfin::Point p) const;
+    virtual bool inside(dolfin::Point p) const = 0;
+
+    // Test if line segment is entirely inside geometry. 2D only (for now)
+    virtual bool inside(dolfin::Point p1, dolfin::Point p2) const;
 
     enum Type { Box,
                 Sphere,
