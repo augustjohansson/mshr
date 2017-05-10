@@ -95,8 +95,7 @@ std::pair<dolfin::Point, dolfin::Point> CSGUnion::bounding_box() const
 //-----------------------------------------------------------------------------
 bool CSGUnion::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  return _g0->inside(p) || _g1->inside(p);
 }
 
 //-----------------------------------------------------------------------------
@@ -153,8 +152,7 @@ std::pair<dolfin::Point, dolfin::Point> CSGDifference::bounding_box() const
 //-----------------------------------------------------------------------------
 bool CSGDifference::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  return _g0->inside(p) && !_g1->inside(p);
 }
 
 //-----------------------------------------------------------------------------
@@ -218,8 +216,7 @@ std::pair<dolfin::Point, dolfin::Point> CSGIntersection::bounding_box() const
 //-----------------------------------------------------------------------------
 bool CSGIntersection::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  return _g0->inside(p) && _g1->inside(p);
 }
 
 //-----------------------------------------------------------------------------
@@ -262,8 +259,7 @@ std::pair<dolfin::Point, dolfin::Point> CSGTranslation::bounding_box() const
 //-----------------------------------------------------------------------------
 bool CSGTranslation::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  return g->inside(p-t);
 }
 
 //-----------------------------------------------------------------------------
@@ -318,15 +314,19 @@ std::pair<dolfin::Point, dolfin::Point> CSGScaling::bounding_box() const
 {
   std::pair<dolfin::Point, dolfin::Point> aabb = g->bounding_box();
 
-  const dolfin::Point scaled_c = translate ? (1-s)*c : dolfin::Point(0,0,0);
+  const dolfin::Point scaled_c = (translate ? (1-s)*c : dolfin::Point(0,0,0));
 
-  return std::make_pair(aabb.first*s + scaled_c, aabb.second*s + scaled_c);
+  if (translate)
+    return std::make_pair((aabb.first-c)*s + c, (aabb.second-c)*s + c);
+  else
+    return std::make_pair(aabb.first*s, aabb.second*s);
+
 }
 //-----------------------------------------------------------------------------
 bool CSGScaling::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  const dolfin::Point p_scaled = (translate ? (p-c)*s + c : p*s);
+  return g->inside(p_scaled);
 }
 
 //-----------------------------------------------------------------------------
@@ -437,8 +437,8 @@ std::pair<dolfin::Point, dolfin::Point> CSGRotation::bounding_box() const
 //-----------------------------------------------------------------------------
 bool CSGRotation::inside(dolfin::Point p) const
 {
-  dolfin_not_implemented();
-  return false;
+  const dolfin::Point p_rotated = translate ? (p-c).rotate(dolfin::Point(0,0,1), -theta) + c  : p.rotate(dolfin::Point(0,0,1), -theta);
+  return g->inside(p_rotated);
 }
 
 }

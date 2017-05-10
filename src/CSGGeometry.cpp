@@ -17,6 +17,7 @@
 //
 
 #include <dolfin/common/NoDeleter.h>
+#include <dolfin/log/LogStream.h>
 #include <mshr/CSGGeometry.h>
 
 // Bounding sphere computation
@@ -107,8 +108,8 @@ std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere(std::size
   std::vector<Sphere> S;
   S.reserve(numSamples);
   const std::size_t N = static_cast<std::size_t>(std::sqrt(static_cast<double>(numSamples)+.5));
-  const double dX = max.x()-min.x();
-  const double dY = max.y()-min.y();
+  const double dX = (max.x()-min.x())/N;
+  const double dY = (max.y()-min.y())/N;
   // const double dTheta = 2*DOLFIN_PI/N;
   for (std::size_t i = 0; i < N; i++)
   {
@@ -127,8 +128,10 @@ std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere(std::size
   const double center_x = CGAL::to_double(*it);
   it++;
   const double center_y = CGAL::to_double(*it);
+  const double radius = CGAL::to_double(ms.radius());
+
   return std::make_pair(dolfin::Point(center_x, center_y),
-                        CGAL::to_double(ms.radius()));
+                        radius);
 }
 
 }
