@@ -224,14 +224,19 @@ Polygon_2 make_circle(
     )
 {
   unsigned int num_segments = 0;
-  if (c->segments() > 0) {
+  if (c->segments() > 0)
+  {
     num_segments = c->segments();
   } else {
     dolfin_assert(segment_granularity > 0.0);
+
     num_segments = std::round(
         (2 * DOLFIN_PI * c->radius()) / segment_granularity
         );
   }
+
+  // A polygon with less than 3 segments is degenerate
+  num_segments = std::max(num_segments, 3u);
 
   std::vector<Point_2> pts;
   pts.reserve(num_segments);
@@ -266,6 +271,10 @@ Polygon_2 make_ellipse(
         );
     num_segments = std::round(arc_length_ellipse_approx / segment_granularity);
   }
+
+  // A polygon with less segments than 3 is degenerate
+  // FIXME: Should this result in an empty polygon?
+  num_segments = std::max(num_segments, 3u);
 
   std::vector<Point_2> pts;
   pts.reserve(num_segments);
