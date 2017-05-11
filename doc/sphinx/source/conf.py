@@ -60,7 +60,7 @@ author = u'FEniCS Project'
 # built documents.
 #
 import mshr
-mshr_version = mshr.__version__
+mshr_version = mshr.dolfin.__version__
 # The short X.Y version.
 version = mshr_version
 # The full version, including alpha/beta/rc tags.
