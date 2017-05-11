@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2014 Benjamin Kehlet
+// Copyright (C) 2013-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -43,7 +43,7 @@ class CSGCGALDomain2D : public dolfin::Variable
   /// @brief Construct polygon from Dolfin CSG geometry
   CSGCGALDomain2D(
       std::shared_ptr<const CSGGeometry> geometry,
-      double segment_granularity=0.1
+      double segment_granularity
       );
 
   /// @brief Destructor

@@ -843,9 +843,13 @@ namespace
         generator.parameters["mesh_resolution"] = 2.0;
         generator.parameters["partition"] = false;
 
+        const std::pair<dolfin::Point, double> bounding_circle = polygon.estimate_bounding_sphere();
+
         // Generate 2D mesh (on all nodes if in parallel)
         std::shared_ptr<mshr::CSGCGALDomain2D>
-          d2(new mshr::CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(polygon)));
+          d2(new mshr::CSGCGALDomain2D(dolfin::reference_to_no_delete_pointer(polygon),
+                                       bounding_circle.second/6.));
+
         mesh2d = generator.generate(d2);
       }
 

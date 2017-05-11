@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg and 2012, 2014-2015 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg and 2012, 2014-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -28,6 +28,18 @@ namespace mshr
 CSGPrimitive3D::CSGPrimitive3D()
 {}
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> CSGPrimitive3D::bounding_box() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
+}
+//-----------------------------------------------------------------------------
+bool CSGPrimitive3D::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+
 
 
 //-----------------------------------------------------------------------------

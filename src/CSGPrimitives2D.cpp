@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg, 2014-2015 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg, 2014-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -16,8 +16,6 @@
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
 // Modified by Johannes Ring, 2012
-// Modified by Benjamin Kehlet, 2012-2013
-
 
 #include <mshr/CSGPrimitives2D.h>
 #include <dolfin/math/basic.h>
@@ -27,6 +25,8 @@
 #include <limits>
 #include <algorithm>
 
+#include <CGAL/Cartesian.h>
+#include <CGAL/Polygon_2.h>
 
 namespace mshr
 {
@@ -75,6 +75,20 @@ std::string Circle::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Circle::bounding_box() const
+{
+  return std::make_pair(dolfin::Point(c.x()-radius(), c.y()-radius()),
+                        dolfin::Point(c.x()+radius(), c.y()+radius()));
+}
+//-----------------------------------------------------------------------------
+bool Circle::inside(dolfin::Point p) const
+{
+  // dolfin::cout << "Inside: " << c << " r=" << _r << " ::: " << p << "(" << ((p-c).squared_norm() <= _r*_r ? "Inside" : "Outside") << dolfin::endl;
+  return (p-c).squared_norm() <= _r*_r;
+}
+
+
+//-----------------------------------------------------------------------------
 // Ellipse
 //-----------------------------------------------------------------------------
 Ellipse::Ellipse(dolfin::Point c, double a, double b,
@@ -115,6 +129,20 @@ std::string Ellipse::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Ellipse::bounding_box() const
+{
+  return std::make_pair(dolfin::Point(c.x()-a(), c.y()-b()),
+                        dolfin::Point(c.x()+a(), c.y()+b()));
+}
+//-----------------------------------------------------------------------------
+bool Ellipse::inside(dolfin::Point p) const
+{
+  const double x = (c.x()-p.x())/_a;
+  const double y = (c.y()-p.y())/_b;
+  return x*x + y*y <= 1;
+}
+
+//-----------------------------------------------------------------------------
 // Rectangle
 //-----------------------------------------------------------------------------
 Rectangle::Rectangle(dolfin::Point a, dolfin::Point b)
@@ -146,6 +174,18 @@ std::string Rectangle::str(bool verbose) const
 
   return s.str();
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Rectangle::bounding_box() const
+{
+  return std::make_pair(a, b);
+}
+//-----------------------------------------------------------------------------
+bool Rectangle::inside(dolfin::Point p) const
+{
+  return p.x() >= a.x() && p.x() <= b.x() && p.y() >= a.y() && p.y() <= b.y();
+}
+
+
 //-----------------------------------------------------------------------------
 // Polygon
 //-----------------------------------------------------------------------------
@@ -213,4 +253,40 @@ bool Polygon::ccw() const
 
   return signed_area > 0;
 }
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Polygon::bounding_box() const
+{
+  std::vector<dolfin::Point>::const_iterator it = _vertices.begin();
+  dolfin::Point min = *it;
+  dolfin::Point max = *it;
+  it++;
+
+  for (; it != _vertices.end(); it++)
+  {
+    const dolfin::Point& p = *it;
+    min[0] = std::min(min[0], p[0]);
+    min[1] = std::min(min[1], p[1]);
+    min[2] = std::min(min[2], p[2]);
+
+    max[0] = std::max(max[0], p[0]);
+    max[1] = std::max(max[1], p[1]);
+    max[2] = std::max(max[2], p[2]);
+  }
+
+  return std::make_pair(min, max);
+}
+//-----------------------------------------------------------------------------
+bool Polygon::inside(dolfin::Point p) const
+{
+  typedef CGAL::Cartesian<double> K;
+  typedef CGAL::Point_2<K> Point_2;
+  typedef CGAL::Polygon_2<K> Polygon_2;
+
+  Polygon_2 polygon;
+  for (const dolfin::Point& vertex : _vertices)
+    polygon.push_back(Point_2(vertex.x(), vertex.y()));
+
+  return polygon.has_on_bounded_side(Point_2(p.x(), p.y()));
+}
+
 }
