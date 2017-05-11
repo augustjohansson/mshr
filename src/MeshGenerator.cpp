@@ -57,7 +57,6 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
 
     // Estimate the bounding circle radius from the geometry
     const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
-    dolfin::cout << "Center: " << bounding_circle.first << ", radius: " << bounding_circle.second << dolfin::endl;
     const double segment_granularity = 2*bounding_circle.second/resolution;
     const double cell_size = 2.0*bounding_circle.second/resolution;
 
