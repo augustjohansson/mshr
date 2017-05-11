@@ -12,8 +12,60 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+from __future__ import print_function
 import sys
 import os
+
+
+def grep_ver(verstr, lines):
+    """Based on a loose criterion find a string of type::
+
+        set(MSHR_VERSION_verstr number)
+
+    or::
+
+        set(MSHR_VERSION_verstr "number")
+
+    in provided iterable of strings and return `number`."""
+
+    left = "set(MSHR_VERSION_{}".format(verstr)
+    right = ")"
+
+    line, = [l for l in lines if left in l]
+    line = line.strip()  # strip whitespace
+
+    begin, sep, end = line.partition(left)
+    assert len(begin) == 0 and sep == left
+    line = end
+
+    begin, sep, end = line.partition(right)
+    assert len(end) == 0 and sep == right
+    line = begin
+
+    line = line.strip(' \'"')  # strip whitespace and quotes
+    int(line)  # check integer
+
+    return line
+
+
+def get_mshr_version():
+    "Parse `CMakeLists.txt` for mshr version and return as string"
+    filepath = os.path.join(os.path.pardir, os.path.pardir, os.path.pardir,
+                            "CMakeLists.txt")
+    with open(filepath, "r") as f:
+        lines = f.readlines()
+    major = grep_ver("MAJOR", lines)
+    minor = grep_ver("MINOR", lines)
+    micro = grep_ver("MICRO", lines)
+    release = grep_ver("RELEASE", lines)
+    if release == "1":
+        ver_str = ".".join((major, minor, micro))
+    else:
+        assert release == "0"
+        ver_str = ".".join((major, minor, micro, "dev0"))
+    print("Detected mshr version '{}'".format(ver_str))
+    return ver_str
+
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -59,8 +111,7 @@ author = u'FEniCS Project'
 # |version| and |release|, also used in various other places throughout the
 # built documents.
 #
-import mshr
-mshr_version = mshr.dolfin.__version__
+mshr_version = get_mshr_version()
 # The short X.Y version.
 version = mshr_version
 # The full version, including alpha/beta/rc tags.
