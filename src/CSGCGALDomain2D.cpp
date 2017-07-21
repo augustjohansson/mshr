@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2016 Benjamin Kehlet
+// Copyright (C) 2013-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -16,7 +16,7 @@
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
 // This file must be included to get the compiler flags
-// They should idellay have been added via the command line,
+// They should ideally have been added via the command line,
 // but since CGAL configure time is at mshr compile time, we don't
 // have access to CGALConfig.cmake at configure time...
 #define CGAL_HEADER_ONLY 1
@@ -235,8 +235,9 @@ Polygon_2 make_circle(
         );
   }
 
-  // A polygon with less than 3 segments is degenerate
-  num_segments = std::max(num_segments, 3u);
+  // Set the minimum number of segments to 5 (to be a bit circle-like)
+  // (A polygon with less than 3 segments is degenerate)
+  num_segments = std::max(num_segments, 5u);
 
   std::vector<Point_2> pts;
   pts.reserve(num_segments);
