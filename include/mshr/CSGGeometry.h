@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Anders Logg and 2013-2016 Benjamin Kehlet
+// Copyright (C) 2012 Anders Logg and 2013-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -27,6 +27,7 @@
 #include <list>
 
 #include <dolfin/common/Variable.h>
+#include <dolfin/geometry/Point.h>
 
 namespace mshr
 {
@@ -59,6 +60,18 @@ namespace mshr
 
     /// @brief Return const list of subdomain geometries
     const std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>>& get_subdomains() const { return subdomains; }
+
+    // These functions are (for now) implemented for 2D only.
+    std::pair<dolfin::Point, double> estimate_bounding_sphere(std::size_t numSamples=100) const;
+
+    // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
+    virtual std::pair<dolfin::Point, dolfin::Point> bounding_box() const = 0;
+
+    // Test if given point is inside geometry. 2D only (for now)
+    virtual bool inside(dolfin::Point p) const = 0;
+
+    // Test if line segment is entirely inside geometry. 2D only (for now)
+    virtual bool inside(dolfin::Point p1, dolfin::Point p2) const;
 
     enum Type { Box,
                 Sphere,

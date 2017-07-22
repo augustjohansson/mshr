@@ -1,4 +1,4 @@
-// Copyright (C) 2013-2016 Benjamin Kehlet
+// Copyright (C) 2013-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -16,7 +16,7 @@
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
 // This file must be included to get the compiler flags
-// They should idellay have been added via the command line,
+// They should ideally have been added via the command line,
 // but since CGAL configure time is at mshr compile time, we don't
 // have access to CGALConfig.cmake at configure time...
 #define CGAL_HEADER_ONLY 1
@@ -224,14 +224,20 @@ Polygon_2 make_circle(
     )
 {
   unsigned int num_segments = 0;
-  if (c->segments() > 0) {
+  if (c->segments() > 0)
+  {
     num_segments = c->segments();
   } else {
     dolfin_assert(segment_granularity > 0.0);
+
     num_segments = std::round(
         (2 * DOLFIN_PI * c->radius()) / segment_granularity
         );
   }
+
+  // Set the minimum number of segments to 5 (to be a bit circle-like)
+  // (A polygon with less than 3 segments is degenerate)
+  num_segments = std::max(num_segments, 5u);
 
   std::vector<Point_2> pts;
   pts.reserve(num_segments);
@@ -247,15 +253,15 @@ Polygon_2 make_circle(
   return Polygon_2(pts.begin(), pts.end());
 }
 //-----------------------------------------------------------------------------
-Polygon_2 make_ellipse(
-    const Ellipse* e,
-    const double segment_granularity
-    )
+Polygon_2 make_ellipse(const Ellipse* e,
+                       const double segment_granularity)
 {
   unsigned int num_segments = 0;
   if (e->segments() > 0) {
     num_segments = e->segments();
-  } else {
+  }
+  else
+  {
     dolfin_assert(segment_granularity > 0.0);
     // https://en.wikipedia.org/wiki/Ellipse#Circumference
     const double a_min_b = e->a() - e->b();
@@ -266,6 +272,10 @@ Polygon_2 make_ellipse(
         );
     num_segments = std::round(arc_length_ellipse_approx / segment_granularity);
   }
+
+  // A polygon with less segments than 3 is degenerate
+  // FIXME: Should this result in an empty polygon?
+  num_segments = std::max(num_segments, 3u);
 
   std::vector<Point_2> pts;
   pts.reserve(num_segments);
@@ -347,9 +357,8 @@ CSGCGALDomain2D::~CSGCGALDomain2D()
 {
 }
 //-----------------------------------------------------------------------------
-CSGCGALDomain2D::CSGCGALDomain2D(
-    std::shared_ptr<const CSGGeometry> geometry,
-    double segment_granularity)
+CSGCGALDomain2D::CSGCGALDomain2D(std::shared_ptr<const CSGGeometry> geometry,
+                                 double segment_granularity)
  : impl(new CSGCGALDomain2DImpl)
 {
   if (geometry->dim() != 2)
@@ -362,11 +371,11 @@ CSGCGALDomain2D::CSGCGALDomain2D(
   {
     case CSGGeometry::Union:
     {
-      const CSGUnion *u = dynamic_cast<const CSGUnion*>(geometry.get());
+      std::shared_ptr<const CSGUnion> u = std::dynamic_pointer_cast<const CSGUnion, const CSGGeometry>(geometry);
       dolfin_assert(u);
 
-      CSGCGALDomain2D a(u->_g0);
-      CSGCGALDomain2D b(u->_g1);
+      CSGCGALDomain2D a(u->_g0, segment_granularity);
+      CSGCGALDomain2D b(u->_g1, segment_granularity);
 
       impl.swap(a.impl);
       impl->polygon_set.join(b.impl->polygon_set);
@@ -374,11 +383,11 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Intersection:
     {
-      const CSGIntersection* u = dynamic_cast<const CSGIntersection*>(geometry.get());
+      auto  u = std::dynamic_pointer_cast<const CSGIntersection, const CSGGeometry>(geometry);
       dolfin_assert(u);
 
-      CSGCGALDomain2D a(u->_g0);
-      CSGCGALDomain2D b(u->_g1);
+      CSGCGALDomain2D a(u->_g0, segment_granularity);
+      CSGCGALDomain2D b(u->_g1, segment_granularity);
 
       impl.swap(a.impl);
       impl->polygon_set.intersection(b.impl->polygon_set);
@@ -386,10 +395,10 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Difference:
     {
-      const CSGDifference* u = dynamic_cast<const CSGDifference*>(geometry.get());
+      auto u = std::dynamic_pointer_cast<const CSGDifference, const CSGGeometry>(geometry);
       dolfin_assert(u);
-      CSGCGALDomain2D a(u->_g0);
-      CSGCGALDomain2D b(u->_g1);
+      CSGCGALDomain2D a(u->_g0, segment_granularity);
+      CSGCGALDomain2D b(u->_g1, segment_granularity);
 
       impl.swap(a.impl);
       impl->polygon_set.difference(b.impl->polygon_set);
@@ -397,9 +406,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Translation :
     {
-      const CSGTranslation* t = dynamic_cast<const CSGTranslation*>(geometry.get());
+      auto t = std::dynamic_pointer_cast<const CSGTranslation, const CSGGeometry>(geometry);
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g);
+      CSGCGALDomain2D a(t->g, segment_granularity);
       Exact_Kernel::Aff_transformation_2 translation(CGAL::TRANSLATION, Vector_2(t->t.x(), t->t.y()));
       std::unique_ptr<CSGCGALDomain2DImpl> transformed = do_transformation(a.impl->polygon_set, translation);
       impl.swap(transformed);
@@ -407,9 +416,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Scaling :
     {
-      const CSGScaling* t = dynamic_cast<const CSGScaling*>(geometry.get());
+      auto t = std::dynamic_pointer_cast<const CSGScaling, const CSGGeometry>(geometry);
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g);
+      CSGCGALDomain2D a(t->g, segment_granularity);
       Exact_Kernel::Aff_transformation_2 tr(CGAL::IDENTITY);
 
       // Translate if requested
@@ -431,9 +440,9 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Rotation :
     {
-      const CSGRotation* t = dynamic_cast<const CSGRotation*>(geometry.get());
+      auto t = std::dynamic_pointer_cast<const CSGRotation, const CSGGeometry>(geometry);
       dolfin_assert(t);
-      CSGCGALDomain2D a(t->g);
+      CSGCGALDomain2D a(t->g, segment_granularity);
       Exact_Kernel::Aff_transformation_2 tr(CGAL::IDENTITY);
 
       // Translate if requested
@@ -455,30 +464,30 @@ CSGCGALDomain2D::CSGCGALDomain2D(
     }
     case CSGGeometry::Circle:
     {
-      const Circle* c = dynamic_cast<const Circle*>(geometry.get());
+      auto c = std::dynamic_pointer_cast<const Circle, const CSGGeometry>(geometry);
       dolfin_assert(c);
-      impl->polygon_set.insert(make_circle(c, segment_granularity));
+      impl->polygon_set.insert(make_circle(c.get(), segment_granularity));
       break;
     }
     case CSGGeometry::Ellipse:
     {
-      const Ellipse* c = dynamic_cast<const Ellipse*>(geometry.get());
+      auto c = std::dynamic_pointer_cast<const Ellipse, const CSGGeometry>(geometry);
       dolfin_assert(c);
-      impl->polygon_set.insert(make_ellipse(c, segment_granularity));
+      impl->polygon_set.insert(make_ellipse(c.get(), segment_granularity));
       break;
     }
     case CSGGeometry::Rectangle:
     {
-      const Rectangle* r = dynamic_cast<const Rectangle*>(geometry.get());
+      auto r = std::dynamic_pointer_cast<const Rectangle, const CSGGeometry>(geometry);
       dolfin_assert(r);
-      impl->polygon_set.insert(make_rectangle(r));
+      impl->polygon_set.insert(make_rectangle(r.get()));
       break;
     }
     case CSGGeometry::Polygon:
     {
-      const Polygon* p = dynamic_cast<const Polygon*>(geometry.get());
+      auto p = std::dynamic_pointer_cast<const Polygon, const CSGGeometry>(geometry);
       dolfin_assert(p);
-      impl->polygon_set.insert(make_polygon(p));
+      impl->polygon_set.insert(make_polygon(p.get()));
       break;
     }
     default:

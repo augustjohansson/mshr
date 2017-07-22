@@ -1,4 +1,4 @@
-// Copyright (C) 2012 Johannes Ring, 2012-2016 Benjamin Kehlet
+// Copyright (C) 2012 Johannes Ring, 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -217,17 +217,15 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
     // Empty polygon, will be populated when traversing the subdomains
     CSGCGALDomain2D overlaying;
 
-    // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
-    // added subdomain on top
-    std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry> > >::const_reverse_iterator it;
-
     if (!subdomains.empty())
       log(dolfin::TRACE, "Processing subdomains");
 
-    for (const std::pair<std::size_t, std::shared_ptr<const CSGCGALDomain2D>>& current_subdomain : subdomains)
+    // Add the subdomains to the PSLG. Traverse in reverse order to get the latest
+    // added subdomain on top
+    for (auto rit = subdomains.rbegin(); rit != subdomains.rend(); rit++)
     {
-      const std::size_t current_index = current_subdomain.first;
-      CSGCGALDomain2D cgal_geometry = *current_subdomain.second;
+      const std::size_t current_index = rit->first;
+      CSGCGALDomain2D cgal_geometry(*(rit->second));
 
       // Only the part inside the total domain
       cgal_geometry.intersect_inplace(*total_domain, 1e-15);
