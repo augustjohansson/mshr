@@ -80,19 +80,6 @@ find_package(DOLFIN REQUIRED)
 include_directories(${DOLFIN_PYTHON_INCLUDE_DIRS})
 include(${DOLFIN_USE_FILE})
 
-LIST_CONTAINS(DOLFIN_HAS_VTK "-DHAS_VTK" ${DOLFIN_CXX_DEFINITIONS})
-option(MSHR_ENABLE_VTK "Build mshr with suport for vtk file reading and writing" ON)
-if ( MSHR_ENABLE_VTK )
-  find_package(VTK)
-  if (VTK_FOUND)
-    message(STATUS "Found VTK")
-    add_definitions( -DMSHR_HAS_VTK )
-    include(${VTK_USE_FILE})
-  else()
-    message(STATUS "VTK not found")
-  endif()
-endif()
-
 # Set installation directories
 set(INSTALL_LIB_DIR lib CACHE PATH "Installation directory for libraries")
 set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
@@ -141,7 +128,6 @@ target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
                             ${MPFR_LIBRARIES}
 			    tet
                             ${DOLFIN_LIBRARIES}
-			    ${VTK_LIBRARIES}
                      )
 
 # Build the python bindings

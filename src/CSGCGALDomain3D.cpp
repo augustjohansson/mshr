@@ -21,7 +21,6 @@
 #include <mshr/CSGOperators.h>
 #include <mshr/CSGPrimitives3D.h>
 #include <mshr/STLFileReader.h>
-#include <mshr/VTPFileReader.h>
 #include <mshr/OFFFileReader.h>
 #include <mshr/ASCFileReader.h>
 #include <mshr/SurfaceConsistency.h>
@@ -607,11 +606,6 @@ namespace
         if (fpath.extension() == ".stl")
         {
           mshr::STLFileReader::read(s->_filename, vertices, facets);
-        }
-        else if (fpath.extension() == ".vtp")
-        {
-          // TODO: Only if vtk is installed
-          mshr::VTPFileReader::read(s->_filename, vertices, facets);
         }
 	else if (fpath.extension() == ".asc") // ADDED
 	{
@@ -1864,30 +1858,6 @@ void CSGCGALDomain3D::save(std::string filename) const
          new_facets.push_back(facet);
        }
        mshr::ASCFileReader::write(filename,new_vertices,new_facets);
-     }
-     else if  (fpath.extension() == ".vtp") 
-     {
-       std::vector<std::array<double, 3>> new_vertices;
-       std::vector<std::array<std::size_t, 3>> new_facets;    
-       std::vector<double> vertices = *get_vertices(); 
-       std::vector<std::size_t> facets = *get_facets();
-       for (std::size_t i = 0; i < vertices.size(); i += 3)
-       {
-         std::array<double, 3> vertex; 
-         vertex[0] = vertices[i];
-         vertex[1] =vertices[i+1];
-         vertex[2] = vertices[i+2];
-         new_vertices.push_back(vertex);
-       }
-     for (std::size_t i = 0; i < facets.size(); i += 3)
-     {
-       std::array<std::size_t, 3> facet;
-       facet[0] = facets[i];
-       facet[1] = facets[i+1];
-       facet[2] = facets[i+2];
-       new_facets.push_back(facet);
-     }
-     mshr::VTPFileReader::write(filename,new_vertices,new_facets);
      }
      else if (fpath.extension() == ".stl")
      {
