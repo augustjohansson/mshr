@@ -275,7 +275,7 @@ CSGScaling::CSGScaling(std::shared_ptr<const CSGGeometry> g,
   dim_ = g->dim();
 }
 //-----------------------------------------------------------------------------
-CSGScaling::CSGScaling(std::shared_ptr<const CSGGeometry> g,
+CSGScaling::CSGScaling(std::shared_ptr<CSGGeometry> g,
                        double s)
   : g(g), c(0,0,0), s(s), translate(false)
 {

@@ -208,7 +208,7 @@ namespace mshr
     std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
     bool inside(dolfin::Point p) const;
 
-    const std::shared_ptr<CSGGeometry> g;
+    const std::shared_ptr<const CSGGeometry> g;
 
     const dolfin::Point rot_axis;
     const dolfin::Point c;
