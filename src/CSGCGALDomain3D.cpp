@@ -2764,7 +2764,6 @@ void CSGCGALDomain3D::save(std::string filename) const
   {
     std::cout << "Matching facets" << std::endl;
 
-
     typedef typename Exact_Polyhedron_3::Halfedge_iterator Halfedge_iterator;
 
     if (!other->impl->p.normalized_border_is_valid())
@@ -2863,7 +2862,8 @@ void CSGCGALDomain3D::save(std::string filename) const
 
       if (true)
       {
-        std::vector<Exact_Point_3> vertices;
+	// Map from point to index
+        std::map<Exact_Point_3, std::size_t> vertices;
         std::vector<std::array<std::size_t, 2>> segments;
 
         // First collect vertices and edges from the facet polygon
@@ -2872,7 +2872,8 @@ void CSGCGALDomain3D::save(std::string filename) const
           Halfedge_handle current = h;
           do
           {
-            vertices.push_back(current->vertex()->point());
+	    dolfin_assert(vertices.find(current->vertex()->point()) == vertices.end());
+            vertices.insert(std::make_pair(current->vertex()->point(), vertices.size()));
             current = current->next();
           } while (current != h);
 
@@ -2883,41 +2884,26 @@ void CSGCGALDomain3D::save(std::string filename) const
 
           for (const Exact_Segment_3& s : segments_to_be_inserted)
           {
-            // Hmm, use a std::set instead?
-            int source_index = -1, target_index = -1;
-            for (std::size_t i = 0; i < vertices.size(); i++)
-            {
-              const Exact_Point_3& p  = vertices[i];
-              if (p == s.source())
-                source_index = i;
+	    const auto source_index_it = vertices.insert(std::make_pair(s.source(), vertices.size()));
+	    const auto target_index_it = vertices.insert(std::make_pair(s.target(), vertices.size()));
 
-              if (p == s.target())
-                target_index = i;
-            }
-
-            if (source_index < 0)
-            {
-              source_index = vertices.size();
-              vertices.push_back(s.source());
-            }
-
-            if (target_index < 0)
-            {
-              target_index = vertices.size();
-              vertices.push_back(s.target());
-            }
+	    segments.push_back({(*source_index_it.first).second, (*target_index_it.first).second});
           }
         }
 
         std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
         if (segments.size() > 3)
         {
+	  // Copy vertices to vector
+	  std::vector<Exact_Point_3> vertice_vector(vertices.size());
+	  for (std::pair<const Exact_Point_3, std::size_t> v : vertices)
+	    vertice_vector[v.second] = v.first;
+
           // Triangulate facet with all segments as constraints
-          //std::vector<std::array<std::size_t, 3>> triangulation =
-            PolyhedronUtils::triangulate_constrained_edges<Exact_Polyhedron_3>(impl->p,
-                                                                               facet_segments.first->halfedge(),
-                                                                               vertices,
-                                                                               segments);
+	  PolyhedronUtils::triangulate_facet_with_constraints<Exact_Polyhedron_3>(impl->p,
+										  facet_segments.first->halfedge(),
+										  vertice_vector,
+										  segments);
 
             //std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
           modified = true;

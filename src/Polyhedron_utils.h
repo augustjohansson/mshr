@@ -3105,9 +3105,13 @@ class PolyhedronUtils
 
 
   //-----------------------------------------------------------------------------
+  // This function takes a polyhedron facet and a list of 3D segments
+  // that should be preserved.  The facet is replaced by the
+  // triangulation. Note that ALL edges of the facet must already be
+  // in the edge list and all edges must intersect entirely with the facet.
   template <typename Polyhedron>
   static void
-    triangulate_constrained_edges(Polyhedron& P,
+    triangulate_facet_with_constraints(Polyhedron& P,
                                   typename Polyhedron::Halfedge_handle h,
                                   const std::vector<typename Polyhedron::Traits::Point_3>& vertices,
                                   const std::vector<std::array<std::size_t, 2>>& edges)
@@ -3131,7 +3135,9 @@ class PolyhedronUtils
     std::array<size_t, 3> vertices_to_build_plane_from;
     double best_so_far = 0.;
     for (std::size_t i = 0; i < vertices.size()-2;i++)
+    {
       for (std::size_t j = i+1; j < vertices.size()-1; j++)
+      {
         for (std::size_t k = j+1; k < vertices.size(); k++)
         {
           const double l0 = CGAL::to_double(Segment_3(vertices[i], vertices[j]).squared_length());
@@ -3145,10 +3151,13 @@ class PolyhedronUtils
             vertices_to_build_plane_from = {i, j, k};
           }
         }
+      }
+    }
     const Plane_3 p(vertices[vertices_to_build_plane_from[0]],
                     vertices[vertices_to_build_plane_from[1]],
                     vertices[vertices_to_build_plane_from[2]]);
 
+    dolfin_assert(!p.is_degenerate());
     std::cout << "Plane: " << p << " : " << p.is_degenerate() << std::endl;
 
     Vector_3 normal = p.orthogonal_vector();
