@@ -2860,11 +2860,10 @@ void CSGCGALDomain3D::save(std::string filename) const
       // Now all segments that lie exactly on the boundary of the facet are
       // represented as edges in the facet.
 
-      if (true)
       {
 	// Map from point to index
         std::map<Exact_Point_3, std::size_t> vertices;
-        std::vector<std::array<std::size_t, 2>> segments;
+        std::set<std::array<std::size_t, 2>> segments;
 
         // First collect vertices and edges from the facet polygon
         {
@@ -2878,7 +2877,10 @@ void CSGCGALDomain3D::save(std::string filename) const
           } while (current != h);
 
           for (std::size_t i = 0; i < vertices.size(); i++)
-            segments.push_back( { i, (i+1)%vertices.size() } );
+	  {
+	    const std::size_t i1 = (i+1)%vertices.size();
+            segments.insert( { std::min(i, i1), std::max(i, i1) } );
+	  }
 
           std::cout << "Facets now has " << segments.size() << " edges" << std::endl;
 
@@ -2886,8 +2888,11 @@ void CSGCGALDomain3D::save(std::string filename) const
           {
 	    const auto source_index_it = vertices.insert(std::make_pair(s.source(), vertices.size()));
 	    const auto target_index_it = vertices.insert(std::make_pair(s.target(), vertices.size()));
+	    const std::size_t i0 = (*source_index_it.first).second;
+	    const std::size_t i1 = (*target_index_it.first).second;
 
-	    segments.push_back({(*source_index_it.first).second, (*target_index_it.first).second});
+	    segments.insert({std::min(i0, i1), std::max(i0, i1)});
+	    std::cout << "Constraint: " << s << std::endl;
           }
         }
 
@@ -2899,11 +2904,16 @@ void CSGCGALDomain3D::save(std::string filename) const
 	  for (std::pair<const Exact_Point_3, std::size_t> v : vertices)
 	    vertice_vector[v.second] = v.first;
 
+	  std::vector<std::array<std::size_t, 2>> segment_vector;
+	  segment_vector.reserve(segments.size());
+	  for (const std::array<std::size_t, 2>& s : segments)
+	    segment_vector.push_back(s);
+
           // Triangulate facet with all segments as constraints
 	  PolyhedronUtils::triangulate_facet_with_constraints<Exact_Polyhedron_3>(impl->p,
 										  facet_segments.first->halfedge(),
 										  vertice_vector,
-										  segments);
+										  segment_vector);
 
             //std::cout << "Triangulation has " << triangulation.size() << " triangles" << std::endl;
           modified = true;

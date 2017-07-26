@@ -267,6 +267,7 @@ TetgenMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> domain,
 
       splitted.first->save(std::string("subdomain-clipped-")+std::to_string(it->first)+".off");
 
+      dolfin::log(dolfin::DBG, "Matching subdomain interfaces");
       bool modified = true;
       while (modified)
       {
