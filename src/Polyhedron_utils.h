@@ -3034,13 +3034,13 @@ class PolyhedronUtils
 
   //-----------------------------------------------------------------------------
   template <typename HDS, typename Point_3>
-  class AddFacetTriangulation : public CGAL::Modifier_base<HDS>
+  class AddTriangulation : public CGAL::Modifier_base<HDS>
   //-----------------------------------------------------------------------------
   {
    public:
-    AddFacetTriangulation(const std::vector<Point_3>& vertices,
-                          const std::vector<std::array<std::size_t, 3>>& triangulation,
-                          typename HDS::Halfedge_const_handle h=typename HDS::Halfedge_const_handle())
+    AddTriangulation(const std::vector<Point_3>& vertices,
+		     const std::vector<std::array<std::size_t, 3>>& triangulation,
+		     typename HDS::Halfedge_const_handle h=typename HDS::Halfedge_const_handle())
      : vertices(vertices),
        triangulation(triangulation),
        hh(h)
@@ -3066,29 +3066,50 @@ class PolyhedronUtils
       std::cout << "Adding " << vertices.size() << " vertices and " << triangulation.size() << " cells" << std::endl;
 
       // Add vertices
-      std::size_t vertex_index = 0;
       for (Point_3 p : vertices)
       {
-        typename HDS::Vertex_handle h = builder.add_vertex(p);
+        /* typename HDS::Vertex_handle h =*/  builder.add_vertex(p);
       }
 
       // Add cells to mesh and build domain marker mesh function
       // std::size_t cell_index = 0;
       for (std::array<std::size_t, 3> t : triangulation)
       {
-          builder.begin_facet();
-          builder.add_vertex_to_facet(t[0]);
-          if (flip)
-          {
-            builder.add_vertex_to_facet(t[2]);
-            builder.add_vertex_to_facet(t[1]);
-          }
-          else
-          {
-            builder.add_vertex_to_facet(t[1]);
-            builder.add_vertex_to_facet(t[2]);
-          }
-          builder.end_facet();
+        builder.begin_facet();
+	builder.add_vertex_to_facet(t[0]);
+	if (flip)
+        {
+	  builder.add_vertex_to_facet(t[2]);
+	  builder.add_vertex_to_facet(t[1]);
+	}
+	else
+        {
+	  builder.add_vertex_to_facet(t[1]);
+	  builder.add_vertex_to_facet(t[2]);
+	}
+	typename HDS::Halfedge_handle h_new = builder.end_facet();
+	if (hh != typename HDS::Halfedge_const_handle() &&
+	    (hh->vertex()->point() == vertices[t[0]] ||
+	     hh->vertex()->point() == vertices[t[1]] ||
+	     hh->vertex()->point() == vertices[t[2]]) &&
+	    (hh->opposite()->vertex()->point() == vertices[t[0]] ||
+	     hh->opposite()->vertex()->point() == vertices[t[1]] ||
+	     hh->opposite()->vertex()->point() == vertices[t[2]]))
+	{
+	  h_inserted = h_new;
+	  int counter = 0;
+	  while (h_inserted->opposite()->vertex()->point() != hh->vertex()->point() &&
+		 h_inserted->vertex()->point() != hh->opposite()->vertex()->point())
+	  {
+	    h_inserted = h_inserted->next();
+	    counter++;
+	    if (counter > 2)
+	    {
+	      std::cout << "Something is very wrong" << std::endl;
+	      break;
+	    }
+	  }
+	}
       }
 
       builder.end_surface();
@@ -3097,12 +3118,8 @@ class PolyhedronUtils
     const std::vector<Point_3>& vertices;
     const std::vector<std::array<std::size_t, 3>>& triangulation;
     const typename HDS::Halfedge_const_handle hh;
+    typename HDS::Halfedge_handle h_inserted;
   };
-
-
-
-
-
 
   //-----------------------------------------------------------------------------
   // This function takes a polyhedron facet and a list of 3D segments
@@ -3185,10 +3202,17 @@ class PolyhedronUtils
 
     // dump_2D_triangulation(cdt, "triangulation2D.off");
 
-    AddFacetTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3>
-      builder(vertices, triangulation);
+    AddTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3>
+      builder(vertices, triangulation, h);
 
     P.delegate(builder);
+
+    dolfin_assert(builder.h_inserted != typename Polyhedron::Halfedge_handle());
+    dolfin_assert(builder.h_inserted->vertex()->point() == h->opposite->vertex()->point());
+    dolfin_assert(builder.h_inserted->opposite()->vertex()->point() == h->vertex()->point());
+
+    // Replace the old facet with the new triangulation
+    P.join_loop(h, builder.h_inserted);
 
     // std::cout << "Inserted: " << builder.new_facets.size() << " new facets" << std::endl;
 
@@ -3271,7 +3295,6 @@ class PolyhedronUtils
     /* } */
 
 
-    /* // */
     /* P.join_loop(h, h_new); */
 
   }
