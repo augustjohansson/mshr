@@ -2814,48 +2814,68 @@ void CSGCGALDomain3D::save(std::string filename) const
     for (std::pair<const Facet_handle, std::vector<Exact_Segment_3>>& facet_segments : facet_segments_map)
     {
       counter++;
-      std::cout << "Handling facet " << counter << "/ " << facet_segments_map.size() << std::endl;
+      std::cout << "Handling facet " << counter << "/" << facet_segments_map.size() << std::endl;
       PolyhedronUtils::list_hole<Exact_Polyhedron_3>(facet_segments.first->halfedge());
 
       const std::vector<Exact_Segment_3>& segments_to_be_inserted = facet_segments.second;
+      std::cout << "Num segments to be inserted: " << segments_to_be_inserted.size() << std::endl;
 
       // If any of the segment endpoints are on the boundary of the facet (but
       // not in a vertex), we split the boundary, so they are represented.
       // Note that facet is not guaranteed to be a triangle now (a neighbour
       // facet can have been split earlier).
-      Halfedge_handle h = facet_segments.first->halfedge();
+
       for (const Exact_Segment_3& s : facet_segments.second)
       {
-        Halfedge_handle current = h;
-        do
-        {
-          const Exact_Segment_3 edge(current->vertex()->point(),
-                                     current->opposite()->vertex()->point());
-          std::cout << "Checking edge: " << edge << std::endl;
+	{
+	  const Exact_Point_3 p = s.source();
+	  Halfedge_handle start = facet_segments.first->halfedge();
+	  Halfedge_handle current = start;
+	  do
+	  {
+	    const Exact_Segment_3 edge(current->vertex()->point(),
+				       current->opposite()->vertex()->point());
+	    std::cout << "Checking edge: " << edge << std::endl;
 
+	    if (edge.has_on(p) && edge.source() != p && edge.target() != p)
+	    {
+	      std::cout << "Splitting edge: " << edge << " ::: " << p << std::endl;
+	      Halfedge_handle new_edge = impl->p.split_edge(current);
+	      new_edge->vertex()->point() = p;
+	      modified=true;
 
-          if (edge.has_on(s.source()) && s.source() != edge.source() && s.source() != edge.target())
-          {
-            std::cout << "Splitting edge: " << edge << " ::: " << s.source() << std::endl;
-            Halfedge_handle new_edge = impl->p.split_edge(current);
-            new_edge->vertex()->point() = s.source();
+	      break;
+	    }
 
-            // Make sure the current is set to the first of the two new edges, so
-            // that s.target() are checked for both
-            current = new_edge;
-          }
+	    current = current->next();
+	  } while (current != start);
+	}
 
-          if (edge.has_on(s.target()) && s.target() != edge.source() && s.target() != edge.target())
-          {
-            std::cout << "Splitting edge: " << edge << " ::: " << s.target() << std::endl;
-            Halfedge_handle new_edge = impl->p.split_edge(current);
-            new_edge->vertex()->point() = s.target();
-            modified = true;
-          }
+	{
+	  const Exact_Point_3 p = s.target();
+	  Halfedge_handle start = facet_segments.first->halfedge();
+	  Halfedge_handle current = start;
+	  do
+	  {
+	    const Exact_Segment_3 edge(current->vertex()->point(),
+				       current->opposite()->vertex()->point());
+	    std::cout << "Checking edge: " << edge << std::endl;
 
-          current = current->next();
-        } while (current != h);
+	    if (edge.has_on(p) && edge.source() != p && edge.target() != p)
+	    {
+	      std::cout << "Splitting edge: " << edge << " ::: " << p << std::endl;
+	      Halfedge_handle new_edge = impl->p.split_edge(current);
+	      new_edge->vertex()->point() = p;
+	      modified=true;
+
+	      break;
+	    }
+
+	    current = current->next();
+	  } while (current != start);
+	}
       }
+
 
       // Now all segments that lie exactly on the boundary of the facet are
       // represented as edges in the facet.
@@ -2896,9 +2916,10 @@ void CSGCGALDomain3D::save(std::string filename) const
           }
         }
 
-        std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
         if (segments.size() > 3)
         {
+	  std::cout << "Triangulate " << segments.size() << " constraints" << std::endl;
+
 	  // Copy vertices to vector
 	  std::vector<Exact_Point_3> vertice_vector(vertices.size());
 	  for (std::pair<const Exact_Point_3, std::size_t> v : vertices)

@@ -3040,10 +3040,10 @@ class PolyhedronUtils
    public:
     AddTriangulation(const std::vector<Point_3>& vertices,
 		     const std::vector<std::array<std::size_t, 3>>& triangulation,
-		     typename HDS::Halfedge_const_handle h=typename HDS::Halfedge_const_handle())
+		     typename HDS::Vertex_const_handle v=typename HDS::Vertex_const_handle())
      : vertices(vertices),
        triangulation(triangulation),
-       hh(h)
+       vv(v)
  { }
 
     void operator()(HDS& hds)
@@ -3068,7 +3068,12 @@ class PolyhedronUtils
       // Add vertices
       for (Point_3 p : vertices)
       {
-        /* typename HDS::Vertex_handle h =*/  builder.add_vertex(p);
+        typename HDS::Vertex_handle v = builder.add_vertex(p);
+	if (vv != typename HDS::Vertex_const_handle() && p == vv->point())
+	{
+	  dolfin_assert(v_inserted == typename HDS::Vertex_handle());
+	  v_inserted = v;
+	}
       }
 
       // Add cells to mesh and build domain marker mesh function
@@ -3087,38 +3092,15 @@ class PolyhedronUtils
 	  builder.add_vertex_to_facet(t[1]);
 	  builder.add_vertex_to_facet(t[2]);
 	}
-	typename HDS::Halfedge_handle h_new = builder.end_facet();
-	if (hh != typename HDS::Halfedge_const_handle() &&
-	    (hh->vertex()->point() == vertices[t[0]] ||
-	     hh->vertex()->point() == vertices[t[1]] ||
-	     hh->vertex()->point() == vertices[t[2]]) &&
-	    (hh->opposite()->vertex()->point() == vertices[t[0]] ||
-	     hh->opposite()->vertex()->point() == vertices[t[1]] ||
-	     hh->opposite()->vertex()->point() == vertices[t[2]]))
-	{
-	  h_inserted = h_new;
-	  int counter = 0;
-	  while (h_inserted->opposite()->vertex()->point() != hh->vertex()->point() &&
-		 h_inserted->vertex()->point() != hh->opposite()->vertex()->point())
-	  {
-	    h_inserted = h_inserted->next();
-	    counter++;
-	    if (counter > 2)
-	    {
-	      std::cout << "Something is very wrong" << std::endl;
-	      break;
-	    }
-	  }
-	}
+	builder.end_facet();
       }
-
       builder.end_surface();
     }
 
     const std::vector<Point_3>& vertices;
     const std::vector<std::array<std::size_t, 3>>& triangulation;
-    const typename HDS::Halfedge_const_handle hh;
-    typename HDS::Halfedge_handle h_inserted;
+    const typename HDS::Vertex_const_handle vv;
+    typename HDS::Vertex_handle v_inserted;
   };
 
   //-----------------------------------------------------------------------------
@@ -3128,10 +3110,10 @@ class PolyhedronUtils
   // in the edge list and all edges must intersect entirely with the facet.
   template <typename Polyhedron>
   static void
-    triangulate_facet_with_constraints(Polyhedron& P,
-                                  typename Polyhedron::Halfedge_handle h,
-                                  const std::vector<typename Polyhedron::Traits::Point_3>& vertices,
-                                  const std::vector<std::array<std::size_t, 2>>& edges)
+  triangulate_facet_with_constraints(Polyhedron& P,
+				     typename Polyhedron::Halfedge_handle h,
+				     const std::vector<typename Polyhedron::Traits::Point_3>& vertices,
+				     const std::vector<std::array<std::size_t, 2>>& edges)
   //-----------------------------------------------------------------------------
   {
     typedef typename Polyhedron::Traits::Point_3 Point_3;
@@ -3139,7 +3121,11 @@ class PolyhedronUtils
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
     typedef typename Polyhedron::Traits::Segment_3 Segment_3;
     typedef typename Polyhedron::Traits::Aff_transformation_3 Aff_transformation_3;
-    // typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+    typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
+    typedef typename Polyhedron::Halfedge_around_vertex_circulator Halfedge_around_vertex_circulator;
+
+    std::cout << "Triangulating facet with constraints" << std::endl;
+    list_hole<Polyhedron>(h);
 
     dolfin_assert(vertices.size() >= 3);
 
@@ -3203,16 +3189,34 @@ class PolyhedronUtils
     // dump_2D_triangulation(cdt, "triangulation2D.off");
 
     AddTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3>
-      builder(vertices, triangulation, h);
+      builder(vertices, triangulation, h->vertex());
 
     P.delegate(builder);
 
-    dolfin_assert(builder.h_inserted != typename Polyhedron::Halfedge_handle());
-    dolfin_assert(builder.h_inserted->vertex()->point() == h->opposite->vertex()->point());
-    dolfin_assert(builder.h_inserted->opposite()->vertex()->point() == h->vertex()->point());
+    dolfin_assert(h->vertex()->point() == builder.v_inserted->point());
+
+    Halfedge_around_vertex_circulator v_h_start = builder.v_inserted->vertex_begin();
+    Halfedge_around_vertex_circulator h_inserted_current = v_h_start;
+    Halfedge_handle h_inserted;
+    do
+    {
+      Halfedge_handle current = h_inserted_current;
+      if (current->opposite()->vertex()->point() == h->opposite()->vertex()->point())
+      {
+	h_inserted = current->opposite();
+	break;
+      }
+
+      h_inserted_current++;
+    } while (h_inserted_current != v_h_start);
+
+
+    std::cout << "Join loop" << std::endl;
+    list_hole<Polyhedron>(h);
+    list_hole<Polyhedron>(h_inserted);
 
     // Replace the old facet with the new triangulation
-    P.join_loop(h, builder.h_inserted);
+    P.join_loop(h, h_inserted);
 
     // std::cout << "Inserted: " << builder.new_facets.size() << " new facets" << std::endl;
 
