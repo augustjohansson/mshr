@@ -45,6 +45,56 @@
 #include <deque>
 #include <fstream>
 
+namespace {
+  template<typename Vector, typename Point>
+  class PointLessThanFunctor
+  {
+   public:
+    PointLessThanFunctor(const Point& p, const Vector& v1, const Vector& v2)
+      : p(p), v1(v1), v2(v2){}
+
+    bool operator()(const std::pair<Point, std::size_t>& x1_,
+		    const std::pair<Point, std::size_t>& x2_)
+    {
+      const Point& x1 = x1_.first;
+      const Point& x2 = x2_.first;
+
+      // Compute the projection onto (p1, p2) line
+      // xp = p + t*v
+      // v*(x-xp) = 0
+      // v*xp = v*x
+      // v*(p + t*v) = v*x
+      // v*p + t*v*v = v*x
+      // t = (v*x - v*p)/(v*v)
+      {
+	//const auto t_x1_v1 = (v1[0]*x1[0] + v1[1]*x1[1] + v1[2]*x1[2] - (v1[0]*p[0]+v1[1]*p[1]))/(v1[0]*v1[0] + v1[1]*v1[1]);
+	// const auto t_x2_v1 = (v1[0]*x2[0] + v1[1]*x2[1] + v1[2]*x2[2] - (v1[0]*p[0]+v1[1]*p[1]))/(v1[0]*v1[0] + v1[1]*v1[1]);
+	const auto t_x1_v1 = (v1*(x1-CGAL::ORIGIN) - v1*(p-CGAL::ORIGIN))/(v1*v1);
+	const auto t_x2_v1 = (v1*(x2-CGAL::ORIGIN) - v1*(p-CGAL::ORIGIN))/(v1*v1);
+
+
+	if (t_x1_v1 != t_x2_v1)
+	  return t_x1_v1 < t_x2_v1;
+      }
+
+	/* const auto t_x1_v2 = (v2[0]*x1[0] + v2[1]*x1[1] + v2[2]*x1[2] - (v2[0]*p[0]+v2[1]*p[1]))/(v2[0]*v2[0] + v2[1]*v2[1]); */
+	/* const auto t_x2_v2 = (v2[0]*x2[0] + v2[1]*x2[1] + v2[2]*x2[2] - (v2[0]*p[0]+v2[1]*p[1]))/(v2[0]*v2[0] + v2[1]*v2[1]); */
+
+	const auto t_x1_v2 = (v2*(x1-CGAL::ORIGIN) - v2*(p-CGAL::ORIGIN))/(v2*v2);
+	const auto t_x2_v2 = (v2*(x2-CGAL::ORIGIN) - v2*(p-CGAL::ORIGIN))/(v2*v2);
+	return t_x1_v2 < t_x2_v2;
+
+    }
+
+   private :
+
+    const Point p;
+    const Vector v1;
+    const Vector v2;
+  };
+}
+
+
 namespace mshr
 {
 
@@ -112,6 +162,67 @@ class PolyhedronUtils
       }
     }
   }
+  //-----------------------------------------------------------------------------
+  template<typename Point>
+  static void output_triangulation(const std::vector<Point>& vertices,
+				   const std::vector<std::array<std::size_t, 3>>& triangulation)
+  {
+    std::cout << "triangles " << vertices.size() << " " << triangulation.size();
+    for (const Point& v : vertices)
+    {
+      std::cout << " " << v[0] << "," << v[1] << "," << v[2];
+    }
+
+    for (const std::array<std::size_t, 3>& t : triangulation)
+    {
+      std::cout << " " << t[0] << "," << t[1] << "," << t[2];
+    }
+
+    std::cout << std::endl;
+  }
+  template<typename Point>
+  static void output_halfedge_triangulation(std::string filename,
+					    const std::vector<Point>& vertices,
+					    const std::map<std::pair<std::size_t, std::size_t>, std::pair<std::size_t, std::pair<std::size_t, std::size_t>>>& triangulation)
+    {
+      typedef std::pair<std::size_t, std::size_t> Halfedge;
+
+      // count cells
+      std::size_t cell_counter = 0;
+
+      std::ostringstream cell_stream;
+
+      // A halfedge is associated with exactly one cell, so storing
+      // the halfedge with the lowest first vertex suffices
+      std::set<Halfedge> already_visited;
+      for (const auto& t : triangulation)
+      {
+	const std::array<std::size_t, 3> triangle{t.first.first, t.first.second, t.second.second.second};
+	const std::size_t index_to_smallest = triangle[0] < triangle[1] && triangle[0] < triangle[2] ? 0 : (triangle[1] < triangle[0] && triangle[1] < triangle[2] ? 1 : 2);
+
+
+	auto insertion = already_visited.insert(std::make_pair(triangle[index_to_smallest], triangle[(index_to_smallest+1)%3]));
+	if (insertion.second)
+	{
+	  cell_stream << "3 " << triangle[0] << " " << triangle[1] << " " << triangle[2] << std::endl;
+	  cell_counter++;
+	}
+
+      }
+
+
+      std::ofstream outfile(filename);
+      outfile << std::setprecision(16);
+      outfile << "OFF" << std::endl;
+      outfile << vertices.size() << " " << cell_counter << " 0" << std::endl;
+      outfile << std::endl;
+      for (const Point& p : vertices)
+      {
+	outfile << p[0] <<  " " << p[1] << " " << p[2] << std::endl;
+      }
+      outfile << cell_stream.str();
+    }
+  //-----------------------------------------------------------------------------
   //-----------------------------------------------------------------------------
   // Scans the vertices of the polyhedron the polyhedron and returns a
   // Polyhedron::Vertex_const_handle for each disconnected component.
@@ -3119,15 +3230,29 @@ class PolyhedronUtils
     typedef typename Polyhedron::Traits::Point_3 Point_3;
     typedef typename Polyhedron::Traits::Plane_3 Plane_3;
     typedef typename Polyhedron::Traits::Vector_3 Vector_3;
+    typedef typename Polyhedron::Traits::Triangle_3 Triangle_3;
+    typedef typename Polyhedron::Traits::Circle_3 Circle_3;
     typedef typename Polyhedron::Traits::Segment_3 Segment_3;
-    typedef typename Polyhedron::Traits::Aff_transformation_3 Aff_transformation_3;
+    typedef typename Polyhedron::Traits::Plane_3 Plane_3;
     typedef typename Polyhedron::Halfedge_handle Halfedge_handle;
-    typedef typename Polyhedron::Halfedge_around_vertex_circulator Halfedge_around_vertex_circulator;
+
 
     std::cout << "Triangulating facet with constraints" << std::endl;
     list_hole<Polyhedron>(h);
 
+    for (const auto& p : vertices)
+      std::cout << p << ", ";
+    std::cout << std::endl;
+
     dolfin_assert(vertices.size() >= 3);
+
+    for (const std::array<std::size_t, 2>& e : edges)
+    {
+      if (e[0] == e[1])
+	dolfin::dolfin_error("Polyhedron_utils.h",
+			     "Triangulating facet with constraints",
+			     "Constraint is degenerate");
+    }
 
     // We need to make sure that we don't pick three colinear vertices and
     // construct a degenerate plane.
@@ -3163,143 +3288,153 @@ class PolyhedronUtils
     dolfin_assert(!p.is_degenerate());
     std::cout << "Plane: " << p << " : " << p.is_degenerate() << std::endl;
 
-    Vector_3 normal = p.orthogonal_vector();
-    // Normalize the plane normal (inexactly)
-    normal = normal/std::sqrt(CGAL::to_double(normal.squared_length()));
 
-    std::cout << "Normal vector: " << normal << ", " << normal.squared_length() << std::endl;
+    // Compute constrained delaunay triangulation in plane p
 
-    const Aff_transformation_3 rotation = rotate_to_xy(normal);
+    std::vector<std::pair<Point_3, std::size_t>> indexed_vertices;
+    indexed_vertices.reserve(vertices.size());
+    for (std::size_t i = 0; i < vertices.size(); i++)
+      indexed_vertices.push_back(std::make_pair(vertices[i], i));
 
-    std::cout << "Her!" << std::endl;
+    std::sort(indexed_vertices.begin(),
+	      indexed_vertices.end(),
+	      PointLessThanFunctor<Vector_3, Point_3>(p.point(),
+						      p.base1(),
+						      p.base2()));
 
-    std::vector<std::array<double, 2>> projected;
-    for (const Point_3& p : vertices)
+    // The triangulation is stored in a kind of halfedge structure. An
+    // edge is a pair of vertices and maps to a triangle index and the
+    // next halfedge (which is also a pair of vertex indices).
+    typedef std::pair<std::size_t, std::size_t> Halfedge;
+    std::map<Halfedge, std::pair<std::size_t, Halfedge>> triangulation;
+
+
+    std::size_t i = 0;
+    while (CGAL::collinear(vertices[i], vertices[i+1], vertices[i+2]))
+      i++;
+
+    // Initialize with the first three points
+    triangulation.insert(std::make_pair(std::make_pair(i, i+1), std::make_pair(0, std::make_pair(i+1, i+2))));
+    triangulation.insert(std::make_pair(std::make_pair(i+1, i+2), std::make_pair(1, std::make_pair(i+2, i))));
+    triangulation.insert(std::make_pair(std::make_pair(i+2, i), std::make_pair(2, std::make_pair(i, i+1))));
+
+    // The halfedge opposite of the boundary pointing to the last
+    // inserted vertex.
+    Halfedge last_insert = std::make_pair(1, 2);
+
+
+    // Insert the vertices one by one. The triangulation always spans
+    // the convex hull of the inserted vertices and we now that last
+    // inserted vertex is visible from the vertex to be inserted (due
+    // to the initial sorting of the vertices), so by starting from
+    // the last inserted vertex and walking along the boundary, we
+    // find all visible vertices and insert triangles.
+    for (i += 3; i < indexed_vertices.size(); i++)
     {
-      const Point_3 r = rotation.transform(p);
-      std::cout << "(" << p << ") rotated to (" << r << ")" << std::endl;
-      projected.push_back({ CGAL::to_double(r.x()),
-                            CGAL::to_double(r.y()) });
-    }
+      dolfin_assert(last_insert.second == i - 1);
+      dolfin_assert(triangulation.find(std::make_pair(last_insert.second, last_insert.first)) == triangulation.end());
 
-    // Carry out the triangulation
-    std::vector<std::array<std::size_t, 3>> triangulation =
-      PolygonUtils::triangulate_polygon(projected, edges);
-
-    // dump_2D_triangulation(cdt, "triangulation2D.off");
-
-    AddTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3>
-      builder(vertices, triangulation, h->vertex());
-
-    P.delegate(builder);
-
-    dolfin_assert(h->vertex()->point() == builder.v_inserted->point());
-
-    Halfedge_around_vertex_circulator v_h_start = builder.v_inserted->vertex_begin();
-    Halfedge_around_vertex_circulator h_inserted_current = v_h_start;
-    Halfedge_handle h_inserted;
-    do
-    {
-      Halfedge_handle current = h_inserted_current;
-      if (current->opposite()->vertex()->point() == h->opposite()->vertex()->point())
+      // Walk backward along boundary
+      Halfedge current = last_insert;
+      while (Plane_3(vertices[current.first],
+		     vertices[current.second],
+		     vertices[current.first]+p.orthogonal_vector()).has_on_positive_side(vertices[i]))
       {
-	h_inserted = current->opposite();
-	break;
+	triangulation[std::make_pair(current.second, current.first)] = std::make_pair(0, std::make_pair(current.first, i));
+	triangulation[std::make_pair(current.first, i)] = std::make_pair(0, std::make_pair(i, current.second));
+	triangulation[std::make_pair(i, current.second)] = std::make_pair(0, std::make_pair(current.second, current.first));
+
+	//next -> next
+	current = triangulation[current].second;
+	current = triangulation[current].second;
+
+	auto opposite = triangulation.find(std::make_pair(current.second, current.first));
+
+	// Check if this is not a boundary facet, so it has a neighbor
+	if (opposite != triangulation.end())
+	{
+	  current = opposite->second.second;
+	  //next -> next
+	  current = triangulation[current].second;
+	  current = triangulation[current].second;
+	}
       }
 
-      h_inserted_current++;
-    } while (h_inserted_current != v_h_start);
+      // walk forward along boundary
+      current = triangulation[current].second;
+      auto opposite = triangulation.find(std::make_pair(current.second, current.first));
+      if (opposite != triangulation.end())
+      {
+	// opposite next
+	current = opposite->second.second;
+      }
+
+      while
 
 
-    std::cout << "Join loop" << std::endl;
-    list_hole<Polyhedron>(h);
-    list_hole<Polyhedron>(h_inserted);
+      output_halfedge_triangulation("triangulation.off", vertices, triangulation);
 
-    // Replace the old facet with the new triangulation
-    P.join_loop(h, h_inserted);
 
-    // std::cout << "Inserted: " << builder.new_facets.size() << " new facets" << std::endl;
+    }
 
-    /* // Find the border edge incident to "inserted h" */
-    /* const typename Polyhedron::Halfedge_around_vertex_circulator start = builder.v0->vertex_begin(); */
-    /* typename Polyhedron::Halfedge_around_vertex_circulator current = start; */
 
+
+    std::cout << "points";
+    for (auto v : indexed_vertices)
+      std::cout << " " << v.first[0] << "," << v.first[1] << "," << v.first[2];
+    std::cout << std::endl;
+
+    exit(1);
+
+
+
+    /* output_triangulation(vertices, triangulation); */
+
+    /* AddTriangulation<typename Polyhedron::HalfedgeDS, typename Polyhedron::Traits::Point_3> */
+    /*   builder(vertices, triangulation, h->vertex()); */
+
+    /* P.delegate(builder); */
+
+    /* if (h->vertex()->point() != builder.v_inserted->point()) */
+    /*   dolfin::dolfin_error("Polyhedron_utils.h", */
+    /* 			   "Inserting triangulation", */
+    /* 			   "Couldn't insert"); */
+
+
+    /* std::cout << "h = " << h->opposite()->vertex()->point() << "  - " << h->vertex()->point() << std::endl; */
+
+    /* Halfedge_handle h_start = builder.v_inserted->vertex_begin(); */
+    /* Halfedge_handle h_current = h_start; */
+    /* bool found = false; */
     /* do */
     /* { */
-    /*   if (current->opposite()->vertex() == builder.v1) */
+    /*   std::cout << "Checking " << h_current->opposite()->vertex()->point() << " - " << h_current->vertex()->point() << std::endl; */
+    /*   if (h_current->opposite()->vertex()->point() == h->opposite()->vertex()->point()) */
     /*   { */
-    /*     std::cout << "Found the edge" << std::endl; */
-    /*     break; */
+    /* 	std::cout << "  Yes!" << std::endl; */
+    /* 	found = true; */
+    /* 	break; */
     /*   } */
-    /*   std::cout << "Advancing" << std::endl; */
-    /*   current++; */
-    /* } while (current != start); */
 
-    /* const typename Polyhedron::Halfedge_handle h_new = current->is_border() ? current : current->opposite(); */
+    /*   h_current = h_current->next_on_vertex(); */
+    /* } while (h_current != h_start); */
 
-    /* if (!h_new->is_border()) */
-    /* { */
-    /*   std::cout << "Is border edge: " << h_new->is_border_edge() << std::endl; */
+    /* if (!found) */
     /*   dolfin::dolfin_error("Polyhedron_utils.h", */
-    /*                        "Locating border edge", */
-    /*                        "locating border edge"); */
-    /* } */
+    /* 			   "Joining surfaces", */
+    /* 			   "Couln't match surfaces"); */
+    /* dolfin_assert(found); */
 
-    /* std::cout << "2D: " << vertices[0]->point() << std::endl; */
-    /* std::cout << "Original: " << h->vertex()->point() << std::endl; */
-    /* std::cout << "Original Next: " << h->next()->vertex()->point() << std::endl; */
-    /* std::cout << "Original prev: " << h->prev()->vertex()->point() << std::endl; */
-    /* std::cout << "Inserted: " << h_new->vertex()->point() << std::endl; */
-    /* std::cout << "Inserted next: " << h_new->next()->vertex()->point() << std::endl; */
-    /* std::cout << "Inserted prev: " << h_new->prev()->vertex()->point() << std::endl; */
-    /* std::cout << "Vertex degree: " << h_new->vertex()->vertex_degree() << std::endl; */
+    /* dolfin_assert(false); */
 
+    /* std::cout << "Join loop" << std::endl; */
+    /* list_hole<Polyhedron>(h); */
+    /* std::cout << h->vertex()->point() << std::endl; */
+    /* list_hole<Polyhedron>(h_current->opposite()); */
+    /* std::cout << h_current->opposite()->vertex()->point() << std::endl; */
 
-    /* std::cout << "Joining loop" << std::endl; */
-
-    /* { */
-    /*   Halfedge_handle a = h_new; */
-    /*   Halfedge_handle b = h; */
-    /*   double max_distance = 0.; */
-    /*   do */
-    /*   { */
-    /*     max_distance = std::max(max_distance, CGAL::to_double((a->vertex()->point()-b->vertex()->point()).squared_length())); */
-
-    /*     a = a->next(); */
-    /*     b = b->prev(); */
-    /*   } while (a != h_new); */
-    /*   std::cout << "Max distance between merged vertices: " << max_distance << std::endl; */
-    /* } */
-
-    /* { */
-    /*   double shortest_edge = std::numeric_limits<double>::max(); */
-    /*   for (auto e = P.halfedges_begin(); e != P.halfedges_end(); e++) */
-    /*   { */
-    /*     shortest_edge = std::min(shortest_edge, CGAL::to_double((e->vertex()->point()-e->opposite()->vertex()->point()).squared_length())); */
-    /*   } */
-
-    /*   std::cout << "Shortest edge: " << shortest_edge << std::endl; */
-    /* } */
-
-    /* { */
-    /*   double smallest_triangle = std::numeric_limits<double>::max();; */
-    /*   for (auto f = P.facets_begin(); f != P.facets_end(); f++) */
-    /*   { */
-    /*     auto h = f->halfedge(); */
-    /*     if (f->is_triangle()) */
-    /*     { */
-    /*       typename Polyhedron::Traits::Triangle_3 t(h->vertex()->point(), */
-    /*                                                 h->next()->vertex()->point(), */
-    /*                                                 h->next()->next()->vertex()->point()); */
-    /*       smallest_triangle = std::min(smallest_triangle, */
-    /*                                   CGAL::to_double(t.squared_area())); */
-    /*     } */
-    /*   } */
-    /*   std::cout << "Smallest triangle before join: " << smallest_triangle << std::endl; */
-    /* } */
-
-
-    /* P.join_loop(h, h_new); */
+    /* // Replace the old facet with the new triangulation */
+    /* P.join_loop(h, h_current->opposite()); */
 
   }
 };
