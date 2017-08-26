@@ -23,7 +23,14 @@
 #include <mshr/CSGPrimitives3D.h>
 #include <mshr/CSGOperators.h>
 
+#include <dolfin/mesh/Mesh.h>
+#include <dolfin/mesh/BoundaryMesh.h>
+#include <dolfin/mesh/Edge.h>
+
+#include <algorithm>
 #include <cmath>
+
+#include "Polygon_utils.h"
 
 namespace mshr
 {
@@ -179,5 +186,79 @@ std::shared_ptr<CSGGeometry> CSGGeometries::propeller(double r,
     return cylinder_outer - cylinder_inner + blades + cone;
 }
 //-----------------------------------------------------------------------------
+std::shared_ptr<CSGGeometry> CSGGeometries::import_mesh(std::shared_ptr<dolfin::Mesh> mesh)
+{
+  std::shared_ptr<CSGGeometry> g;
+  if (mesh->geometry().dim() == 2)
+  {
+    dolfin::BoundaryMesh bnd(*mesh, "exterior", false);
+    const std::vector<double>& coordinates = bnd.coordinates();
+
+    std::vector<std::vector<dolfin::Point>> polygons;
+    std::vector<std::vector<dolfin::Point>> holes;
+
+    std::map<std::size_t, std::size_t> edges;
+    for (dolfin::EdgeIterator e(bnd); !e.end(); ++e)
+    {
+      const unsigned int* vertices = e->entities(0);
+      edges.emplace(std::make_pair(vertices[0], vertices[1]));
+    }
+
+    while (edges.size() > 0)
+    {
+      std::vector<dolfin::Point> polygon_vertices;
+      std::map<std::size_t, std::size_t>::iterator current = edges.begin();
+      std::size_t start = current->first;
+      polygon_vertices.push_back(dolfin::Point(coordinates[2*current->second], coordinates[2*current->second+1]));
+
+      while(current->second != start)
+      {
+	polygon_vertices.push_back(dolfin::Point(coordinates[2*current->second], coordinates[2*current->second+1]));
+	std::size_t next = current->second;
+	edges.erase(current);
+	current = edges.find(next);
+      }
+
+      edges.erase(current);
+
+      if (PolygonUtils::ccw(polygon_vertices))
+	polygons.push_back(polygon_vertices);
+      else
+      {
+	std::reverse(polygon_vertices.begin(), polygon_vertices.end());
+	holes.push_back(polygon_vertices);
+      }
+    }
+
+    {
+      std::vector<std::vector<dolfin::Point>>::iterator it = polygons.begin();
+      g = std::make_shared<Polygon>(*it);
+      it++;
+
+      for(; it != polygons.end(); it++)
+      {
+	std::shared_ptr<CSGGeometry> h = std::make_shared<Polygon>(*it);
+	g = std::make_shared<CSGUnion>(g, h);
+      }
+    }
+
+    for (std::vector<std::vector<dolfin::Point>>::iterator it = holes.begin();
+	 it != holes.end();
+	 it++)
+    {
+      std::shared_ptr<CSGGeometry> h = std::make_shared<Polygon>(*it);
+      g = std::make_shared<CSGDifference>(g, h);
+    }
+  }
+  else
+  {
+    dolfin::dolfin_error("CSGGeometries.cpp",
+			 "importing 3D mesh",
+			 "use mshr::Surface3D for now");
+  }
+
+  return g;
+}
+
 
 }

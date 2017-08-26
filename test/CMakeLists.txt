@@ -95,6 +95,12 @@ foreach(CURRENT_DATA_FILE IN LISTS TESTFILES_VALID)
 endforeach(CURRENT_DATA_FILE)
 
 
+##############  CPP tests
+add_executable(cppTestCSGGeometries test-csggeometries.cpp)
+target_link_libraries(cppTestCSGGeometries mshr)
+add_test(CPP-CSGGeometries cppTestCSGGeometries)
+
+
 ############ Run the demos as regression test ################################################
 file(GLOB PYTHONDEMOS "${CMAKE_SOURCE_DIR}/demo/python/*.py")
 foreach(CURRENT_DEMO IN LISTS PYTHONDEMOS)

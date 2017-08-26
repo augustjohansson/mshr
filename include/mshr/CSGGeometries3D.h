@@ -1,4 +1,4 @@
-// Copyright (C) 2012-2014 Benjamin Kehlet
+// Copyright (C) 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -22,7 +22,13 @@
 
 #include "CSGGeometry.h"
 #include <dolfin/geometry/Point.h>
+
 #include <memory>
+
+namespace dolfin
+{
+  class Mesh;
+}
 
 namespace mshr
 {
@@ -46,6 +52,9 @@ namespace mshr
                                                   double h=0.025,
                                                   bool rotate_blades=true,
                                                   bool include_tip=false);
+
+    // Import boundary of mesh as CSG geometry
+    static std::shared_ptr<CSGGeometry> import_mesh(std::shared_ptr<dolfin::Mesh> mesh);
   };
 }
 
