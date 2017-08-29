@@ -223,15 +223,7 @@ std::string Polygon::str(bool verbose) const
   }
   else
   {
-    s << "Polygon(";
-    std::vector<dolfin::Point>::const_iterator p;
-    for (p = _vertices.begin(); p != _vertices.end(); ++p)
-    {
-      s << "(" << p->x() << ", " << p->y() << ")";
-      if ((p != _vertices.end()) && (p + 1 != _vertices.end()))
-        s << ", ";
-    }
-    s << ")";
+    s << "Polygon (" << _vertices.size() << " vertices)";
   }
 
   return s.str();
