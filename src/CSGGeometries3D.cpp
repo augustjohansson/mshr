@@ -191,6 +191,7 @@ std::shared_ptr<CSGGeometry> CSGGeometries::import_mesh(std::shared_ptr<dolfin::
   std::shared_ptr<CSGGeometry> g;
   if (mesh->geometry().dim() == 2)
   {
+    // Import and right hand orient boundary entities (not UFC orientation)
     dolfin::BoundaryMesh bnd(*mesh, "exterior", false);
     const std::vector<double>& coordinates = bnd.coordinates();
 
@@ -209,17 +210,14 @@ std::shared_ptr<CSGGeometry> CSGGeometries::import_mesh(std::shared_ptr<dolfin::
       std::vector<dolfin::Point> polygon_vertices;
       std::map<std::size_t, std::size_t>::iterator current = edges.begin();
       std::size_t start = current->first;
-      polygon_vertices.push_back(dolfin::Point(coordinates[2*current->second], coordinates[2*current->second+1]));
-
-      while(current->second != start)
+      std::size_t next;
+      do
       {
 	polygon_vertices.push_back(dolfin::Point(coordinates[2*current->second], coordinates[2*current->second+1]));
-	std::size_t next = current->second;
+	next = current->second;
 	edges.erase(current);
 	current = edges.find(next);
-      }
-
-      edges.erase(current);
+      }	while(next != start);
 
       if (PolygonUtils::ccw(polygon_vertices))
 	polygons.push_back(polygon_vertices);
