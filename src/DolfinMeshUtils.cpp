@@ -213,27 +213,29 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   std::size_t cell_counter = 0;
 
+  std::vector<std::size_t> vertices(tdim+1);
+
   // Add cells from m1
   for (dolfin::CellIterator c(*m1); !c.end(); ++c)
   {
-    editor.add_cell(cell_counter,
-                    c->entities(0)[0],
-                    c->entities(0)[1],
-                    c->entities(0)[2],
-                    c->entities(0)[3]);
+    for (std::size_t i = 0; i < tdim+1; i++)
+      vertices[i] = c->entities(0)[i];
+
+    editor.add_cell(cell_counter,vertices);
     cell_counter++;
   }
 
   for (dolfin::CellIterator c(*m2); !c.end(); ++c)
   {
-    editor.add_cell(cell_counter,
-                    m2_vertex_map[c->entities(0)[0]],
-                    m2_vertex_map[c->entities(0)[1]],
-                    m2_vertex_map[c->entities(0)[2]],
-                    m2_vertex_map[c->entities(0)[3]]);
+    for (std::size_t i = 0; i < tdim+1; i++)
+      vertices[i] = m2_vertex_map[c->entities(0)[i]];
+
+    editor.add_cell(cell_counter,vertices);
     cell_counter++;
   }
   editor.close();
+
+  return outmesh;
 
   // Mark cells from
   dolfin::MeshDomains &domain_markers = outmesh->domains();
@@ -285,7 +287,7 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
         const std::size_t cell2 = f->entities(tdim)[1];
         if ( (cell1 < m1->num_cells() && cell2 >= m1->num_cells()) ||
              (cell1 >= m1->num_cells() && cell2 < m1->num_cells()))
-          domain_markers.set_marker(std::make_pair(f->index(), 3), tdim-1);
+          domain_markers.set_marker(std::make_pair(f->index(), interface_marker), tdim-1);
       }
     }
   }
