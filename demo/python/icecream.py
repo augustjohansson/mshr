@@ -41,8 +41,9 @@ dolfin.info(geometry, True)
 
 # Generate and plot mesh
 m = generate_mesh(geometry, 16, "cgal")
+print(m)
 
-dolfin.info(m)
+import matplotlib.pyplot as plt
 dolfin.plot(m, "3D mesh")
+plt.show()
 
-dolfin.interactive()

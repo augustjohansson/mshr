@@ -41,6 +41,7 @@ generator.parameters["facet_size"] = 0.05
 # Invoke the mesh generator
 mesh = generator.generate(CSGCGALDomain3D(domain))
 
-dolfin.plot(mesh, "3D mesh")
 
-dolfin.interactive()
+import matplotlib.pyplot as plt
+dolfin.plot(mesh, "3D mesh")
+plt.show()

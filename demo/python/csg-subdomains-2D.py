@@ -35,10 +35,12 @@ dolfin.info(domain, True)
 # Generate and plot mesh
 mesh2d = generate_mesh(domain, 45)
 print(mesh2d)
+
+import matplotlib.pyplot as plt
 dolfin.plot(mesh2d, "2D mesh")
 
 # Convert subdomains to mesh function for plotting
 mf = dolfin.MeshFunction("size_t", mesh2d, 2, mesh2d.domains())
 dolfin.plot(mf, "Subdomains")
 
-dolfin.interactive()
+plt.show()
