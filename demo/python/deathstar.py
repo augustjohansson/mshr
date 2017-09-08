@@ -39,6 +39,7 @@ mesh = generate_mesh(geometry, 32)
 # Save to file and plot
 File("deathstar.pvd") << mesh
 
-import matplotlib.pyplot as plt
 plot(mesh)
-plt.show()
+
+# import matplotlib.pyplot as plt
+# plt.show()

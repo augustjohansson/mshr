@@ -43,7 +43,8 @@ dolfin.info(geometry, True)
 m = generate_mesh(geometry, 16, "cgal")
 print(m)
 
-import matplotlib.pyplot as plt
 dolfin.plot(m, "3D mesh")
-plt.show()
+
+# import matplotlib.pyplot as plt
+# plt.show()
 

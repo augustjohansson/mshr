@@ -33,6 +33,7 @@ mesh = generate_mesh(geometry, 64)
 # Save to file and plot
 File("classic.pvd") << mesh
 
-import matplotlib.pyplot as plt
 plot(mesh)
-plt.show()
+
+# import matplotlib.pyplot as plt
+# plt.show()

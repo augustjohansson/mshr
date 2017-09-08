@@ -34,7 +34,8 @@ dolfin.plot(mesh2d, "2D mesh")
 # Convert subdomains to mesh function for plotting
 mf = dolfin.MeshFunction("size_t", mesh2d, 2, mesh2d.domains())
 
-import matplotlib.pyplot as plt
 dolfin.plot(mf, "Subdomains")
-plt.show()
+
+# import matplotlib.pyplot as plt
+# plt.show()
 

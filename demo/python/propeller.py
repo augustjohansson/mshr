@@ -79,7 +79,8 @@ File("propeller_inside.xml.gz") << mesh_inside
 File("propeller_outside.xml.gz") << mesh_outside
 
 # Plot mesh
-import matplotlib.pyplot as plt
 plot(mesh_inside)
 plot(mesh_outside)
-plt.show()
+
+# import matplotlib.pyplot as plt
+# plt.show()

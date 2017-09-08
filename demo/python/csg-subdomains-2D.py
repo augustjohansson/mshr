@@ -29,18 +29,18 @@ domain =   Rectangle(dolfin.Point(0., 0.), dolfin.Point(5., 5.)) \
 domain.set_subdomain(1, Rectangle(dolfin.Point(1., 1.), dolfin.Point(4., 3.)))
 domain.set_subdomain(2, Rectangle(dolfin.Point(2., 2.), dolfin.Point(3., 4.)))
 
-dolfin.info("\nVerbose output of 2D geometry:")
+print("Verbose output of 2D geometry:")
 dolfin.info(domain, True)
 
 # Generate and plot mesh
 mesh2d = generate_mesh(domain, 45)
 print(mesh2d)
 
-import matplotlib.pyplot as plt
 dolfin.plot(mesh2d, "2D mesh")
 
 # Convert subdomains to mesh function for plotting
 mf = dolfin.MeshFunction("size_t", mesh2d, 2, mesh2d.domains())
 dolfin.plot(mf, "Subdomains")
 
-plt.show()
+# import matplotlib.pyplot as plt
+# plt.show()
