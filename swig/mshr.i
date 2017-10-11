@@ -57,7 +57,6 @@
 %ignore dolfin::Mesh::type;
 %ignore dolfin::Mesh::hash;
 
-%import "dolfin/swig/mesh/pre.i"
 %import(module="dolfin") "dolfin/mesh/Mesh.h"
 
 %import "dolfin/swig/geometry/pre.i"
