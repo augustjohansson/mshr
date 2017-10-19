@@ -177,7 +177,7 @@ namespace mshr
     /// @brief check if vertices are counter clockwise oriented.
     bool ccw() const;
 
-    /// @brief get vertices in polygon. Can be modified inplace.
+    /// @brief get vertices in polygon.
     const std::vector<dolfin::Point>& vertices() const { return _vertices; }
 
     std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
