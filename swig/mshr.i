@@ -22,6 +22,9 @@
     #include <mshr/CSGCGALMeshGenerator3D.h>
     #include <mshr/DolfinMeshUtils.h>
     #include <mshr/Meshes.h>
+
+   // Workaround. This is for some reason not defined by dolfin/swig/mesh/pre.i
+   typedef std::pair<std::vector<double>, std::vector<double> > quadrature_rule;
  %}
 
 %init
@@ -57,6 +60,7 @@
 %ignore dolfin::Mesh::type;
 %ignore dolfin::Mesh::hash;
 
+%import "dolfin/swig/mesh/pre.i"
 %import(module="dolfin") "dolfin/mesh/Mesh.h"
 
 %import "dolfin/swig/geometry/pre.i"
@@ -121,6 +125,30 @@
 %shared_ptr(mshr::CSGCGALDomain3DQueryStructure)
 
 %ignore mshr::get_boundary_mesh;
+
+%typemap (in) std::vector<dolfin::Point>&
+  (std::vector<dolfin::Point> tmp)
+{
+  PyObject* input_list = $input;
+
+  const Py_ssize_t N = PyObject_Size(input_list);
+  for (Py_ssize_t i = 0; i < N; i++)
+  {
+    PyObject* i_object = PyLong_FromSsize_t(i);
+
+    PyObject* item = PyObject_GetItem(input_list, i_object);
+    Py_DECREF(i_object);
+    PyObject* x_object = PyObject_CallMethod(item, "x", NULL);
+    PyObject* y_object = PyObject_CallMethod(item, "y", NULL);
+
+    tmp.push_back(dolfin::Point(PyFloat_AsDouble(x_object),
+				PyFloat_AsDouble(y_object)));
+    Py_DECREF(x_object);
+    Py_DECREF(y_object);
+  }
+
+  $1 = &tmp;
+}
 
 %typemap (in) std::vector<std::array<double, 3>>&
     (std::vector<std::array<double, 3>> tmp)
@@ -258,10 +286,9 @@
     const std::unique_ptr<const std::vector<std::size_t>> facets(self->get_facets());
     std::size_t* array_data = static_cast<std::size_t*>(PyArray_DATA(array));
     std::copy_n(facets->begin(), facets->size(), array_data);
-    
+
     return reinterpret_cast<PyObject*>(array);
   }
 
   // PyObject* convex_hull
 }
-
