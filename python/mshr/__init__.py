@@ -22,3 +22,4 @@
 
 
 from .cpp import Rectangle
+from .cpp import generate_mesh
