@@ -1,8 +1,10 @@
 #include <pybind11/pybind11.h>
+#include <pybind11/operators.h>
 
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGPrimitives2D.h>
 #include <mshr/CSGPrimitives3D.h>
+#include <mshr/CSGOperators.h>
 #include <mshr/MeshGenerator.h>
 
 namespace py = pybind11;
@@ -20,7 +22,39 @@ PYBIND11_MODULE(cpp, m)
     .def("set_subdomain",
 	 static_cast<void(mshr::CSGGeometry::*)(std::size_t i,
 						std::shared_ptr<mshr::CSGGeometry> s)>(&mshr::CSGGeometry::set_subdomain))
-    .def("has_subdomains", &mshr::CSGGeometry::has_subdomains);
+    .def("has_subdomains", &mshr::CSGGeometry::has_subdomains)
+    .def("__mul__",
+	 static_cast<std::shared_ptr<mshr::CSGIntersection>(*)(std::shared_ptr<mshr::CSGGeometry>,
+							       std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator*),
+	 py::is_operator())
+
+    .def("__mul__",
+	 static_cast<std::shared_ptr<mshr::CSGScaling>(*)(std::shared_ptr<mshr::CSGGeometry>,
+							  double)>(&mshr::operator*),
+	 py::is_operator())
+
+    .def("__add__",
+         static_cast<std::shared_ptr<mshr::CSGUnion>(*)(std::shared_ptr<mshr::CSGGeometry>,
+                                                        std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator+),
+	 py::is_operator())
+
+    .def("__sub__",
+	 static_cast<std::shared_ptr<mshr::CSGDifference>(*)(std::shared_ptr<mshr::CSGGeometry>,
+							     std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator-),
+	 py::is_operator());
+
+
+  py::class_<mshr::CSGUnion, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGUnion>>(m, "CSGUnion");
+
+  py::class_<mshr::CSGIntersection, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGIntersection>>(m, "CSGIntersection");
+
+  py::class_<mshr::CSGDifference, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGDifference>>(m, "CSGDifference");
+
+  py::class_<mshr::CSGScaling, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGScaling>>(m, "CSGScaling");
 
   // Circle
   py::class_<mshr::Circle, mshr::CSGGeometry,
@@ -57,7 +91,7 @@ PYBIND11_MODULE(cpp, m)
   py::class_<mshr::Sphere, mshr::CSGGeometry,
 	     std::shared_ptr<mshr::Sphere>>(m, "Sphere")
     .def(py::init<dolfin::Point, double, std::size_t>(),
-	 py::arg("center"), py::arg("radius"), py::arg("segments")=0);
+	 py::arg("center"), py::arg("radius"), py::arg("segments")=10);
 
   // Box
   py::class_<mshr::Box, mshr::CSGGeometry,
@@ -101,6 +135,7 @@ PYBIND11_MODULE(cpp, m)
   py::class_<mshr::Extrude2D, mshr::CSGGeometry,
 	     std::shared_ptr<mshr::Extrude2D>>(m, "Extrude2D")
     .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>());
+
 
 
   // generate_mesh

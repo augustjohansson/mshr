@@ -32,4 +32,9 @@ from .cpp import Surface3D
 from .cpp import Ellipsoid
 from .cpp import Rectangle
 
+from .cpp import CSGIntersection
+from .cpp import CSGDifference
+from .cpp import CSGUnion
+from .cpp import CSGScaling
+
 from .cpp import generate_mesh
