@@ -19,7 +19,17 @@
 # along with mshr.  If not, see <http:#www.gnu.org/licenses/>.
 #
 
-
-
+from .cpp import Circle
+from .cpp import Ellipse
 from .cpp import Rectangle
+from .cpp import Polygon
+from .cpp import Sphere
+from .cpp import Box
+from .cpp import Cylinder
+from .cpp import Cone
+from .cpp import Tetrahedron
+from .cpp import Surface3D
+from .cpp import Ellipsoid
+from .cpp import Rectangle
+
 from .cpp import generate_mesh
