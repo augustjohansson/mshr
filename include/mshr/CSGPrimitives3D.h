@@ -42,10 +42,6 @@ namespace mshr
     // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
     std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
 
-    // Test if given point is inside geometry. 2D only (for now)
-    bool inside(dolfin::Point p) const;
-
-
   };
 
   // TODO: Make sphere a special case of ellipsoid.
@@ -62,6 +58,9 @@ namespace mshr
     /// @param radius radius of sphere
     /// @param segments resolution when generating a polyhedral appoximation
     Sphere(dolfin::Point center, double radius, std::size_t segments=10);
+
+    // Test if given point is inside geometry.
+    bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
     /// @param verbose  Verbosity level
@@ -86,6 +85,8 @@ namespace mshr
     /// @param a The first corner
     /// @param b The second corner
     Box(dolfin::Point a, dolfin::Point b);
+
+    bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
     std::string str(bool verbose) const;
@@ -115,6 +116,8 @@ namespace mshr
              double top_radius,
              double bottom_radius,
              std::size_t segments=32);
+
+    bool inside(dolfin::Point p) const override;
 
     /// @brief  Informal string representation
     /// @param  verbose Verbosity level
@@ -163,6 +166,8 @@ namespace mshr
                 dolfin::Point c,
                 dolfin::Point d);
 
+    bool inside(dolfin::Point p) const override;
+
     /// @brief Informal string representation
     /// @return The description string
     std::string str(bool verbose) const;
@@ -205,12 +210,12 @@ namespace mshr
 
     /// @brief Attempt to repair if surface is not topologically valid
     bool repair;
-    
+
     // @brief Read only one connected_component. Only relevant if repair==true
     bool single_connected_component;
 
     int sharp_features_filter;
-    
+
     /// @brief First facet, when reading only one connect component.
     std::size_t first_facet;
 
@@ -236,6 +241,8 @@ namespace mshr
     /// @param c semi-principal axis in z direction
     /// @param segments resolution when generating a polyhedral appoximation
     Ellipsoid(dolfin::Point center, double a, double b, double c, std::size_t segments=17);
+
+    bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
     /// @return The description string

@@ -34,12 +34,6 @@ std::pair<dolfin::Point, dolfin::Point> CSGPrimitive3D::bounding_box() const
   return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
 }
 //-----------------------------------------------------------------------------
-bool CSGPrimitive3D::inside(dolfin::Point p) const
-{
-  dolfin_not_implemented();
-  return false;
-}
-
 
 
 //-----------------------------------------------------------------------------
@@ -63,6 +57,11 @@ Sphere::Sphere(dolfin::Point center, double radius, std::size_t segments)
   }
 }
 //-----------------------------------------------------------------------------
+bool Sphere::inside(dolfin::Point p) const
+{
+  return (c.squared_distance(p)) < r*r;
+}
+  //-----------------------------------------------------------------------------
 std::string Sphere::str(bool verbose) const
 {
   std::stringstream s;
@@ -92,6 +91,12 @@ Box::Box(dolfin::Point a, dolfin::Point b)
                          "Create axis aligned box",
                          s.str());
   }
+}
+//-----------------------------------------------------------------------------
+bool Box::inside(dolfin::Point p) const
+{
+  return p.x() >= a.x() && p.y() >= a.y() && p.z() >= a.z() &&
+         p.x() <= b.x() && p.y() <= b.y() && p.z() <= b.z();
 }
 //-----------------------------------------------------------------------------
 std::string Box::str(bool verbose) const

@@ -2333,5 +2333,10 @@ void CSGCGALDomain3D::save(std::string filename) const
     PolyhedronUtils::split_edge_refinement(impl->p);
   }
   //-----------------------------------------------------------------------------
+  bool CSGCGALDomain3D::inside(dolfin::Point p) const
+  {
+    dolfin_not_implemented();
+    return false;
+  }
 } // end namespace mshr
 
