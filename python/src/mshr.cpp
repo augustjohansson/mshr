@@ -16,7 +16,7 @@ PYBIND11_MODULE(cpp, m)
   m.doc() ="mshr python interface";
 
   // CSGGeometry
-  py::class_<mshr::CSGGeometry,
+  py::class_<mshr::CSGGeometry, dolfin::Variable,
 	     std::shared_ptr<mshr::CSGGeometry>> (m, "CSGGeometry")
     .def("dim", &mshr::CSGGeometry::dim)
     .def("set_subdomain",
