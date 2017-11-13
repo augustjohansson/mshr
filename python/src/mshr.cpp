@@ -106,13 +106,13 @@ PYBIND11_MODULE(cpp, m)
 	 py::arg("bottom"),
 	 py::arg("top_radius"),
 	 py::arg("bottom_radius"),
-	 py::arg("segments")=0);
+	 py::arg("segments")=32);
 
   // Cone
   py::class_<mshr::Cone, mshr::Cylinder,
 	     std::shared_ptr<mshr::Cone>>(m, "Cone")
     .def(py::init<dolfin::Point, dolfin::Point, double, std::size_t>(),
-	 py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=0);
+	 py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=32);
 
   // Tetrahedron
   py::class_<mshr::Tetrahedron, mshr::CSGGeometry,
