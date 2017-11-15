@@ -44,5 +44,10 @@ from .cpp import CSGScaling
 from .cpp import CSGGeometries
 
 from .cpp import CSGCGALMeshGenerator3D
+from .cpp import TetgenMeshGenerator3D
+
+from .cpp import CSGCGALDomain2D
+from .cpp import CSGCGALMeshGenerator2D
+
 
 from .cpp import generate_mesh

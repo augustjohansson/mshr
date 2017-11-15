@@ -4,11 +4,14 @@
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGPrimitives2D.h>
 #include <mshr/CSGPrimitives3D.h>
+#include <mshr/CSGCGALDomain2D.h>
 #include <mshr/CSGCGALDomain3D.h>
 #include <mshr/CSGOperators.h>
 #include <mshr/MeshGenerator.h>
 #include <mshr/CSGGeometries3D.h>
 #include <mshr/CSGCGALMeshGenerator3D.h>
+#include <mshr/CSGCGALMeshGenerator2D.h>
+#include <mshr/TetgenMeshGenerator3D.h>
 
 namespace py = pybind11;
 
@@ -167,6 +170,21 @@ PYBIND11_MODULE(cpp, m)
 	     std::shared_ptr<mshr::CSGCGALMeshGenerator3D>>(m, "CSGCGALMeshGenerator3D")
     .def(py::init<>())
     .def("generate", static_cast<std::shared_ptr<dolfin::Mesh>(mshr::CSGCGALMeshGenerator3D::*)(std::shared_ptr<const mshr::CSGCGALDomain3D>) const>(&mshr::CSGCGALMeshGenerator3D::generate));
+
+  py::class_<mshr::CSGCGALDomain2D, dolfin::Variable,
+	     std::shared_ptr<mshr::CSGCGALDomain2D>>(m, "CSGCGALDomain2D")
+    .def(py::init<std::shared_ptr<const mshr::CSGGeometry>, double>());
+
+  py::class_<mshr::CSGCGALMeshGenerator2D, dolfin::Variable,
+	     std::shared_ptr<mshr::CSGCGALMeshGenerator2D>>(m, "CSGCGALMeshGenerator2D")
+    .def(py::init<>())
+    .def("generate", &mshr::CSGCGALMeshGenerator2D::generate);
+
+
+  py::class_<mshr::TetgenMeshGenerator3D, dolfin::Variable,
+	     std::shared_ptr<mshr::TetgenMeshGenerator3D>>(m, "TetgenMeshGenerator3D")
+    .def(py::init<>())
+    .def("generate", &mshr::TetgenMeshGenerator3D::generate);
 
   // generate_mesh
   m.def("generate_mesh",
