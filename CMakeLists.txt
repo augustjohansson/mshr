@@ -71,6 +71,9 @@ include_directories("${GMP_INCLUDE_DIR}")
 find_package(MPFR REQUIRED)
 include_directories("${MPFR_INCLUDE_DIR}")
 
+find_package(Eigen3 REQUIRED)
+include_directories("${EIGEN3_INCLUDE_DIR}")
+
 add_subdirectory(3rdparty)
 #include_directories(BEFORE ${CGAL_INCLUDE_DIR})
 include_directories(BEFORE ${EXTERNAL_INCLUDE_DIRS})
