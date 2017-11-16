@@ -141,6 +141,21 @@ Cylinder::Cylinder(dolfin::Point top,
   }
 }
 //-----------------------------------------------------------------------------
+bool Cylinder::inside(dolfin::Point p) const
+//-----------------------------------------------------------------------------
+{
+  // Project p onto center axis of cylinder
+  const dolfin::Point AB = _top-_bottom;
+  const double t = (p-_top).dot(AB)/AB.squared_norm();
+  if (t > 1 || t < 0)
+    return false;
+
+  const dolfin::Point projection = _top + t*AB;
+
+  const double thickness = _bottom_radius*t + _top_radius*(1-t);
+  return thickness*thickness >= projection.squared_distance(p);
+}
+//-----------------------------------------------------------------------------
 std::string Cylinder::str(bool verbose) const
 {
   std::stringstream s;
