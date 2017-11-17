@@ -6,12 +6,12 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
-// 
+//
 // mshr is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
-// 
+//
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 //
@@ -118,9 +118,9 @@ std::string Box::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // Cone
 //-----------------------------------------------------------------------------
-Cylinder::Cylinder(dolfin::Point top, 
-                   dolfin::Point bottom, 
-                   double top_radius, 
+Cylinder::Cylinder(dolfin::Point top,
+                   dolfin::Point bottom,
+                   double top_radius,
                    double bottom_radius,
                    std::size_t segments)
   : _top(top), _bottom(bottom), _top_radius(top_radius),
@@ -175,12 +175,32 @@ std::string Cylinder::str(bool verbose) const
 }
 //-----------------------------------------------------------------------------
 Tetrahedron::Tetrahedron(dolfin::Point a,
-                         dolfin::Point b, 
-                         dolfin::Point c, 
+                         dolfin::Point b,
+                         dolfin::Point c,
                          dolfin::Point d)
-  : a(a), b(b), c(c), d(d)
+  : vertices{a, b, c, d}
 {
   // TODO: Check validity of coordinates
+}
+//-----------------------------------------------------------------------------
+bool Tetrahedron::inside(dolfin::Point p) const
+//-----------------------------------------------------------------------------
+{
+  // Check that for all three facets, p is on the same side as the
+  // remaining vertex
+  for (int i = 0; i < 4; i++)
+  {
+    const dolfin::Point n = (vertices[(i+1)%4]-vertices[i]).cross(vertices[(i+2)%4]-vertices[i]);
+    // const double n_sqlength = n.squared_length();
+    const double p_ = (vertices[i]-p).dot(n);
+    const double v_ = (vertices[i]-vertices[(i+3)%4]).dot(n);
+
+    // Check that
+    if (std::signbit(p_) != std::signbit(v_) && p_ != 0)
+      return false;
+  }
+
+  return true;
 }
 //-----------------------------------------------------------------------------
 /// Informal string representation
@@ -189,13 +209,13 @@ std::string Tetrahedron::str(bool verbose) const
   std::stringstream s;
   if (verbose)
   {
-    s << "<Tetrahedron with points at " << a << ", " << b << ", "
-      << c << ", " << d << ">";
+    s << "<Tetrahedron with points at " << vertices[0] << ", " << vertices[1] << ", "
+      << vertices[2] << ", " << vertices[3] << ">";
   }
   else
   {
-    s << "Tetrahedron( " << a << ", " << b << ", " << c << ", "
-      << d << ")";
+    s << "Tetrahedron( " << vertices[0] << ", " << vertices[1] << ", " << vertices[2] << ", "
+      << vertices[3] << ")";
   }
   return s.str();
 }
@@ -265,6 +285,13 @@ Ellipsoid::Ellipsoid(dolfin::Point center, double a, double b, double c, std::si
   }
 }
 //-----------------------------------------------------------------------------
+bool Ellipsoid::inside(dolfin::Point p) const
+{
+  // Translate by center
+  const dolfin::Point p_ = p-center;
+  return (p_.x()*p_.x())/(a*a) + (p_.y()*p_.y())/(b*b) + (p_.z()*p_.z())/(c*c) <= 1.;
+}
+//-----------------------------------------------------------------------------
 std::string Ellipsoid::str(bool verbose) const
 {
   std::stringstream ss;
@@ -292,6 +319,11 @@ Extrude2D::Extrude2D(std::shared_ptr<CSGGeometry> geometry_2d, double z)
                          "Extrude 2D geometry",
                          ss.str());
 }
+}
+//-----------------------------------------------------------------------------
+bool Extrude2D::inside(dolfin::Point p) const
+{
+  return p.z() >= 0 && p.z() <= z && geometry_2d->inside(p);
 }
 //-----------------------------------------------------------------------------
 std::string Extrude2D::str(bool verbose) const

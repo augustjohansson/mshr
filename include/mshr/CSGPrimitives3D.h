@@ -175,7 +175,7 @@ namespace mshr
     Type getType() const
     { return CSGGeometry::Tetrahedron; }
 
-    const dolfin::Point a, b, c, d;
+    const std::array<dolfin::Point, 4> vertices;
   };
 
   /// @brief A triangular 3D surface read from file.
@@ -261,6 +261,8 @@ namespace mshr
   {
    public :
     Extrude2D(std::shared_ptr<CSGGeometry>, double z);
+
+    bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
     /// @return The description string
