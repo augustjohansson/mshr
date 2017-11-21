@@ -2335,8 +2335,30 @@ void CSGCGALDomain3D::save(std::string filename) const
   //-----------------------------------------------------------------------------
   bool CSGCGALDomain3D::inside(dolfin::Point p) const
   {
-    dolfin_not_implemented();
-    return false;
+    std::shared_ptr<CSGCGALDomain3DQueryStructure>  qs = get_query_structure();
+
+    // shoot a ray from the point and count the number of hits
+    const Exact_Point_3 origin(p.x(), p.y(), p.z());
+    Ray_3 ray(origin, Exact_Vector_3(1, 0, 0));
+
+    std::list<AABB_Tree::Object_and_primitive_id> intersections;
+    qs->impl->aabb_tree.all_intersections(ray, std::back_inserter(intersections));
+    // std::cout << "Number of intersections: " << intersections.size() << std::endl;
+
+    // Collect unique intersection points not including the origin point
+    std::set<Exact_Point_3> intersection_points;
+    for (std::list<AABB_Tree::Object_and_primitive_id>::const_iterator
+	   iit = intersections.begin();
+	 iit != intersections.end(); iit++)
+    {
+      if (const Exact_Point_3* p = CGAL::object_cast<Exact_Point_3>(&(iit->first)))
+      {
+	if (*p != origin)
+	  intersection_points.insert(*p);
+      }
+    }
+
+    return intersection_points.size() % 2 == 1;
   }
 } // end namespace mshr
 
