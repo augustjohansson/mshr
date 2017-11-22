@@ -38,6 +38,7 @@
 #include <dolfin/math/basic.h>
 #include <dolfin/mesh/Mesh.h>
 #include <dolfin/mesh/MeshEditor.h>
+#include <dolfin/mesh/CellType.h>
 #include <dolfin/mesh/MeshFunction.h>
 #include <dolfin/mesh/MeshDomains.h>
 #include <dolfin/mesh/MeshValueCollection.h>
@@ -324,8 +325,6 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
     // This function has been removed from dolfin.
     // mesh.clear();
 
-    const std::size_t gdim = cdt.finite_vertices_begin()->point().dimension();
-    const std::size_t tdim = cdt.dimension();
     const std::size_t num_vertices = cdt.number_of_vertices();
 
     // Count valid cells
@@ -344,7 +343,7 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
 
     // Create a MeshEditor and open
     dolfin::MeshEditor mesh_editor;
-    mesh_editor.open(*mesh, tdim, gdim);
+    mesh_editor.open(*mesh, dolfin::CellType::triangle, 2, 2);
     mesh_editor.init_vertices(num_vertices);
     mesh_editor.init_cells(num_cells);
 

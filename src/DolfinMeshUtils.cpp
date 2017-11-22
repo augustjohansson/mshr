@@ -100,7 +100,7 @@ std::shared_ptr<dolfin::Mesh>
 
   std::shared_ptr<dolfin::Mesh> outmesh(new dolfin::Mesh);
   dolfin::MeshEditor editor;
-  editor.open(*outmesh, 3,3);
+  editor.open(*outmesh, dolfin::CellType::tetrahedron, 3,3);
 
   editor.init_vertices(collected_vertices.size());
   for (std::pair<std::size_t, std::size_t> v : collected_vertices)
@@ -177,7 +177,7 @@ DolfinMeshUtils::merge_meshes(std::shared_ptr<dolfin::Mesh> m1,
 
   std::shared_ptr<dolfin::Mesh> outmesh(new dolfin::Mesh);
   dolfin::MeshEditor editor;
-  editor.open(*outmesh, tdim, tdim);
+  editor.open(*outmesh, m1->type().cell_type(), tdim, tdim);
   editor.init_vertices(m1->num_vertices() + m2->num_vertices() - shared_vertices);
 
   // Add vertices from m1
