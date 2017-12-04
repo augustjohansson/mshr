@@ -196,6 +196,8 @@ namespace mshr
     /// @return The description string
     std::string str(bool verbose) const;
 
+    bool inside(dolfin::Point p) const override;
+
     Type getType() const
     { return CSGGeometry::Surface3D; }
 

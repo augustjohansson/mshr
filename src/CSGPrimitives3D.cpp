@@ -267,6 +267,12 @@ std::string Surface3D::str(bool verbose) const
   return std::string("Surface3D from file ") + _filename;
 }
 //-----------------------------------------------------------------------------
+bool Surface3D::inside(dolfin::Point p) const
+{
+  dolfin_not_implemented();
+  return false;
+}
+//-----------------------------------------------------------------------------
 Ellipsoid::Ellipsoid(dolfin::Point center, double a, double b, double c, std::size_t segments)
   : center(center), a(a), b(b), c(c), _segments(segments)
 {

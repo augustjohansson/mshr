@@ -67,7 +67,7 @@ namespace mshr
     /// @brief Return const list of subdomain geometries
     const std::list<std::pair<std::size_t, std::shared_ptr<const CSGGeometry>>>& get_subdomains() const { return subdomains; }
 
-    // These functions are (for now) implemented for 2D only.
+
     std::pair<dolfin::Point, double> estimate_bounding_sphere(std::size_t numSamples=100) const;
 
     // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.

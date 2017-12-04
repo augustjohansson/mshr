@@ -1351,7 +1351,8 @@ namespace
 #endif
 //-----------------------------------------------------------------------------
     void convert(const mshr::CSGGeometry& geometry,
-                 Exact_Polyhedron_3 &P)
+                 Exact_Polyhedron_3 &P,
+		 double segment_granularity)
     {
       // If the tree has only one node, we don't have to convert to Nef
       // polyhedrons for csg manipulations
@@ -1481,7 +1482,8 @@ namespace
       parameters = default_parameters();
     }
     //-----------------------------------------------------------------------------
-  CSGCGALDomain3D::CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg)
+    CSGCGALDomain3D::CSGCGALDomain3D(std::shared_ptr<const mshr::CSGGeometry> csg,
+				     double segment_granularity)
       : impl(new CSGCGALDomain3DImpl)
     {
       parameters = default_parameters();
@@ -1493,7 +1495,7 @@ namespace
                              "Geometry has dimension %d, expected 3", csg->dim());
       }
 
-      convert(*csg, impl->p);
+      convert(*csg, impl->p, segment_granularity);
 
     }
     //-----------------------------------------------------------------------------
