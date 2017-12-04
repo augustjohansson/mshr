@@ -20,7 +20,7 @@ from mshr import *
 from math import pi, sin, cos, sqrt
 
 # Parameters
-R = 1.1
+R = 1.02
 r = 0.4
 t = 10
 x = R*cos(float(t) / 180 * pi)

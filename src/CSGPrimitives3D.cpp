@@ -80,13 +80,14 @@ std::string Sphere::str(bool verbose) const
 //-----------------------------------------------------------------------------
 // Box
 //-----------------------------------------------------------------------------
-Box::Box(dolfin::Point a, dolfin::Point b)
-  : a(a), b(b)
+Box::Box(dolfin::Point a_, dolfin::Point b_)
+  : a(dolfin::Point(std::min(a_.x(), b_.x()), std::min(a_.y(), b_.y()), std::min(a_.z(), b_.z()))),
+    b(dolfin::Point(std::max(a_.x(), b_.x()), std::max(a_.y(), b_.y()), std::max(a_.z(), b_.z())))
 {
   if (dolfin::near(a.x(), b.x()) || dolfin::near(a.y(), b.y()) || dolfin::near(a.z(), b.z()))
   {
     std::stringstream s;
-    s << "Box with corner " << a.str() << " and " << b.str() << " degenerated";
+    s << "Box with corner " << a_.str() << " and " << b_.str() << "is degenerate";
 
     dolfin::dolfin_error("CSGPrimitives3D.cpp",
                          "Create axis aligned box",

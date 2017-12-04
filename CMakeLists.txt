@@ -1,3 +1,6 @@
+# Require CMake 3.5
+cmake_minimum_required(VERSION 3.5)
+
 project( MSHR )
 set(MSHR_VERSION_RELEASE 1)
 set(MSHR_VERSION_MAJOR "2017")
@@ -8,21 +11,8 @@ if (NOT MSHR_VERSION_RELEASE)
   set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
 
-########################## Initialize cmake ############################
-cmake_minimum_required(VERSION 2.6.2)
-if("${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}" VERSION_GREATER 2.6)
-  if("${CMAKE_MAJOR_VERSION}.${CMAKE_MINOR_VERSION}.${CMAKE_PATCH_VERSION}" VERSION_GREATER 2.8.3)
-    cmake_policy(VERSION 2.8.4)
-  else()
-    cmake_policy(VERSION 2.6)
-  endif()
-endif()
 
-set( CMAKE_ALLOW_LOOSE_LOOP_CONSTRUCTS true )
-
-if ( COMMAND cmake_policy )
-  cmake_policy( SET CMP0003 NEW )
-endif()
+option(ENABLE_SWIG_BINDINGS "Build python bindings with swig. (To be replaced with pybind11 bindings)" ON)
 
 # Borrow some cmake modules from cgal
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
@@ -70,6 +60,9 @@ include_directories("${GMP_INCLUDE_DIR}")
 # MPFR_IN_CGAL_AUXILIARY - TRUE if the MPFR found is the one distributed with CGAL in the auxiliary folder
 find_package(MPFR REQUIRED)
 include_directories("${MPFR_INCLUDE_DIR}")
+
+find_package(Eigen3 REQUIRED)
+include_directories("${EIGEN3_INCLUDE_DIR}")
 
 add_subdirectory(3rdparty)
 #include_directories(BEFORE ${CGAL_INCLUDE_DIR})
@@ -130,8 +123,10 @@ target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
                             ${DOLFIN_LIBRARIES}
                      )
 
-# Build the python bindings
-add_subdirectory(swig)
+# Build the python bindings using swig
+if (ENABLE_SWIG_BINDINGS)
+  add_subdirectory(swig)
+endif()
 
 # Fix CGAL's random generator (usefull to reproduce bugs)
 option(INIT_CGAL_RANDOM "Use fixed seed for CGAL's pseudo random generator" OFF)
@@ -161,7 +156,7 @@ install(TARGETS mshr
   ARCHIVE DESTINATION ${INSTALL_LIB_DIR}
   )
 
-option(ENABLE_MSHRABLE "Enable building the command line client, mshrable" ON)
+option(ENABLE_MSHRABLE "Enable building the command line client, mshrable" OFF)
 if (ENABLE_MSHRABLE)
   add_executable( mshrable app/mshrable.cpp )
 

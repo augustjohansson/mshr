@@ -23,6 +23,7 @@
 #include <dolfin/common/MPI.h>
 #include <dolfin/log/LogStream.h>
 #include <dolfin/mesh/BoundaryMesh.h>
+#include <dolfin/mesh/CellType.h>
 #include <dolfin/mesh/MeshEditor.h>
 #include <dolfin/mesh/MeshPartitioning.h>
 
@@ -122,7 +123,7 @@ void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
   // mesh.clear();
 
   dolfin::MeshEditor mesh_editor;
-  mesh_editor.open(mesh, 3, 3);
+  mesh_editor.open(mesh, dolfin::CellType::Type::tetrahedron, 3, 3);
   mesh_editor.init_vertices(vertex_id_map.size());
   mesh_editor.init_cells(c3t3.number_of_cells_in_complex());
 

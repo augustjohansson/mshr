@@ -1,0 +1,11 @@
+{
+    "pybind11" : { "found"        : ${pybind11_FOUND},
+		   "version"      : "${pybind11_VERSION}",
+		   "include_dir"  : "${pybind11_INCLUDE_DIRS}",
+		   "include_dirs" : "${pybind11_INCLUDE_DIR}",
+		   "definitions"  : "${pybind11_DEFINITIONS}"
+},
+    "dolfin"   : { "found"        : ${DOLFIN_FOUND},
+		   "include_dirs" : "${DOLFIN_INCLUDE_DIRS}"
+		 }
+}

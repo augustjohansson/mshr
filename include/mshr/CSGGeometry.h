@@ -39,10 +39,10 @@ namespace mshr
     /// Constructor
     CSGGeometry();
 
+   public:
     /// Destructor
     virtual ~CSGGeometry();
 
-   public:
     /// Return dimension of geometry
     virtual std::size_t dim() const = 0;
 
