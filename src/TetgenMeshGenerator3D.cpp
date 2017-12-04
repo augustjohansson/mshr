@@ -46,7 +46,7 @@ void build_dolfin_mesh(const tetgenio& tetgenmesh, dolfin::Mesh& dolfinmesh)
 
   // Create and initialize mesh editor
   dolfin::MeshEditor mesh_editor;
-  mesh_editor.open(dolfinmesh, dolfin::CellType::tetrahedron, 3, 3);
+  mesh_editor.open(dolfinmesh, dolfin::CellType::Type::tetrahedron, 3, 3);
   mesh_editor.init_vertices(tetgenmesh.numberofpoints);
 
   const int offset = tetgenmesh.firstnumber;

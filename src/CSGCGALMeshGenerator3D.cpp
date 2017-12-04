@@ -123,7 +123,7 @@ void build_dolfin_mesh(const C3t3& c3t3, dolfin::Mesh& mesh)
   // mesh.clear();
 
   dolfin::MeshEditor mesh_editor;
-  mesh_editor.open(mesh, dolfin::CellType::tetrahedron, 3, 3);
+  mesh_editor.open(mesh, dolfin::CellType::Type::tetrahedron, 3, 3);
   mesh_editor.init_vertices(vertex_id_map.size());
   mesh_editor.init_cells(c3t3.number_of_cells_in_complex());
 

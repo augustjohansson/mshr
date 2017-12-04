@@ -343,7 +343,7 @@ std::shared_ptr<dolfin::Mesh> CSGCGALMeshGenerator2D::generate(const std::shared
 
     // Create a MeshEditor and open
     dolfin::MeshEditor mesh_editor;
-    mesh_editor.open(*mesh, dolfin::CellType::triangle, 2, 2);
+    mesh_editor.open(*mesh, dolfin::CellType::Type::triangle, 2, 2);
     mesh_editor.init_vertices(num_vertices);
     mesh_editor.init_cells(num_cells);
 
