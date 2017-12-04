@@ -145,8 +145,9 @@ bool Ellipse::inside(dolfin::Point p) const
 //-----------------------------------------------------------------------------
 // Rectangle
 //-----------------------------------------------------------------------------
-Rectangle::Rectangle(dolfin::Point a, dolfin::Point b)
-  : a(a), b(b)
+Rectangle::Rectangle(dolfin::Point a_, dolfin::Point b_)
+  : a(dolfin::Point(std::min(a_.x(), b_.x()), std::min(a_.y(), b_.y()))),
+    b(dolfin::Point(std::max(a_.x(), b_.x()), std::max(a_.y(), b_.y())))
 {
   if (dolfin::near(a.x(), b.x()) || dolfin::near( a.y(), b.y()))
   {
