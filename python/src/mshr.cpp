@@ -4,8 +4,14 @@
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGPrimitives2D.h>
 #include <mshr/CSGPrimitives3D.h>
+#include <mshr/CSGCGALDomain2D.h>
+#include <mshr/CSGCGALDomain3D.h>
 #include <mshr/CSGOperators.h>
 #include <mshr/MeshGenerator.h>
+#include <mshr/CSGGeometries3D.h>
+#include <mshr/CSGCGALMeshGenerator3D.h>
+#include <mshr/CSGCGALMeshGenerator2D.h>
+#include <mshr/TetgenMeshGenerator3D.h>
 
 namespace py = pybind11;
 
@@ -16,7 +22,7 @@ PYBIND11_MODULE(cpp, m)
   m.doc() ="mshr python interface";
 
   // CSGGeometry
-  py::class_<mshr::CSGGeometry,
+  py::class_<mshr::CSGGeometry, dolfin::Variable,
 	     std::shared_ptr<mshr::CSGGeometry>> (m, "CSGGeometry")
     .def("dim", &mshr::CSGGeometry::dim)
     .def("set_subdomain",
@@ -106,13 +112,13 @@ PYBIND11_MODULE(cpp, m)
 	 py::arg("bottom"),
 	 py::arg("top_radius"),
 	 py::arg("bottom_radius"),
-	 py::arg("segments")=0);
+	 py::arg("segments")=32);
 
   // Cone
   py::class_<mshr::Cone, mshr::Cylinder,
 	     std::shared_ptr<mshr::Cone>>(m, "Cone")
     .def(py::init<dolfin::Point, dolfin::Point, double, std::size_t>(),
-	 py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=0);
+	 py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=32);
 
   // Tetrahedron
   py::class_<mshr::Tetrahedron, mshr::CSGGeometry,
@@ -136,7 +142,49 @@ PYBIND11_MODULE(cpp, m)
 	     std::shared_ptr<mshr::Extrude2D>>(m, "Extrude2D")
     .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>());
 
+  // CSGCGALDomain3D
+  py::class_<mshr::CSGCGALDomain3D, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGCGALDomain3D>>(m, "CSGCGALDomain3D")
+    .def(py::init<std::shared_ptr<const mshr::CSGGeometry>>())
+    .def("num_vertices", &mshr::CSGCGALDomain3D::num_vertices)
+    .def("num_facets", &mshr::CSGCGALDomain3D::num_facets)
+    .def("num_halfedges", &mshr::CSGCGALDomain3D::num_halfedges)
+    .def("num_degenerate_facets", &mshr::CSGCGALDomain3D::num_degenerate_facets)
+    .def("facet_area_minmax", &mshr::CSGCGALDomain3D::facet_area_minmax)
+    .def("edge_length_minmax", &mshr::CSGCGALDomain3D::edge_length_range)
+    .def("num_short_edges", &mshr::CSGCGALDomain3D::num_short_edges)
+    .def("is_selfintersecting", &mshr::CSGCGALDomain3D::is_selfintersecting)
+    .def("remove_selfintersectione", &mshr::CSGCGALDomain3D::remove_selfintersections)
+    .def("save", &mshr::CSGCGALDomain3D::save)
+    .def("num_disconnected_components", &mshr::CSGCGALDomain3D::num_disconnected_components)
+    .def("remesh_surface", &mshr::CSGCGALDomain3D::remesh_surface)
+    .def("remove_degenerate_facets", &mshr::CSGCGALDomain3D::remove_degenerate_facets)
+    .def("convex_hull", static_cast<std::shared_ptr<mshr::CSGCGALDomain3D>(mshr::CSGCGALDomain3D::*)() const>(&mshr::CSGCGALDomain3D::convex_hull))
+    ;
 
+  py::class_<mshr::CSGGeometries>(m, "CSGGeometries")
+    .def_static("lego", &mshr::CSGGeometries::lego)
+    .def_static("propeller", &mshr::CSGGeometries::propeller);
+
+  py::class_<mshr::CSGCGALMeshGenerator3D, dolfin::Variable,
+	     std::shared_ptr<mshr::CSGCGALMeshGenerator3D>>(m, "CSGCGALMeshGenerator3D")
+    .def(py::init<>())
+    .def("generate", static_cast<std::shared_ptr<dolfin::Mesh>(mshr::CSGCGALMeshGenerator3D::*)(std::shared_ptr<const mshr::CSGCGALDomain3D>) const>(&mshr::CSGCGALMeshGenerator3D::generate));
+
+  py::class_<mshr::CSGCGALDomain2D, dolfin::Variable,
+	     std::shared_ptr<mshr::CSGCGALDomain2D>>(m, "CSGCGALDomain2D")
+    .def(py::init<std::shared_ptr<const mshr::CSGGeometry>, double>());
+
+  py::class_<mshr::CSGCGALMeshGenerator2D, dolfin::Variable,
+	     std::shared_ptr<mshr::CSGCGALMeshGenerator2D>>(m, "CSGCGALMeshGenerator2D")
+    .def(py::init<>())
+    .def("generate", &mshr::CSGCGALMeshGenerator2D::generate);
+
+
+  py::class_<mshr::TetgenMeshGenerator3D, dolfin::Variable,
+	     std::shared_ptr<mshr::TetgenMeshGenerator3D>>(m, "TetgenMeshGenerator3D")
+    .def(py::init<>())
+    .def("generate", &mshr::TetgenMeshGenerator3D::generate);
 
   // generate_mesh
   m.def("generate_mesh",

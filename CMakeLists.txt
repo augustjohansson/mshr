@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.5)
 
 project( MSHR )
-set(MSHR_VERSION_RELEASE 0)
+set(MSHR_VERSION_RELEASE 1)
 set(MSHR_VERSION_MAJOR "2017")
 set(MSHR_VERSION_MINOR "2")
 set(MSHR_VERSION_MICRO "0")
@@ -60,6 +60,9 @@ include_directories("${GMP_INCLUDE_DIR}")
 # MPFR_IN_CGAL_AUXILIARY - TRUE if the MPFR found is the one distributed with CGAL in the auxiliary folder
 find_package(MPFR REQUIRED)
 include_directories("${MPFR_INCLUDE_DIR}")
+
+find_package(Eigen3 REQUIRED)
+include_directories("${EIGEN3_INCLUDE_DIR}")
 
 add_subdirectory(3rdparty)
 #include_directories(BEFORE ${CGAL_INCLUDE_DIR})

@@ -32,3 +32,7 @@ assert not c_rotated.inside(Point(3, 1))
 c_rotated_2 = mshr.CSGRotation(c_rotated, pi/2)
 assert not c_rotated_2.inside(Point(2,1))
 assert c_rotated_2.inside(Point(-1,2))
+
+# Rectangle and box with the vertices not ordered
+assert mshr.Rectangle(Point(0,0),Point(-1,-1)).inside(Point(-0.5,-0.5))
+assert mshr.Box(Point(0,0,0),Point(-1,-1,-1)).inside(Point(-0.5,-0.5,-0.5))

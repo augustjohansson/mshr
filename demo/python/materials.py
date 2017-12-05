@@ -19,7 +19,7 @@
 import dolfin
 from mshr import *
 
-dolfin.set_log_level(dolfin.TRACE)
+#dolfin.set_log_level(dolfin.TRACE)
 
 # Define 2D geometry
 domain = Rectangle(dolfin.Point(0., 0.), dolfin.Point(1., 1.)) - Circle(dolfin.Point(0.0, 0.0), .35)

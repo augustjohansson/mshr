@@ -1,7 +1,7 @@
 Changelog
 =========
 
-2017.2.0 (unreleased)
+2017.2.0 (2017-11-30)
 ---------------------
 
 - Nothing changed yet
