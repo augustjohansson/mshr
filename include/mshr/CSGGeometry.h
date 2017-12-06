@@ -73,7 +73,7 @@ namespace mshr
     // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
     virtual std::pair<dolfin::Point, dolfin::Point> bounding_box() const = 0;
 
-    // Test if given point is inside geometry. 2D only (for now)
+    // Test if given point is inside geometry
     virtual bool inside(dolfin::Point p) const = 0;
 
     // Test if line segment is entirely inside geometry. 2D only (for now)
