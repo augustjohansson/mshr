@@ -38,10 +38,6 @@ namespace mshr
   public:
     /// @return get dimension of geometry
     std::size_t dim() const { return 3; }
-
-    // Compute axis aligned box that is guaranteed to bound the geometry. May overshoot.
-    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
-
   };
 
   // TODO: Make sphere a special case of ellipsoid.
@@ -58,6 +54,8 @@ namespace mshr
     /// @param radius radius of sphere
     /// @param segments resolution when generating a polyhedral appoximation
     Sphere(dolfin::Point center, double radius, std::size_t segments=10);
+
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
 
     // Test if given point is inside geometry.
     bool inside(dolfin::Point p) const override;
@@ -86,6 +84,7 @@ namespace mshr
     /// @param b The second corner
     Box(dolfin::Point a, dolfin::Point b);
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
     bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
@@ -117,6 +116,7 @@ namespace mshr
              double bottom_radius,
              std::size_t segments=32);
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
     bool inside(dolfin::Point p) const override;
 
     /// @brief  Informal string representation

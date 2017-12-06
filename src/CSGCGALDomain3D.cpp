@@ -1,4 +1,4 @@
-// Copyright (C) 2012-2015 Benjamin Kehlet
+// Copyright (C) 2012-2017 Benjamin Kehlet
 //
 // This file is part of mshr.
 //
@@ -2335,6 +2335,37 @@ void CSGCGALDomain3D::save(std::string filename) const
     PolyhedronUtils::split_edge_refinement(impl->p);
   }
   //-----------------------------------------------------------------------------
+  std::pair<dolfin::Point, dolfin::Point> CSGCGALDomain3D::bounding_box() const
+  {
+    typedef typename Exact_Polyhedron_3::Vertex_iterator Vertex_iterator;
+
+    Vertex_iterator vit = impl->p.vertices_begin();
+    std::pair<dolfin::Point, dolfin::Point> res =
+      std::make_pair(dolfin::Point(CGAL::to_double(vit->point().x()),
+				   CGAL::to_double(vit->point().y()),
+				   CGAL::to_double(vit->point().z())),
+		     dolfin::Point(CGAL::to_double(vit->point().x()),
+				   CGAL::to_double(vit->point().y()),
+				   CGAL::to_double(vit->point().z())));
+    while (vit != impl->p.vertices_end())
+    {
+      dolfin::Point p(CGAL::to_double(vit->point().x()),
+		      CGAL::to_double(vit->point().y()),
+		      CGAL::to_double(vit->point().z()));
+
+      res.first[0] = std::min(res.first.x(), p.x());
+      res.first[1] = std::min(res.first.y(), p.y());
+      res.first[2] = std::min(res.first.z(), p.z());
+
+      res.second[0] = std::min(res.second.x(), p.x());
+      res.second[1] = std::min(res.second.y(), p.y());
+      res.second[2] = std::min(res.second.z(), p.z());
+      vit++;
+    }
+    return res;
+  }
+  //-----------------------------------------------------------------------------
+
   bool CSGCGALDomain3D::inside(dolfin::Point p) const
   {
     std::shared_ptr<CSGCGALDomain3DQueryStructure>  qs = get_query_structure();

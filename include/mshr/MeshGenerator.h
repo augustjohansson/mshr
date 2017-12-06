@@ -36,6 +36,14 @@ namespace mshr
     generate_mesh(std::shared_ptr<const CSGGeometry> geometry,
                   double resolution,
                   std::string backend="cgal");
+
+  std::shared_ptr<dolfin::Mesh>
+    generate_unit_sphere_mesh(std::size_t resolution);
+
+  // For backwards compatibility
+  // (back when UnitSphereMesh was a class inheriting from dolfin::Mesh)
+  std::shared_ptr<dolfin::Mesh>
+    UnitSphereMesh(std::size_t resolution);
 }
 
 #endif

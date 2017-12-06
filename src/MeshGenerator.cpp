@@ -79,7 +79,7 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
     // Estimate the bounding circle radius from the geometry
     const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
     const double segment_granularity = 2*bounding_circle.second/resolution;
-    const double cell_size = 2.0*bounding_circle.second/resolution;
+    // const double cell_size = 2.0*bounding_circle.second/resolution;
 
     std::shared_ptr<CSGCGALDomain3D> domain(new CSGCGALDomain3D(geometry,
 								segment_granularity));
@@ -113,6 +113,28 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
                          "Unhandled geometry dimension %d", geometry->dim());
     return std::shared_ptr<dolfin::Mesh>();
   }
+}
+//-----------------------------------------------------------------------------
+std::shared_ptr<dolfin::Mesh> generate_unit_sphere_mesh(std::size_t resolution)
+{
+  std::shared_ptr<Sphere> s = std::make_shared<Sphere>(dolfin::Point(0,0,0), 1.0, resolution);
+  std::shared_ptr<CSGCGALDomain3D> polyhedral_domain(new CSGCGALDomain3D(s, 2./resolution));
+
+  TetgenMeshGenerator3D generator;
+  const double facet_area = 4.*DOLFIN_PI/polyhedral_domain->num_facets();
+  // compute edge length assuming perfect regular tetrahedrons
+  const double edge_length = 1.51967*std::sqrt(facet_area);
+  const double max_cell_volume = std::sqrt(2.)/12.*edge_length*edge_length*edge_length;
+  generator.parameters["max_tet_volume"] = max_cell_volume;
+  generator.parameters["preserve_surface"] = true;
+
+  std::shared_ptr<dolfin::Mesh> mesh = generator.generate(polyhedral_domain);
+  return mesh;
+}
+//-----------------------------------------------------------------------------
+std::shared_ptr<dolfin::Mesh> UnitSphereMesh(std::size_t resolution)
+{
+  return generate_unit_sphere_mesh(resolution);
 }
 
 }

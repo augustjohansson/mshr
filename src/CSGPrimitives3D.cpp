@@ -28,13 +28,6 @@ namespace mshr
 CSGPrimitive3D::CSGPrimitive3D()
 {}
 //-----------------------------------------------------------------------------
-std::pair<dolfin::Point, dolfin::Point> CSGPrimitive3D::bounding_box() const
-{
-  dolfin_not_implemented();
-  return std::make_pair(dolfin::Point(0., 0., 0.), dolfin::Point(0., 0., 0.));
-}
-//-----------------------------------------------------------------------------
-
 
 //-----------------------------------------------------------------------------
 // Sphere
@@ -55,6 +48,12 @@ Sphere::Sphere(dolfin::Point center, double radius, std::size_t segments)
 		 "Create sphere",
 		 "Can't create sphere with zero segments");
   }
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Sphere::bounding_box() const
+{
+  return std::make_pair(c - dolfin::Point(r, r, r),
+			c + dolfin::Point(r, r, r));
 }
 //-----------------------------------------------------------------------------
 bool Sphere::inside(dolfin::Point p) const
@@ -92,6 +91,11 @@ Box::Box(dolfin::Point a_, dolfin::Point b_)
                          "Create axis aligned box",
                          s.str());
   }
+}
+//-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Box::bounding_box() const
+{
+  return std::make_pair(a, b);
 }
 //-----------------------------------------------------------------------------
 bool Box::inside(dolfin::Point p) const
@@ -142,8 +146,13 @@ Cylinder::Cylinder(dolfin::Point top,
   }
 }
 //-----------------------------------------------------------------------------
-bool Cylinder::inside(dolfin::Point p) const
+std::pair<dolfin::Point, dolfin::Point> Cylinder::bounding_box() const
+{
+  dolfin_not_implemented();
+  return std::make_pair(dolfin::Point(), dolfin::Point());
+}
 //-----------------------------------------------------------------------------
+bool Cylinder::inside(dolfin::Point p) const
 {
   // Project p onto center axis of cylinder
   const dolfin::Point AB = _top-_bottom;

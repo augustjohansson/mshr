@@ -47,7 +47,9 @@ PYBIND11_MODULE(cpp, m)
     .def("__sub__",
 	 static_cast<std::shared_ptr<mshr::CSGDifference>(*)(std::shared_ptr<mshr::CSGGeometry>,
 							     std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator-),
-	 py::is_operator());
+	 py::is_operator())
+    .def("inside",
+	 static_cast<bool(mshr::CSGGeometry::*)(dolfin::Point) const>(&mshr::CSGGeometry::inside));
 
 
   py::class_<mshr::CSGUnion, mshr::CSGGeometry,

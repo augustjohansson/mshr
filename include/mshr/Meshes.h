@@ -19,9 +19,5 @@
 
 namespace mshr
 {
-  class UnitSphereMesh : public dolfin::Mesh
-  {
-   public:
-    UnitSphereMesh(std::size_t resolution);
-  };
+
 }

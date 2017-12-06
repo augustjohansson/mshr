@@ -200,6 +200,7 @@ class CSGCGALDomain3D : public CSGPrimitive3D
   std::shared_ptr<CSGCGALDomain3D> remesh_surface(double edge_length,
                                                   double sharp_edge_tolerance=60) const;
 
+  std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
   bool inside (dolfin::Point p) const override;
 
   /// @brief Return convex hull of vertices as CSGCGALDomain3D object. Experimental
