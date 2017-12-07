@@ -18,6 +18,8 @@ find_package(pybind11 CONFIG HINTS ${PYBIND11_DIR} ${PYBIND11_ROOT}
 
 find_package(DOLFIN)
 
+find_package(mshr)
+
 configure_file("config.json.in" "config.json")
 
 

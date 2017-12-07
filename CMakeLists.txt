@@ -77,13 +77,7 @@ include(${DOLFIN_USE_FILE})
 set(INSTALL_LIB_DIR lib CACHE PATH "Installation directory for libraries")
 set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
 set(INSTALL_INCLUDE_DIR include CACHE PATH "Installation directory for header files")
-
-
-if(WIN32 AND NOT CYGWIN)
-  set(INSTALL_CMAKE_DIR CMake)
-else()
-  set(INSTALL_CMAKE_DIR lib/CMake/mshr)
-endif()
+set(SHARE_DIR "share/mshr" CACHE PATH "Shared data installation directory.")
 
 # Make relative paths absolute (needed later on)
 foreach(p LIB BIN INCLUDE CMAKE)
@@ -192,25 +186,26 @@ set(CONF_CXX_FLAGS "${DOLFIN_CXX_FLAGS}")
 
 # for the build tree
 set(CONF_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/include")
-set(CONF_LIBRARIES_DIRS "${PROJECT_BINARY_DIR}/lib")
+set(CONF_LIBRARIES_DIRS "${PROJECT_BINARY_DIR}")
 
+configure_file(mshrConfig.cmake.in "${PROJECT_BINARY_DIR}/mshrConfig.cmake" @ONLY)
 configure_file(mshr-config.cmake.in "${PROJECT_BINARY_DIR}/mshr-config.cmake" @ONLY)
-file(COPY use-mshr.cmake DESTINATION "${PROJECT_BINARY_DIR}/")
-
-
 
 # ... and for the install tree
 set(CONF_INCLUDE_DIRS "${INSTALL_INCLUDE_DIR}")
 set(CONF_LIBRARIES_DIRS "${INSTALL_LIB_DIR}")
+configure_file(mshrConfig.cmake.in
+  "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshrConfig.cmake" @ONLY)
 configure_file(mshr-config.cmake.in
   "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" @ONLY)
 
 # Install the FooBarConfig.cmake and FooBarConfigVersion.cmake
-install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
-install(FILES "use-mshr.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
+install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshrConfig.cmake" DESTINATION "${SHARE_DIR}/cmake" COMPONENT dev)
+install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" DESTINATION "${SHARE_DIR}/cmake" COMPONENT dev)
+#install(FILES "Use-mshr.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
 
 
-# install python module
+
 
 
 option(ENABLE_TESTS "Enable testing" OFF)
