@@ -166,6 +166,7 @@ namespace mshr
                 dolfin::Point c,
                 dolfin::Point d);
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
     bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation

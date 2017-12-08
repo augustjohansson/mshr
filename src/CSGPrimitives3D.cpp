@@ -193,6 +193,35 @@ Tetrahedron::Tetrahedron(dolfin::Point a,
   // TODO: Check validity of coordinates
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Tetrahedron::bounding_box() const
+//-----------------------------------------------------------------------------
+{
+  return std::make_pair(dolfin::Point(std::min(vertices[0].x(),
+					       std::min(vertices[1].x(),
+							std::min(vertices[2].x(),
+								 vertices[3].x()))),
+				      std::min(vertices[0].y(),
+					       std::min(vertices[1].y(),
+							std::min(vertices[2].y(),
+								 vertices[3].y()))),
+				      std::min(vertices[0].z(),
+					       std::min(vertices[1].z(),
+							std::min(vertices[2].z(),
+								 vertices[3].z())))),
+			dolfin::Point(std::max(vertices[0].x(),
+					       std::max(vertices[1].x(),
+							std::max(vertices[2].x(),
+								 vertices[3].x()))),
+				      std::max(vertices[0].y(),
+					       std::max(vertices[1].y(),
+							std::max(vertices[2].y(),
+								 vertices[3].y()))),
+				      std::max(vertices[0].z(),
+					       std::max(vertices[1].z(),
+							std::max(vertices[2].z(),
+								 vertices[3].z())))));
+}
+//-----------------------------------------------------------------------------
 bool Tetrahedron::inside(dolfin::Point p) const
 //-----------------------------------------------------------------------------
 {
