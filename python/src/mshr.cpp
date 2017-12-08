@@ -49,7 +49,13 @@ PYBIND11_MODULE(cpp, m)
 							     std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator-),
 	 py::is_operator())
     .def("inside",
-	 static_cast<bool(mshr::CSGGeometry::*)(dolfin::Point) const>(&mshr::CSGGeometry::inside));
+	 static_cast<bool(mshr::CSGGeometry::*)(dolfin::Point) const>(&mshr::CSGGeometry::inside))
+    .def("estimate_bounding_sphere",
+	 &mshr::CSGGeometry::estimate_bounding_sphere,
+	 py::arg("num_samples")=1000)
+  .def("bounding_box",
+       &mshr::CSGGeometry::bounding_box);
+
 
 
   py::class_<mshr::CSGUnion, mshr::CSGGeometry,
@@ -63,6 +69,17 @@ PYBIND11_MODULE(cpp, m)
 
   py::class_<mshr::CSGScaling, mshr::CSGGeometry,
 	     std::shared_ptr<mshr::CSGScaling>>(m, "CSGScaling");
+
+  py::class_<mshr::CSGRotation, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGRotation>>(m, "CSGRotation")
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>())
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point, double>())
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point, dolfin::Point, double>());
+
+  py::class_<mshr::CSGTranslation, mshr::CSGGeometry,
+	     std::shared_ptr<mshr::CSGTranslation>>(m, "CSGTranslation")
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point>());
+
 
   // Circle
   py::class_<mshr::Circle, mshr::CSGGeometry,

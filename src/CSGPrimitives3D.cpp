@@ -372,6 +372,15 @@ Extrude2D::Extrude2D(std::shared_ptr<CSGGeometry> geometry_2d, double z)
 }
 }
 //-----------------------------------------------------------------------------
+std::pair<dolfin::Point, dolfin::Point> Extrude2D::bounding_box() const
+{
+  std::pair<dolfin::Point, dolfin::Point> bb  = geometry_2d->bounding_box();
+  bb.first[2] = 0;
+  bb.second[2] = z;
+
+  return bb;
+}
+//-----------------------------------------------------------------------------
 bool Extrude2D::inside(dolfin::Point p) const
 {
   return p.z() >= 0 && p.z() <= z && geometry_2d->inside(p);

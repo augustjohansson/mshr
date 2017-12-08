@@ -44,7 +44,7 @@ def test_box() :
     b = mshr.Box(p1, p2)
     bb = b.bounding_box()
     assert bb[0] == p1
-    assert bb[1] = p2
+    assert bb[1] == p2
 
     # Box with the vertices not ordered
     assert mshr.Box(Point(0,0,0),Point(-1,-1,-1)).inside(Point(-0.5,-0.5,-0.5))
@@ -52,7 +52,7 @@ def test_box() :
 def test_sphere() :
     center = Point(1, 2, .5)
     r = .5
-    s = mshr.Sphere(, r)
+    s = mshr.Sphere(center, r)
     assert s.inside(center)
     assert s.inside(center + Point(r/2, r/2, r/2))
     bb = s.bounding_box()

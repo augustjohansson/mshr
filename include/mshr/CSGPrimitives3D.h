@@ -266,6 +266,7 @@ namespace mshr
    public :
     Extrude2D(std::shared_ptr<CSGGeometry>, double z);
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
     bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
