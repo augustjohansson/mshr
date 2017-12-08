@@ -147,7 +147,7 @@ PYBIND11_MODULE(cpp, m)
   // CSGCGALDomain3D
   py::class_<mshr::CSGCGALDomain3D, mshr::CSGGeometry,
 	     std::shared_ptr<mshr::CSGCGALDomain3D>>(m, "CSGCGALDomain3D")
-    .def(py::init<std::shared_ptr<const mshr::CSGGeometry>>())
+    .def(py::init<std::shared_ptr<const mshr::CSGGeometry>,double>())
     .def("num_vertices", &mshr::CSGCGALDomain3D::num_vertices)
     .def("num_facets", &mshr::CSGCGALDomain3D::num_facets)
     .def("num_halfedges", &mshr::CSGCGALDomain3D::num_halfedges)
