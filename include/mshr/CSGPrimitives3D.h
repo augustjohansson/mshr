@@ -166,7 +166,7 @@ namespace mshr
                 dolfin::Point c,
                 dolfin::Point d);
 
-    std::pair<dolfin::Point, dolfin::Point> bounding_box() const;
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
     bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation
@@ -182,55 +182,55 @@ namespace mshr
   /// @brief A triangular 3D surface read from file.
   ///
   /// { "small-icon" : "disk-small.png" }
-  class Surface3D : public CSGPrimitive3D
-  {
-  public:
-    Surface3D(std::string filename);
+  /* class Surface3D : public CSGPrimitive3D */
+  /* { */
+  /* public: */
+  /*   Surface3D(std::string filename); */
 
-    // Create triangulated polyhedron from surface of mesh
-    Surface3D(std::shared_ptr<const dolfin::Mesh> mesh);
+  /*   // Create triangulated polyhedron from surface of mesh */
+  /*   Surface3D(std::shared_ptr<const dolfin::Mesh> mesh); */
 
-    // Create triangulate polyhedron on surface of subdomain of mesh
-    Surface3D(std::shared_ptr<const dolfin::Mesh> mesh, std::size_t cell_domain);
+  /*   // Create triangulate polyhedron on surface of subdomain of mesh */
+  /*   Surface3D(std::shared_ptr<const dolfin::Mesh> mesh, std::size_t cell_domain); */
 
-    /// @brief Informal string representation
-    /// @return The description string
-    std::string str(bool verbose) const;
+  /*   /// @brief Informal string representation */
+  /*   /// @return The description string */
+  /*   std::string str(bool verbose) const; */
 
-    bool inside(dolfin::Point p) const override;
+  /*   bool inside(dolfin::Point p) const override; */
 
-    Type getType() const
-    { return CSGGeometry::Surface3D; }
+  /*   Type getType() const */
+  /*   { return CSGGeometry::Surface3D; } */
 
-    const std::string _filename;
-    std::shared_ptr<const dolfin::Mesh> mesh;
+  /*   const std::string _filename; */
+  /*   std::shared_ptr<const dolfin::Mesh> mesh; */
 
-    /// @brief Tolerance when merging close vertices
-    double vertex_tolerance;
+  /*   /// @brief Tolerance when merging close vertices */
+  /*   double vertex_tolerance; */
 
-    /// @brief Tolerance when removing degenerate facets
-    double degenerate_tolerance;
+  /*   /// @brief Tolerance when removing degenerate facets */
+  /*   double degenerate_tolerance; */
 
-    /// @brief Attempt to repair if surface is not topologically valid
-    bool repair;
+  /*   /// @brief Attempt to repair if surface is not topologically valid */
+  /*   bool repair; */
 
-    // @brief Read only one connected_component. Only relevant if repair==true
-    bool single_connected_component;
+  /*   // @brief Read only one connected_component. Only relevant if repair==true */
+  /*   bool single_connected_component; */
 
-    int sharp_features_filter;
+  /*   int sharp_features_filter; */
 
-    /// @brief First facet, when reading only one connect component.
-    std::size_t first_facet;
+  /*   /// @brief First facet, when reading only one connect component. */
+  /*   std::size_t first_facet; */
 
-    /// @brief Flip all facets
-    bool flip_facets;
+  /*   /// @brief Flip all facets */
+  /*   bool flip_facets; */
 
-    /// Dump read triangles and edges to off file (usefull for debugging)
-    std::string debug_dump;
+  /*   /// Dump read triangles and edges to off file (usefull for debugging) */
+  /*   std::string debug_dump; */
 
-    std::size_t cell_domain;
-    bool use_cell_domain;
-  };
+  /*   std::size_t cell_domain; */
+  /*   bool use_cell_domain; */
+  /* }; */
 
   /// @brief An axis-aligned ellipsoid
   class Ellipsoid : public CSGPrimitive3D
@@ -245,6 +245,7 @@ namespace mshr
     /// @param segments resolution when generating a polyhedral appoximation
     Ellipsoid(dolfin::Point center, double a, double b, double c, std::size_t segments=17);
 
+    std::pair<dolfin::Point, dolfin::Point> bounding_box() const override;
     bool inside(dolfin::Point p) const override;
 
     /// @brief Informal string representation

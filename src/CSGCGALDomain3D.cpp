@@ -557,217 +557,217 @@ namespace
     const std::set<std::size_t>& facets_to_be_skipped;
   };
   //-----------------------------------------------------------------------------
-  void make_surface3D(const mshr::Surface3D* s, Exact_Polyhedron_3& P)
-  {
-    dolfin_assert(s);
+  // void make_surface3D(const mshr::Surface3D* s, Exact_Polyhedron_3& P)
+  // {
+  //   dolfin_assert(s);
 
-    std::vector<std::array<double, 3> > vertices;
-    std::vector<std::array<std::size_t, 3> > facets;
-    std::set<std::size_t> skip;
+  //   std::vector<std::array<double, 3> > vertices;
+  //   std::vector<std::array<std::size_t, 3> > facets;
+  //   std::set<std::size_t> skip;
 
-    if (s->_filename == "")
-    {
-      dolfin_assert(s->mesh);
+  //   if (s->_filename == "")
+  //   {
+  //     dolfin_assert(s->mesh);
 
-      std::unique_ptr<dolfin::BoundaryMesh> b;
+  //     std::unique_ptr<dolfin::BoundaryMesh> b;
 
-      if (s->use_cell_domain)
-      {
-        std::shared_ptr<dolfin::Mesh> m = mshr::DolfinMeshUtils::extract_subdomain(s->mesh, s->cell_domain);
-        b.reset(new dolfin::BoundaryMesh(*m, "exterior", false));
-      }
-      else
-      {
-        // Extract global boundary of mesh, order with outward pointing normals
-        b.reset(new dolfin::BoundaryMesh(*(s->mesh), "exterior", false));
-      }
+  //     if (s->use_cell_domain)
+  //     {
+  //       std::shared_ptr<dolfin::Mesh> m = mshr::DolfinMeshUtils::extract_subdomain(s->mesh, s->cell_domain);
+  //       b.reset(new dolfin::BoundaryMesh(*m, "exterior", false));
+  //     }
+  //     else
+  //     {
+  //       // Extract global boundary of mesh, order with outward pointing normals
+  //       b.reset(new dolfin::BoundaryMesh(*(s->mesh), "exterior", false));
+  //     }
 
-      for (dolfin::VertexIterator v(*b); !v.end(); ++v)
-      {
-        const dolfin::Point& p = v->point();
-        vertices.push_back(std::array<double, 3>{{p[0], p[1], p[2]}});
-      }
+  //     for (dolfin::VertexIterator v(*b); !v.end(); ++v)
+  //     {
+  //       const dolfin::Point& p = v->point();
+  //       vertices.push_back(std::array<double, 3>{{p[0], p[1], p[2]}});
+  //     }
 
-      for (dolfin::CellIterator c(*b); !c.end(); ++c)
-      {
-        const unsigned int* vertices = c->entities(0);
-        facets.push_back(std::array<std::size_t, 3>{{vertices[0], vertices[1], vertices[2]}});
-      }
-    }
-    else
-    {
-      boost::filesystem::path fpath(s->_filename);
-      if (fpath.extension() == ".off")
-      {
-        mshr::OFFFileReader::read(s->_filename, vertices, facets);
-      }
-      else
-      {
-        if (fpath.extension() == ".stl")
-        {
-          mshr::STLFileReader::read(s->_filename, vertices, facets);
-        }
-	else if (fpath.extension() == ".asc") // ADDED
-	{
-	mshr::ASCFileReader::read(s->_filename, vertices, facets);
-	}
-        else
-        {
-          dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                               "open file to read 3D surface",
-                               "Unknown file type");
-        }
+  //     for (dolfin::CellIterator c(*b); !c.end(); ++c)
+  //     {
+  //       const unsigned int* vertices = c->entities(0);
+  //       facets.push_back(std::array<std::size_t, 3>{{vertices[0], vertices[1], vertices[2]}});
+  //     }
+  //   }
+  //   else
+  //   {
+  //     boost::filesystem::path fpath(s->_filename);
+  //     if (fpath.extension() == ".off")
+  //     {
+  //       mshr::OFFFileReader::read(s->_filename, vertices, facets);
+  //     }
+  //     else
+  //     {
+  //       if (fpath.extension() == ".stl")
+  //       {
+  //         mshr::STLFileReader::read(s->_filename, vertices, facets);
+  //       }
+  // 	else if (fpath.extension() == ".asc") // ADDED
+  // 	{
+  // 	mshr::ASCFileReader::read(s->_filename, vertices, facets);
+  // 	}
+  //       else
+  //       {
+  //         dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+  //                              "open file to read 3D surface",
+  //                              "Unknown file type");
+  //       }
 
-        log(dolfin::TRACE, "Done reading file");
-      }
+  //       log(dolfin::TRACE, "Done reading file");
+  //     }
 
-      if (s->flip_facets)
-      {
-        log(dolfin::TRACE, "Flipping facets");
-        for (std::vector<std::array<std::size_t, 3> >::iterator it = facets.begin();
-             it != facets.end(); it++)
-        {
-          std::array<std::size_t, 3>& t = *it;
-          std::swap(t[1], t[2]);
-        }
-      }
+  //     if (s->flip_facets)
+  //     {
+  //       log(dolfin::TRACE, "Flipping facets");
+  //       for (std::vector<std::array<std::size_t, 3> >::iterator it = facets.begin();
+  //            it != facets.end(); it++)
+  //       {
+  //         std::array<std::size_t, 3>& t = *it;
+  //         std::swap(t[1], t[2]);
+  //       }
+  //     }
 
-      // std::pair<std::unique_ptr<std::vector<std::array<double, 3> > >,
-      //           std::unique_ptr<std::vector<std::array<std::size_t, 3> > > > filtered =
-      //   SurfaceConsistency::merge_close_vertices(facets, vertices);
+  //     // std::pair<std::unique_ptr<std::vector<std::array<double, 3> > >,
+  //     //           std::unique_ptr<std::vector<std::array<std::size_t, 3> > > > filtered =
+  //     //   SurfaceConsistency::merge_close_vertices(facets, vertices);
 
-      // log(dolfin::TRACE, "Checking connectivity");
+  //     // log(dolfin::TRACE, "Checking connectivity");
 
-      //mshr::closest_vertices(vertices);
+  //     //mshr::closest_vertices(vertices);
 
-      if (s->repair)
-      {
-        {
-          const std::size_t removed = mshr::SurfaceConsistency::remove_null_facets(facets);
-          if (removed > 0)
-            log(dolfin::TRACE, "Removed %u degenerate facets", removed);
-        }
+  //     if (s->repair)
+  //     {
+  //       {
+  //         const std::size_t removed = mshr::SurfaceConsistency::remove_null_facets(facets);
+  //         if (removed > 0)
+  //           log(dolfin::TRACE, "Removed %u degenerate facets", removed);
+  //       }
 
-        {
-          const std::size_t removed = mshr::SurfaceConsistency::remove_isolated_vertices(vertices, facets);
-          if (removed > 0)
-            log(dolfin::TRACE, "Removed %u isolated vertices", removed);
-        }
-
-
-        // TODO: Orient all components
-        mshr::SurfaceConsistency::orient_component(facets, 0);
-        // std::size_t start_facet = s->first_facet;
-
-        std::set<std::size_t> duplicating;
-        mshr::SurfaceConsistency::checkConnectivity(facets, duplicating, false);
-        log(dolfin::TRACE, "%u facets filtered out", duplicating.size());
-        skip.insert(duplicating.begin(), duplicating.end());
+  //       {
+  //         const std::size_t removed = mshr::SurfaceConsistency::remove_isolated_vertices(vertices, facets);
+  //         if (removed > 0)
+  //           log(dolfin::TRACE, "Removed %u isolated vertices", removed);
+  //       }
 
 
-        // SurfaceConsistency::filterFacets(facets,
-        // vertices,
-        // start_facet,
-        // skip);
+  //       // TODO: Orient all components
+  //       mshr::SurfaceConsistency::orient_component(facets, 0);
+  //       // std::size_t start_facet = s->first_facet;
 
-        // std::vector<std::array<std::size_t, 3> > filtered_facets;
-        // filtered_facets.reserve(facets.size()-skip.size());
-        // for (std::size_t i = 0; i < facets.size(); i++)
-        // {
-        //   if (skip.count(i) == 0)
-        //     filtered_facets.push_back(facets[i]);
-        // }
-      }
-
-      // std::cout << "Duplicating: " << duplicating.size() << std::endl;
-      // for (auto it = duplicating.begin(); it != duplicating.end(); it++)
-      //   std::cout << *it << " ";
-      // std::cout << std::endl;
-
-    } // end read from file
-
-    if (s->debug_dump != "")
-    {
-      log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
-      mshr::OFFFileReader::write(s->debug_dump,
-                                 vertices,
-                                 facets);
-    }
+  //       std::set<std::size_t> duplicating;
+  //       mshr::SurfaceConsistency::checkConnectivity(facets, duplicating, false);
+  //       log(dolfin::TRACE, "%u facets filtered out", duplicating.size());
+  //       skip.insert(duplicating.begin(), duplicating.end());
 
 
-    // Create the polyhedron
-    BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
-    P.delegate(builder);
-    log(dolfin::TRACE, "Done creating polyhedron");
+  //       // SurfaceConsistency::filterFacets(facets,
+  //       // vertices,
+  //       // start_facet,
+  //       // skip);
 
-    if (!P.is_valid())
-    {
-      dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-                           "read surface from file",
-                           "Polyhedron is not valid. If you are sure your file is valid, please file a bug report");
-    }
+  //       // std::vector<std::array<std::size_t, 3> > filtered_facets;
+  //       // filtered_facets.reserve(facets.size()-skip.size());
+  //       // for (std::size_t i = 0; i < facets.size(); i++)
+  //       // {
+  //       //   if (skip.count(i) == 0)
+  //       //     filtered_facets.push_back(facets[i]);
+  //       // }
+  //     }
 
-    P.normalize_border();
+  //     // std::cout << "Duplicating: " << duplicating.size() << std::endl;
+  //     // for (auto it = duplicating.begin(); it != duplicating.end(); it++)
+  //     //   std::cout << *it << " ";
+  //     // std::cout << std::endl;
 
-    // {
-    //   std::size_t num_vertices = P.size_of_vertices();
-    //   std::list<typename Exact_Polyhedron_3::Vertex_const_handle> components;
-    //   mshr::PolyhedronUtils::get_disconnected_components(P, std::back_inserter(components));
-    //   std::cout << "Number of components: " << components.size() << std::endl;
-    //   const unsigned int deleted = P.keep_largest_connected_components(1);
-    //   std::cout << "Deleted " << deleted << " disconnected components with " << num_vertices-P.size_of_vertices() << " vertices" << std::endl;
-    //   std::cout << "Min vertex degree before closing: " << mshr::PolyhedronUtils::min_vertex_degree(P) << std::endl;
-    //   std::cout << "Is pure triangular: " << (P.is_pure_triangle() ? "True" : "False") << std::endl;
-    //   int tmp;
-    //   std::cin >> tmp;
-    // }
+  //   } // end read from file
 
-    // Triangulate polyhedron
-    //mshr::PolyhedronUtils::triangulate_polyhedron(P);
-    dolfin_assert (P.is_pure_triangle());
+  //   if (s->debug_dump != "")
+  //   {
+  //     log(dolfin::TRACE, "Dumping to file '%s'", s->debug_dump.c_str());
+  //     mshr::OFFFileReader::write(s->debug_dump,
+  //                                vertices,
+  //                                facets);
+  //   }
 
-    // remove self-intersecting facets
-    if (s->repair)
-    {
-      if (s->sharp_features_filter >= 0)
-      {
-        mshr::PolyhedronUtils::filter_sharp_features(P,
-                                                     s->sharp_features_filter,
-                                                     DOLFIN_PI/6.0);
-      }
 
-      // FIXME: Should this be enabled?
-      // mshr::PolyhedronUtils::remove_self_intersections(P);
-      // mshr::PolyhedronUtils::close_holes(P);
-    }
+  //   // Create the polyhedron
+  //   BuildFromFacetList<Exact_HalfedgeDS> builder(vertices, facets, skip);
+  //   P.delegate(builder);
+  //   log(dolfin::TRACE, "Done creating polyhedron");
 
-    // mshr::PolyhedronUtils::list_self_intersections(P);
+  //   if (!P.is_valid())
+  //   {
+  //     dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+  //                          "read surface from file",
+  //                          "Polyhedron is not valid. If you are sure your file is valid, please file a bug report");
+  //   }
 
-    // if (s->degenerate_tolerance > 0)
-    // {
-    //   if (remove_degenerate(P, s->degenerate_tolerance))
-    //     log(dolfin::TRACE, "Removed degenerate facets from '%s'",
-    //         s->_filename.c_str());
-    // }
+  //   P.normalize_border();
 
-    // if (!P.is_closed())
-    // {
-    //   if (s->repair)
-    //   {
-    //     mshr::PolyhedronUtils::cut_holes(P);
+  //   // {
+  //   //   std::size_t num_vertices = P.size_of_vertices();
+  //   //   std::list<typename Exact_Polyhedron_3::Vertex_const_handle> components;
+  //   //   mshr::PolyhedronUtils::get_disconnected_components(P, std::back_inserter(components));
+  //   //   std::cout << "Number of components: " << components.size() << std::endl;
+  //   //   const unsigned int deleted = P.keep_largest_connected_components(1);
+  //   //   std::cout << "Deleted " << deleted << " disconnected components with " << num_vertices-P.size_of_vertices() << " vertices" << std::endl;
+  //   //   std::cout << "Min vertex degree before closing: " << mshr::PolyhedronUtils::min_vertex_degree(P) << std::endl;
+  //   //   std::cout << "Is pure triangular: " << (P.is_pure_triangle() ? "True" : "False") << std::endl;
+  //   //   int tmp;
+  //   //   std::cin >> tmp;
+  //   // }
 
-    //     dolfin_assert(P.is_closed());
-    //     dolfin_assert(P.is_pure_triangle());
-    //     remove_degenerate(P, s->degenerate_tolerance);
-    //   }
-    //   else
-    //   {
-    //     dolfin::dolfin_error("CSGCGALDomain3D.cpp",
-    //                          "read surface from file",
-    //                          "Surface is not closed.");
-    //   }
-    // }
-  }
+  //   // Triangulate polyhedron
+  //   //mshr::PolyhedronUtils::triangulate_polyhedron(P);
+  //   dolfin_assert (P.is_pure_triangle());
+
+  //   // remove self-intersecting facets
+  //   if (s->repair)
+  //   {
+  //     if (s->sharp_features_filter >= 0)
+  //     {
+  //       mshr::PolyhedronUtils::filter_sharp_features(P,
+  //                                                    s->sharp_features_filter,
+  //                                                    DOLFIN_PI/6.0);
+  //     }
+
+  //     // FIXME: Should this be enabled?
+  //     // mshr::PolyhedronUtils::remove_self_intersections(P);
+  //     // mshr::PolyhedronUtils::close_holes(P);
+  //   }
+
+  //   // mshr::PolyhedronUtils::list_self_intersections(P);
+
+  //   // if (s->degenerate_tolerance > 0)
+  //   // {
+  //   //   if (remove_degenerate(P, s->degenerate_tolerance))
+  //   //     log(dolfin::TRACE, "Removed degenerate facets from '%s'",
+  //   //         s->_filename.c_str());
+  //   // }
+
+  //   // if (!P.is_closed())
+  //   // {
+  //   //   if (s->repair)
+  //   //   {
+  //   //     mshr::PolyhedronUtils::cut_holes(P);
+
+  //   //     dolfin_assert(P.is_closed());
+  //   //     dolfin_assert(P.is_pure_triangle());
+  //   //     remove_degenerate(P, s->degenerate_tolerance);
+  //   //   }
+  //   //   else
+  //   //   {
+  //   //     dolfin::dolfin_error("CSGCGALDomain3D.cpp",
+  //   //                          "read surface from file",
+  //   //                          "Surface is not closed.");
+  //   //   }
+  //   // }
+  // }
 //-----------------------------------------------------------------------------
   template <class Polyhedron>
   struct Insert_polyhedron_to
@@ -1173,13 +1173,13 @@ namespace
       make_ellipsoid(b, P);
       break;
     }
-    case mshr::CSGGeometry::Surface3D :
-    {
-      const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
-      dolfin_assert(b);
-      make_surface3D(b, P);
-      break;
-    }
+    // case mshr::CSGGeometry::Surface3D :
+    // {
+    //   const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
+    //   dolfin_assert(b);
+    //   make_surface3D(b, P);
+    //   break;
+    // }
     case mshr::CSGGeometry::TriPolyhedron :
     {
       const mshr::CSGCGALDomain3D* b = dynamic_cast<const mshr::CSGCGALDomain3D*>(geometry);
@@ -1315,15 +1315,15 @@ namespace
         return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
         break;
       }
-      case mshr::CSGGeometry::Surface3D :
-      {
-        const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
-        dolfin_assert(b);
-        Exact_Polyhedron_3 P;
-        make_surface3D(b, P);
-        return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
-        break;
-      }
+      // case mshr::CSGGeometry::Surface3D :
+      // {
+      //   const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(geometry);
+      //   dolfin_assert(b);
+      //   Exact_Polyhedron_3 P;
+      //   make_surface3D(b, P);
+      //   return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
+      //   break;
+      // }
       case mshr::CSGGeometry::TriPolyhedron :
       {
         const mshr::CSGCGALDomain3D* b = dynamic_cast<const mshr::CSGCGALDomain3D*>(geometry);
@@ -1406,13 +1406,13 @@ namespace
           dolfin_assert(P.is_valid());
           break;
         }
-        case mshr::CSGGeometry::Surface3D :
-        {
-          const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(&geometry);
-          dolfin_assert(b);
-          make_surface3D(b, P);
-          break;
-        }
+        // case mshr::CSGGeometry::Surface3D :
+        // {
+        //   const mshr::Surface3D* b = dynamic_cast<const mshr::Surface3D*>(&geometry);
+        //   dolfin_assert(b);
+        //   make_surface3D(b, P);
+        //   break;
+        // }
         case mshr::CSGGeometry::Extrude2D :
         {
           const mshr::Extrude2D* e = dynamic_cast<const mshr::Extrude2D*>(&geometry);

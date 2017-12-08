@@ -259,58 +259,58 @@ std::string Tetrahedron::str(bool verbose) const
   return s.str();
 }
 //-----------------------------------------------------------------------------
-Surface3D::Surface3D(std::string filename)
- : _filename(filename),
-   mesh(NULL),
-   vertex_tolerance(.0),
-   degenerate_tolerance(1e-12),
-   repair(false),
-   single_connected_component(false),
-   sharp_features_filter(-1),
-   first_facet(0),
-   flip_facets(false),
-   debug_dump("")
-{
-  // Do nothing
-}
-//-----------------------------------------------------------------------------
-Surface3D::Surface3D(std::shared_ptr<const dolfin::Mesh> m)
- : _filename(""),
-   mesh(m),
-   vertex_tolerance(.0),
-   degenerate_tolerance(1e-12),
-   repair(false),
-   single_connected_component(false),
-   sharp_features_filter(-1),
-   first_facet(0),
-   cell_domain(0),
-   use_cell_domain(false)
-{}
-//-----------------------------------------------------------------------------
-Surface3D::Surface3D(std::shared_ptr<const dolfin::Mesh> m,
-                     std::size_t cell_domain)
- : _filename(""),
-   mesh(m),
-   vertex_tolerance(.0),
-   degenerate_tolerance(1e-12),
-   repair(false),
-   single_connected_component(false),
-   sharp_features_filter(-1),
-   first_facet(0),
-   cell_domain(cell_domain),
-   use_cell_domain(true)
-{}
-//-----------------------------------------------------------------------------
-std::string Surface3D::str(bool verbose) const
-{
-  return std::string("Surface3D from file ") + _filename;
-}
-//-----------------------------------------------------------------------------
-bool Surface3D::inside(dolfin::Point p) const
-{
-  dolfin_not_implemented();
-  return false;
-}
+// Surface3D::Surface3D(std::string filename)
+//  : _filename(filename),
+//    mesh(NULL),
+//    vertex_tolerance(.0),
+//    degenerate_tolerance(1e-12),
+//    repair(false),
+//    single_connected_component(false),
+//    sharp_features_filter(-1),
+//    first_facet(0),
+//    flip_facets(false),
+//    debug_dump("")
+// {
+//   // Do nothing
+// }
+// //-----------------------------------------------------------------------------
+// Surface3D::Surface3D(std::shared_ptr<const dolfin::Mesh> m)
+//  : _filename(""),
+//    mesh(m),
+//    vertex_tolerance(.0),
+//    degenerate_tolerance(1e-12),
+//    repair(false),
+//    single_connected_component(false),
+//    sharp_features_filter(-1),
+//    first_facet(0),
+//    cell_domain(0),
+//    use_cell_domain(false)
+// {}
+// //-----------------------------------------------------------------------------
+// Surface3D::Surface3D(std::shared_ptr<const dolfin::Mesh> m,
+//                      std::size_t cell_domain)
+//  : _filename(""),
+//    mesh(m),
+//    vertex_tolerance(.0),
+//    degenerate_tolerance(1e-12),
+//    repair(false),
+//    single_connected_component(false),
+//    sharp_features_filter(-1),
+//    first_facet(0),
+//    cell_domain(cell_domain),
+//    use_cell_domain(true)
+// {}
+// //-----------------------------------------------------------------------------
+// std::string Surface3D::str(bool verbose) const
+// {
+//   return std::string("Surface3D from file ") + _filename;
+// }
+// //-----------------------------------------------------------------------------
+// bool Surface3D::inside(dolfin::Point p) const
+// {
+//   dolfin_not_implemented();
+//   return false;
+// }
 //-----------------------------------------------------------------------------
 Ellipsoid::Ellipsoid(dolfin::Point center, double a, double b, double c, std::size_t segments)
   : center(center), a(a), b(b), c(c), _segments(segments)
@@ -328,6 +328,12 @@ Ellipsoid::Ellipsoid(dolfin::Point center, double a, double b, double c, std::si
                          "Create ellipsoid",
                          "Can't create ellipsoid with zero segments");
   }
+}
+std::pair<dolfin::Point, dolfin::Point> Ellipsoid::bounding_box() const
+//-----------------------------------------------------------------------------
+{
+  const dolfin::Point t(a, b, c);
+  return std::make_pair(center-t, center+t);
 }
 //-----------------------------------------------------------------------------
 bool Ellipsoid::inside(dolfin::Point p) const

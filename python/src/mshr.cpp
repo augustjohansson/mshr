@@ -127,10 +127,10 @@ PYBIND11_MODULE(cpp, m)
 	     std::shared_ptr<mshr::Tetrahedron>>(m, "Tetrahedron")
     .def(py::init<dolfin::Point, dolfin::Point, dolfin::Point, dolfin::Point>());
 
-  // Surface3D (deprecated, use CSGCGALDomain3D)
-  py::class_<mshr::Surface3D, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Surface3D>>(m, "Surface3D")
-    .def(py::init<std::string>());
+  // // Surface3D (deprecated, use CSGCGALDomain3D)
+  // py::class_<mshr::Surface3D, mshr::CSGGeometry,
+  // 	     std::shared_ptr<mshr::Surface3D>>(m, "Surface3D")
+  //   .def(py::init<std::string>());
 
   // Ellipsoid
   py::class_<mshr::Ellipsoid, mshr::CSGGeometry,
