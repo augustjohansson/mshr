@@ -77,19 +77,21 @@ std::shared_ptr<dolfin::Mesh> generate_mesh(std::shared_ptr<const CSGGeometry> g
   else if (geometry->dim() == 3)
   {
     // Estimate the bounding circle radius from the geometry
-    const std::pair<dolfin::Point, double> bounding_circle = geometry->estimate_bounding_sphere();
-    const double segment_granularity = 2*bounding_circle.second/resolution;
+    const std::pair<dolfin::Point, double> bounding_sphere = geometry->estimate_bounding_sphere();
+    const double segment_granularity = 2*bounding_sphere.second/resolution;
     // const double cell_size = 2.0*bounding_circle.second/resolution;
 
     std::shared_ptr<CSGCGALDomain3D> domain(new CSGCGALDomain3D(geometry,
 								segment_granularity));
     domain->ensure_meshing_preconditions();
 
+
+    dolfin::cout << "Now  meshing" << dolfin::endl;
     if (backend == "cgal")
     {
       CSGCGALMeshGenerator3D generator;
       generator.parameters["mesh_resolution"] = resolution;
-      return generator.generate(std::move(domain));
+      return generator.generate(domain);
     }
     else if (backend == "tetgen")
     {

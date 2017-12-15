@@ -139,7 +139,50 @@ std::pair<dolfin::Point, double> CSGGeometry::estimate_bounding_sphere(std::size
   }
   else if (dim() == 3)
   {
-    dolfin::cout << "Bounding box: " << aabb.first << " - " << aabb.second << dolfin::endl;
+    const dolfin::Point min = aabb.first;
+    const dolfin::Point max = aabb.second;
+
+    //typedef CGAL::Exact_predicates_exact_constructions_kernel K;
+    typedef CGAL::Cartesian<double>                          K;
+    typedef K::Point_3                                       Point_3;
+    typedef CGAL::Min_sphere_of_spheres_d_traits_3<K, K::FT> MinSphereTraits;
+    typedef CGAL::Min_sphere_of_spheres_d<MinSphereTraits>   Min_sphere;
+    typedef MinSphereTraits::Sphere                          Sphere;
+
+    const std::size_t N = std::size_t(std::sqrt(double(numSamples))+.5);
+    std::vector<Sphere> S;
+    S.reserve(N*N*N);
+
+    const double dX = (max.x()-min.x())/N;
+    const double dY = (max.y()-min.y())/N;
+    const double dZ = (max.z()-min.z())/N;
+    // const double dTheta = 2*DOLFIN_PI/N;
+    for (std::size_t i = 0; i < N; i++)
+    {
+      for (std::size_t j = 0; j < N; j++)
+      {
+	for (std::size_t k = 0; k < N; k++)
+	{
+	  const dolfin::Point p(min.x() + i*dX,
+				min.y() + j*dY,
+				min.z() + k*dZ);
+	  if (inside(p))
+	    S.push_back(Sphere(Point_3(p.x(), p.y(), p.z()), 0.0));
+	}
+      }
+    }
+
+    Min_sphere ms(S.begin(), S.end());
+    CGAL_assertion(ms.is_valid());
+
+    auto it = ms.center_cartesian_begin();
+    const double center_x = CGAL::to_double(*it);
+    it++;
+    const double center_y = CGAL::to_double(*it);
+    const double radius = CGAL::to_double(ms.radius());
+
+    return std::make_pair(dolfin::Point(center_x, center_y),
+			  radius);
 
   }
 
