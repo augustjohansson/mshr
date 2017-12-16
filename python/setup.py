@@ -21,9 +21,10 @@ print(include_dirs)
 
 mshr_ext = Extension('mshr.cpp',
                      ['src/mshr.cpp'],
-                     include_dirs = include_dirs,
-                     library_dirs = [os.path.abspath(os.path.join("..", "build")),],
-                     libraries   = ['mshr',])
+                     include_dirs=include_dirs,
+                     library_dirs=[os.path.abspath(os.path.join("..", "build")),],
+                     libraries=['mshr',],
+                     language='c++11')
 
 
 setup(name             = 'mshr',
