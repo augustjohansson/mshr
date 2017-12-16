@@ -10,7 +10,7 @@ if not os.path.isfile(os.path.join("build", "config.json")) :
     if not os.path.exists("build") :
         os.mkdir("build")
     subprocess.check_call(["cmake", os.getcwd()], cwd=os.path.abspath("build"))
-    
+
 with open(os.path.join("build", "config.json"), 'r') as infile :
     config = json.load(infile)
 
@@ -25,7 +25,7 @@ mshr_ext = Extension('mshr.cpp',
                      library_dirs = [os.path.abspath(os.path.join("..", "build")),],
                      libraries   = ['mshr',])
 
-    
+
 setup(name             = 'mshr',
       version          = '2018.1.0.dev0',
       author           = 'FEniCS Project',
@@ -34,6 +34,6 @@ setup(name             = 'mshr',
       packages         = ["mshr",],
       ext_modules      = [mshr_ext],
       #cmdclass         = {'build_ext' : CMakeBuild},
-      install_requires = ["numpy", "dolfin"]
+      install_requires = ["numpy", "fenics-dolfin"]
       #zip_safe         = False)
       )
