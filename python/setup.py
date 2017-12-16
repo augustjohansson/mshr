@@ -24,6 +24,7 @@ mshr_ext = Extension('mshr.cpp',
                      include_dirs=include_dirs,
                      library_dirs=[os.path.abspath(os.path.join("..", "build")),],
                      libraries=['mshr',],
+                     extra_compile_args=['-std=c++11'],
                      language='c++11')
 
 
