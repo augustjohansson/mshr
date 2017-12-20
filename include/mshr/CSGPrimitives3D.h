@@ -68,7 +68,6 @@ namespace mshr
 
     const dolfin::Point c;
     const double r;
-    const std::size_t _segments;
   };
 
   /// @brief A 3D axis aligned box

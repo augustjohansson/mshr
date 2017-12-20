@@ -33,7 +33,7 @@ CSGPrimitive3D::CSGPrimitive3D()
 // Sphere
 //-----------------------------------------------------------------------------
 Sphere::Sphere(dolfin::Point center, double radius, std::size_t segments)
-  : c(center), r(radius), _segments(segments)
+  : c(center), r(radius)
 {
   if (r < DOLFIN_EPS)
   {

@@ -131,11 +131,13 @@ namespace
   class Build_sphere : public CGAL::Modifier_base<Exact_HalfedgeDS>
   {
   public:
-    Build_sphere(const mshr::Sphere& sphere) : _sphere(sphere) {}
+    Build_sphere(const mshr::Sphere& sphere, double max_edge_length)
+      : _sphere(sphere), _max_edge(max_edge_length) {}
 
     void operator()( Exact_HalfedgeDS& hds )
     {
-      std::vector<dolfin::Point> initial_vertices { dolfin::Point( 0.0, 0.0, 1.0 ),
+      std::vector<dolfin::Point> initial_vertices {
+	  dolfin::Point( 0.0, 0.0, 1.0 ),
           dolfin::Point( 1.0, 0.0, 0.0 ),
           dolfin::Point( 0.0,-1.0, 0.0 ),
           dolfin::Point(-1.0, 0.0, 0.0 ),
@@ -155,11 +157,13 @@ namespace
 
       std::vector<dolfin::Point> vertices;
       std::vector<std::array<std::size_t, 3> > triangles;
-      if (_sphere._segments > 1 )
+      const double edge_length = sqrt(2*_sphere.r*_sphere.r);
+      const int refinements = int((_max_edge+.5)/edge_length);
+      if (refinements > 1)
       {
         refine_triangulation(initial_vertices,
                              initial_triangles,
-                             _sphere._segments,
+                             refinements,
                              vertices,
                              triangles);
       }
@@ -194,11 +198,12 @@ namespace
 
   private:
     const mshr::Sphere& _sphere;
+    const double _max_edge;
   };
   //-----------------------------------------------------------------------------
-  void make_sphere(const mshr::Sphere* s, Exact_Polyhedron_3& P)
+  void make_sphere(const mshr::Sphere* s, Exact_Polyhedron_3& P, double max_edge_length)
   {
-    Build_sphere builder(*s);
+    Build_sphere builder(*s, max_edge_length);
     P.delegate(builder);
     dolfin_assert(P.is_valid());
     dolfin_assert(P.is_closed());
@@ -1026,7 +1031,9 @@ namespace
 
   typedef CGAL::Polyhedron_corefinement<Exact_Polyhedron_3> CGALCSGOperator;
 
-  void convertSubTree(const mshr::CSGGeometry* geometry, Exact_Polyhedron_3& P)
+  void convertSubTree(const mshr::CSGGeometry* geometry,
+		      Exact_Polyhedron_3& P,
+		      double max_edge_length)
   {
     switch (geometry->getType())
     {
@@ -1149,7 +1156,7 @@ namespace
     {
       const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(geometry);
       dolfin_assert(s);
-      make_sphere(s, P);
+      make_sphere(s, P, max_edge_length);
       break;
     }
     case mshr::CSGGeometry::Box :
@@ -1204,7 +1211,7 @@ namespace
     }
 #else
     std::shared_ptr<Nef_polyhedron_3>
-      convertSubTree(const mshr::CSGGeometry *geometry)
+    convertSubTree(const mshr::CSGGeometry *geometry, double max_edge_length)
     {
       switch (geometry->getType())
       {
@@ -1212,8 +1219,8 @@ namespace
       {
         const mshr::CSGUnion* u = dynamic_cast<const mshr::CSGUnion*>(geometry);
         dolfin_assert(u);
-        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
-        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
+        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get(), max_edge_length);
+        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get(), max_edge_length);
         (*g0) += (*g1);
         return g0;
 
@@ -1223,8 +1230,8 @@ namespace
       {
         const mshr::CSGIntersection* u = dynamic_cast<const mshr::CSGIntersection*>(geometry);
         dolfin_assert(u);
-        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
-        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
+        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get(), max_edge_length);
+        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get(), max_edge_length);
         (*g0) *= (*g1);
         return g0;
         break;
@@ -1233,8 +1240,8 @@ namespace
       {
         const mshr::CSGDifference* u = dynamic_cast<const mshr::CSGDifference*>(geometry);
         dolfin_assert(u);
-        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get());
-        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get());
+        std::shared_ptr<Nef_polyhedron_3> g0 = convertSubTree(u->_g0.get(), max_edge_length);
+        std::shared_ptr<Nef_polyhedron_3> g1 = convertSubTree(u->_g1.get(), max_edge_length);
         (*g0) -= (*g1);
         return g0;
         break;
@@ -1243,7 +1250,7 @@ namespace
       {
         const mshr::CSGTranslation* t = dynamic_cast<const mshr::CSGTranslation*>(geometry);
         dolfin_assert(t);
-        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
+        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get(), max_edge_length);
         Aff_transformation_3 translation(CGAL::TRANSLATION, Vector_3(t->t.x(), t->t.y(), t->t.z()));
         g->transform(translation);
         return g;
@@ -1253,7 +1260,7 @@ namespace
       {
         const mshr::CSGScaling* t = dynamic_cast<const mshr::CSGScaling*>(geometry);
         dolfin_assert(t);
-        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
+        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get(), max_edge_length);
         Aff_transformation_3 scaling = get_scaling(*t);
         g->transform(scaling);
         return g;
@@ -1264,7 +1271,7 @@ namespace
         const mshr::CSGRotation* t = dynamic_cast<const mshr::CSGRotation*>(geometry);
         dolfin_assert(t);
 
-        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get());
+        std::shared_ptr<Nef_polyhedron_3> g = convertSubTree(t->g.get(), max_edge_length);
         Aff_transformation_3 rotation = get_rotation(*t);
         g->transform(rotation);
         return g;
@@ -1284,7 +1291,7 @@ namespace
         const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(geometry);
         dolfin_assert(s);
         Exact_Polyhedron_3 P;
-        make_sphere(s, P);
+        make_sphere(s, P, max_edge_length);
         return std::shared_ptr<Nef_polyhedron_3>(new Nef_polyhedron_3(P));
         break;
       }
@@ -1352,7 +1359,7 @@ namespace
 //-----------------------------------------------------------------------------
     void convert(const mshr::CSGGeometry& geometry,
                  Exact_Polyhedron_3 &P,
-		 double segment_granularity)
+		 double max_edge_length)
     {
       // If the tree has only one node, we don't have to convert to Nef
       // polyhedrons for csg manipulations
@@ -1372,7 +1379,7 @@ namespace
         {
           const mshr::Sphere* s = dynamic_cast<const mshr::Sphere*>(&geometry);
           dolfin_assert(s);
-          make_sphere(s, P);
+          make_sphere(s, P, max_edge_length);
           break;
         }
         case mshr::CSGGeometry::Box :
@@ -1434,7 +1441,7 @@ namespace
 #else
         log(dolfin::TRACE, "Convert to nef polyhedron");
         std::shared_ptr<Nef_polyhedron_3> cgal_geometry
-          = convertSubTree(&geometry);
+          = convertSubTree(&geometry, max_edge_length);
         dolfin_assert(cgal_geometry->is_valid());
         dolfin_assert(cgal_geometry->is_simple());
         cgal_geometry->convert_to_polyhedron(P);
