@@ -25,42 +25,42 @@ PYBIND11_MODULE(cpp, m)
 
   // CSGGeometry
   py::class_<mshr::CSGGeometry, dolfin::Variable,
-	     std::shared_ptr<mshr::CSGGeometry>> (m, "CSGGeometry")
+             std::shared_ptr<mshr::CSGGeometry>> (m, "CSGGeometry")
     .def("dim", &mshr::CSGGeometry::dim)
     .def("set_subdomain",
-	 static_cast<void(mshr::CSGGeometry::*)(std::size_t i,
-						std::shared_ptr<mshr::CSGGeometry> s)>(&mshr::CSGGeometry::set_subdomain))
+         static_cast<void(mshr::CSGGeometry::*)(std::size_t i,
+                                                std::shared_ptr<mshr::CSGGeometry> s)>(&mshr::CSGGeometry::set_subdomain))
     .def("has_subdomains", &mshr::CSGGeometry::has_subdomains)
     .def("inside", static_cast<bool (mshr::CSGGeometry::*)(dolfin::Point) const>(&mshr::CSGGeometry::inside))
     .def("__mul__",
-	 static_cast<std::shared_ptr<mshr::CSGIntersection>(*)(std::shared_ptr<mshr::CSGGeometry>,
-							       std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator*),
-	 py::is_operator())
+         static_cast<std::shared_ptr<mshr::CSGIntersection>(*)(std::shared_ptr<mshr::CSGGeometry>,
+                                                               std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator*),
+         py::is_operator())
 
     .def("__mul__",
-	 static_cast<std::shared_ptr<mshr::CSGScaling>(*)(std::shared_ptr<mshr::CSGGeometry>,
-							  double)>(&mshr::operator*),
-	 py::is_operator())
+         static_cast<std::shared_ptr<mshr::CSGScaling>(*)(std::shared_ptr<mshr::CSGGeometry>,
+                                                          double)>(&mshr::operator*),
+         py::is_operator())
 
     .def("__add__",
          static_cast<std::shared_ptr<mshr::CSGUnion>(*)(std::shared_ptr<mshr::CSGGeometry>,
                                                         std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator+),
-	 py::is_operator())
+         py::is_operator())
 
     .def("__sub__",
-	 static_cast<std::shared_ptr<mshr::CSGDifference>(*)(std::shared_ptr<mshr::CSGGeometry>,
-							     std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator-),
-	 py::is_operator());
+         static_cast<std::shared_ptr<mshr::CSGDifference>(*)(std::shared_ptr<mshr::CSGGeometry>,
+                                                             std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator-),
+         py::is_operator());
 
 
   py::class_<mshr::CSGUnion, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::CSGUnion>>(m, "CSGUnion");
+             std::shared_ptr<mshr::CSGUnion>>(m, "CSGUnion");
 
   py::class_<mshr::CSGIntersection, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::CSGIntersection>>(m, "CSGIntersection");
+             std::shared_ptr<mshr::CSGIntersection>>(m, "CSGIntersection");
 
   py::class_<mshr::CSGDifference, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::CSGDifference>>(m, "CSGDifference");
+             std::shared_ptr<mshr::CSGDifference>>(m, "CSGDifference");
 
   py::class_<mshr::CSGScaling, mshr::CSGGeometry,
              std::shared_ptr<mshr::CSGScaling>>(m, "CSGScaling")
@@ -81,85 +81,85 @@ PYBIND11_MODULE(cpp, m)
   py::class_<mshr::Circle, mshr::CSGGeometry,
     std::shared_ptr<mshr::Circle>>(m, "Circle")
     .def(py::init<dolfin::Point, double, std::size_t>(),
-	 py::arg("c"), py::arg("r"), py::arg("segments")=0)
+         py::arg("c"), py::arg("r"), py::arg("segments")=0)
     .def("center", &mshr::Circle::center)
     .def("radius", &mshr::Circle::radius);
 
   // Ellipse
   py::class_<mshr::Ellipse, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Ellipse>>(m, "Ellipse")
+             std::shared_ptr<mshr::Ellipse>>(m, "Ellipse")
     .def(py::init<dolfin::Point, double, double, std::size_t>(),
-	 py::arg("c"), py::arg("a"), py::arg("b"), py::arg("segments")=0)
+         py::arg("c"), py::arg("a"), py::arg("b"), py::arg("segments")=0)
     .def("center", &mshr::Ellipse::center)
     .def("a", &mshr::Ellipse::a)
     .def("b", &mshr::Ellipse::b);
 
   // Rectangle
   py::class_<mshr::Rectangle, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Rectangle>> (m, "Rectangle")
+             std::shared_ptr<mshr::Rectangle>> (m, "Rectangle")
     .def(py::init<dolfin::Point, dolfin::Point>())
     .def("first_corner", &mshr::Rectangle::first_corner)
     .def("second_corne", &mshr::Rectangle::second_corner);
 
   // Polygon
   py::class_<mshr::Polygon, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Polygon>>(m, "Polygon")
+             std::shared_ptr<mshr::Polygon>>(m, "Polygon")
     .def(py::init<std::vector<dolfin::Point>&>())
     .def("ccw", &mshr::Polygon::ccw)
     .def("vertices", &mshr::Polygon::vertices);
 
   // Sphere
   py::class_<mshr::Sphere, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Sphere>>(m, "Sphere")
+             std::shared_ptr<mshr::Sphere>>(m, "Sphere")
     .def(py::init<dolfin::Point, double, std::size_t>(),
-	 py::arg("center"), py::arg("radius"), py::arg("segments")=10);
+         py::arg("center"), py::arg("radius"), py::arg("segments")=10);
 
   // Box
   py::class_<mshr::Box, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Box>>(m, "Box")
+             std::shared_ptr<mshr::Box>>(m, "Box")
     .def(py::init<dolfin::Point, dolfin::Point>());
 
   // Cylinder
   py::class_<mshr::Cylinder, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Cylinder>>(m, "Cylinder")
+             std::shared_ptr<mshr::Cylinder>>(m, "Cylinder")
     .def(py::init<dolfin::Point, dolfin::Point, double, double, std::size_t>(),
-	 py::arg("top"),
-	 py::arg("bottom"),
-	 py::arg("top_radius"),
-	 py::arg("bottom_radius"),
-	 py::arg("segments")=32);
+         py::arg("top"),
+         py::arg("bottom"),
+         py::arg("top_radius"),
+         py::arg("bottom_radius"),
+         py::arg("segments")=32);
 
   // Cone
   py::class_<mshr::Cone, mshr::Cylinder,
-	     std::shared_ptr<mshr::Cone>>(m, "Cone")
+             std::shared_ptr<mshr::Cone>>(m, "Cone")
     .def(py::init<dolfin::Point, dolfin::Point, double, std::size_t>(),
-	 py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=32);
+         py::arg("top"), py::arg("bottom"), py::arg("r"), py::arg("segments")=32);
 
   // Tetrahedron
   py::class_<mshr::Tetrahedron, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Tetrahedron>>(m, "Tetrahedron")
+             std::shared_ptr<mshr::Tetrahedron>>(m, "Tetrahedron")
     .def(py::init<dolfin::Point, dolfin::Point, dolfin::Point, dolfin::Point>());
 
   // Surface3D (deprecated, use CSGCGALDomain3D)
   py::class_<mshr::Surface3D, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Surface3D>>(m, "Surface3D")
+             std::shared_ptr<mshr::Surface3D>>(m, "Surface3D")
     .def(py::init<std::string>());
 
   // Ellipsoid
   py::class_<mshr::Ellipsoid, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Ellipsoid>>(m, "Ellipsoid")
+             std::shared_ptr<mshr::Ellipsoid>>(m, "Ellipsoid")
     .def(py::init<dolfin::Point, double, double, double, std::size_t>(),
          py::arg("center"),
          py::arg("a"), py::arg("b"), py::arg("c"), py::arg("segments")=15);
 
   // Extrude2D
   py::class_<mshr::Extrude2D, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::Extrude2D>>(m, "Extrude2D")
+             std::shared_ptr<mshr::Extrude2D>>(m, "Extrude2D")
     .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>());
 
   // CSGCGALDomain3D
   py::class_<mshr::CSGCGALDomain3D, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::CSGCGALDomain3D>>(m, "CSGCGALDomain3D")
+             std::shared_ptr<mshr::CSGCGALDomain3D>>(m, "CSGCGALDomain3D")
     .def(py::init<std::shared_ptr<const mshr::CSGGeometry>>())
     .def("num_vertices", &mshr::CSGCGALDomain3D::num_vertices)
     .def("num_facets", &mshr::CSGCGALDomain3D::num_facets)
