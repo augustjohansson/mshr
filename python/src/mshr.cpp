@@ -72,7 +72,9 @@ PYBIND11_MODULE(cpp, m)
 
   py::class_<mshr::CSGRotation, mshr::CSGGeometry,
              std::shared_ptr<mshr::CSGRotation>>(m, "CSGRotation")
-    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point, double>());
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point, double>())
+   .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>());
+
 
 
   // Circle
