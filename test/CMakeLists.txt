@@ -44,10 +44,11 @@ set_property(TEST "Python-CSGOperators" PROPERTY
 )
 
 ############# Test the fuzzy point map ########################################################
-add_test("Python-FuzzyPointMap" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-fuzzypointmap.py")
-set_property(TEST "Python-FuzzyPointMap" PROPERTY
-    ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
-)
+# This test is disabled since the Surface3D class is about to be removed.
+#add_test("Python-FuzzyPointMap" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-fuzzypointmap.py")
+#set_property(TEST "Python-FuzzyPointMap" PROPERTY
+#    ENVIRONMENT "PYTHONPATH=${PYTHON_ENVIR}"
+#)
 
 ############# Test the mesh generation ########################################################
 add_test("Python-MeshGeneration" "${PYTHON_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/test/test-mesh-generation.py")
