@@ -15,11 +15,10 @@
 # You should have received a copy of the GNU General Public License
 # along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
-from __future__ import print_function
 import dolfin
 from mshr import *
 
-dolfin.set_log_level(dolfin.TRACE)
+#dolfin.set_log_level(dolfin.TRACE)
 
 # Define 2D geometry
 domain =   Rectangle(dolfin.Point(0., 0.), dolfin.Point(5., 5.)) \
