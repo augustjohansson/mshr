@@ -13,6 +13,7 @@
 #include <mshr/CSGCGALMeshGenerator3D.h>
 #include <mshr/CSGCGALMeshGenerator2D.h>
 #include <mshr/TetgenMeshGenerator3D.h>
+#include <mshr/Meshes.h>
 
 namespace py = pybind11;
 
@@ -166,6 +167,9 @@ PYBIND11_MODULE(cpp, m)
   py::class_<mshr::CSGGeometries>(m, "CSGGeometries")
     .def_static("lego", &mshr::CSGGeometries::lego)
     .def_static("propeller", &mshr::CSGGeometries::propeller);
+
+  py::class_<mshr::UnitSphereMesh>(m, "UnitSphereMesh")
+    .def(py::init<std::size_t>());
 
   py::class_<mshr::CSGCGALMeshGenerator3D, dolfin::Variable,
 	     std::shared_ptr<mshr::CSGCGALMeshGenerator3D>>(m, "CSGCGALMeshGenerator3D")
