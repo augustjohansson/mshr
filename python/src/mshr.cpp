@@ -62,7 +62,17 @@ PYBIND11_MODULE(cpp, m)
 	     std::shared_ptr<mshr::CSGDifference>>(m, "CSGDifference");
 
   py::class_<mshr::CSGScaling, mshr::CSGGeometry,
-	     std::shared_ptr<mshr::CSGScaling>>(m, "CSGScaling");
+             std::shared_ptr<mshr::CSGScaling>>(m, "CSGScaling")
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, double>());
+
+  py::class_<mshr::CSGTranslation, mshr::CSGGeometry,
+             std::shared_ptr<mshr::CSGTranslation>>(m, "CSGTranslation")
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point>());
+
+  py::class_<mshr::CSGRotation, mshr::CSGGeometry,
+             std::shared_ptr<mshr::CSGRotation>>(m, "CSGRotation")
+    .def(py::init<std::shared_ptr<mshr::CSGGeometry>, dolfin::Point, double>());
+
 
   // Circle
   py::class_<mshr::Circle, mshr::CSGGeometry,
@@ -136,8 +146,8 @@ PYBIND11_MODULE(cpp, m)
   py::class_<mshr::Ellipsoid, mshr::CSGGeometry,
 	     std::shared_ptr<mshr::Ellipsoid>>(m, "Ellipsoid")
     .def(py::init<dolfin::Point, double, double, double, std::size_t>(),
-	 py::arg("center"),
-	 py::arg("a"), py::arg("b"), py::arg("c"), py::arg("segments")=0);
+         py::arg("center"),
+         py::arg("a"), py::arg("b"), py::arg("c"), py::arg("segments")=15);
 
   // Extrude2D
   py::class_<mshr::Extrude2D, mshr::CSGGeometry,
