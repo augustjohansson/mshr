@@ -31,6 +31,7 @@ PYBIND11_MODULE(cpp, m)
 	 static_cast<void(mshr::CSGGeometry::*)(std::size_t i,
 						std::shared_ptr<mshr::CSGGeometry> s)>(&mshr::CSGGeometry::set_subdomain))
     .def("has_subdomains", &mshr::CSGGeometry::has_subdomains)
+    .def("inside", static_cast<bool (mshr::CSGGeometry::*)(dolfin::Point) const>(&mshr::CSGGeometry::inside))
     .def("__mul__",
 	 static_cast<std::shared_ptr<mshr::CSGIntersection>(*)(std::shared_ptr<mshr::CSGGeometry>,
 							       std::shared_ptr<mshr::CSGGeometry>)>(&mshr::operator*),
@@ -166,6 +167,7 @@ PYBIND11_MODULE(cpp, m)
     .def("edge_length_minmax", &mshr::CSGCGALDomain3D::edge_length_range)
     .def("num_short_edges", &mshr::CSGCGALDomain3D::num_short_edges)
     .def("volume", &mshr::CSGCGALDomain3D::volume)
+    .def("ensure_meshing_preconditions", &mshr::CSGCGALDomain3D::ensure_meshing_preconditions)
     .def("is_selfintersecting", &mshr::CSGCGALDomain3D::is_selfintersecting)
     .def("remove_selfintersectione", &mshr::CSGCGALDomain3D::remove_selfintersections)
     .def("save", &mshr::CSGCGALDomain3D::save)
