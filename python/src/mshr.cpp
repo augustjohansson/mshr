@@ -1,5 +1,6 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/operators.h>
+#include <pybind11/stl.h>
 
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGPrimitives2D.h>
