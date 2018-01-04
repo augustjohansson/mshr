@@ -22,7 +22,7 @@
 # time" and applies it when running the test. Changing PYTHONPATH
 # later will not have effect. Not sure how to add tp PYTHONPATH at
 # runtime.
-set(PYTHON_ENVIR "${CMAKE_BINARY_DIR}/swig:$ENV{PYTHONPATH};DOLFIN_NOPLOT=True")
+set(PYTHON_ENVIR "$ENV{PYTHONPATH};DOLFIN_NOPLOT=True")
 
 
 ############# A python program that just imports dolfin and mshr ##############################

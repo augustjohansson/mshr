@@ -11,9 +11,6 @@ if (NOT MSHR_VERSION_RELEASE)
   set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
 
-
-option(ENABLE_SWIG_BINDINGS "Build python bindings with swig. (To be replaced with pybind11 bindings)" ON)
-
 # Borrow some cmake modules from cgal
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
 
@@ -116,11 +113,6 @@ target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
 			    tet
                             ${DOLFIN_LIBRARIES}
                      )
-
-# Build the python bindings using swig
-if (ENABLE_SWIG_BINDINGS)
-  add_subdirectory(swig)
-endif()
 
 # Fix CGAL's random generator (usefull to reproduce bugs)
 option(INIT_CGAL_RANDOM "Use fixed seed for CGAL's pseudo random generator" OFF)
