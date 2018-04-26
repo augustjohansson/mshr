@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.5.0)
 
+
+# This script is used solely for getting the paths to the dependencies
+# of the bindings (ie. pybind11, dolfin and mshr).
+# This is written to a json file which is read from setup.py.
+
 PROJECT(mshr_pybind11_config)
 
 
@@ -17,6 +22,8 @@ find_package(pybind11 CONFIG HINTS ${PYBIND11_DIR} ${PYBIND11_ROOT}
 
 
 find_package(DOLFIN)
+
+find_package(mshr)
 
 configure_file("config.json.in" "config.json")
 

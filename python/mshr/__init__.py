@@ -40,8 +40,11 @@ from .cpp import CSGIntersection
 from .cpp import CSGDifference
 from .cpp import CSGUnion
 from .cpp import CSGScaling
+from .cpp import CSGTranslation
+from .cpp import CSGRotation
 
 from .cpp import CSGGeometries
+from .cpp import UnitSphereMesh
 
 from .cpp import CSGCGALMeshGenerator3D
 from .cpp import TetgenMeshGenerator3D

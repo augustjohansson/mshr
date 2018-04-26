@@ -2,17 +2,14 @@
 cmake_minimum_required(VERSION 3.5)
 
 project( MSHR )
-set(MSHR_VERSION_RELEASE 1)
-set(MSHR_VERSION_MAJOR "2017")
-set(MSHR_VERSION_MINOR "2")
+set(MSHR_VERSION_RELEASE 0)
+set(MSHR_VERSION_MAJOR "2018")
+set(MSHR_VERSION_MINOR "1")
 set(MSHR_VERSION_MICRO "0")
 set(MSHR_VERSION "${MSHR_VERSION_MAJOR}.${MSHR_VERSION_MINOR}.${MSHR_VERSION_MICRO}")
 if (NOT MSHR_VERSION_RELEASE)
   set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
-
-
-option(ENABLE_SWIG_BINDINGS "Build python bindings with swig. (To be replaced with pybind11 bindings)" ON)
 
 # Borrow some cmake modules from cgal
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
@@ -77,13 +74,7 @@ include(${DOLFIN_USE_FILE})
 set(INSTALL_LIB_DIR lib CACHE PATH "Installation directory for libraries")
 set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
 set(INSTALL_INCLUDE_DIR include CACHE PATH "Installation directory for header files")
-
-
-if(WIN32 AND NOT CYGWIN)
-  set(INSTALL_CMAKE_DIR CMake)
-else()
-  set(INSTALL_CMAKE_DIR lib/CMake/mshr)
-endif()
+set(SHARE_DIR "share/mshr" CACHE PATH "Shared data installation directory.")
 
 # Make relative paths absolute (needed later on)
 foreach(p LIB BIN INCLUDE CMAKE)
@@ -122,11 +113,6 @@ target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
 			    tet
                             ${DOLFIN_LIBRARIES}
                      )
-
-# Build the python bindings using swig
-if (ENABLE_SWIG_BINDINGS)
-  add_subdirectory(swig)
-endif()
 
 # Fix CGAL's random generator (usefull to reproduce bugs)
 option(INIT_CGAL_RANDOM "Use fixed seed for CGAL's pseudo random generator" OFF)
@@ -192,25 +178,26 @@ set(CONF_CXX_FLAGS "${DOLFIN_CXX_FLAGS}")
 
 # for the build tree
 set(CONF_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/include")
-set(CONF_LIBRARIES_DIRS "${PROJECT_BINARY_DIR}/lib")
+set(CONF_LIBRARIES_DIRS "${PROJECT_BINARY_DIR}")
 
+configure_file(mshrConfig.cmake.in "${PROJECT_BINARY_DIR}/mshrConfig.cmake" @ONLY)
 configure_file(mshr-config.cmake.in "${PROJECT_BINARY_DIR}/mshr-config.cmake" @ONLY)
-file(COPY use-mshr.cmake DESTINATION "${PROJECT_BINARY_DIR}/")
-
-
 
 # ... and for the install tree
 set(CONF_INCLUDE_DIRS "${INSTALL_INCLUDE_DIR}")
 set(CONF_LIBRARIES_DIRS "${INSTALL_LIB_DIR}")
+configure_file(mshrConfig.cmake.in
+  "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshrConfig.cmake" @ONLY)
 configure_file(mshr-config.cmake.in
   "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" @ONLY)
 
 # Install the FooBarConfig.cmake and FooBarConfigVersion.cmake
-install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
-install(FILES "use-mshr.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
+install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshrConfig.cmake" DESTINATION "${SHARE_DIR}/cmake" COMPONENT dev)
+install(FILES "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/mshr-config.cmake" DESTINATION "${SHARE_DIR}/cmake" COMPONENT dev)
+#install(FILES "Use-mshr.cmake" DESTINATION "${INSTALL_CMAKE_DIR}" COMPONENT dev)
 
 
-# install python module
+
 
 
 option(ENABLE_TESTS "Enable testing" OFF)
