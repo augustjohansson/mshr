@@ -29,7 +29,7 @@ mshr_ext = Extension('mshr.cpp',
 
 
 setup(name             = 'mshr',
-      version          = '2018.1.0.dev0',
+      version          = '2018.1.0',
       author           = 'FEniCS Project',
       description      = 'mshr python interface (via pybind11)',
       long_description = '',

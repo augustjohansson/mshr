@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.5)
 
 project( MSHR )
-set(MSHR_VERSION_RELEASE 0)
+set(MSHR_VERSION_RELEASE 1)
 set(MSHR_VERSION_MAJOR "2018")
 set(MSHR_VERSION_MINOR "1")
 set(MSHR_VERSION_MICRO "0")
