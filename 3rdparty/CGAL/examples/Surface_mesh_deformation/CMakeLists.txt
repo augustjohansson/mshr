@@ -2,7 +2,7 @@
 # This is the CMake script for compiling a CGAL application.
 
 
-project( Surface_mesh_deformation_ )
+project( Surface_mesh_deformation_Examples )
 
 cmake_minimum_required(VERSION 2.8.11)
 
@@ -33,7 +33,7 @@ if ( CGAL_FOUND )
     if ( OpenMesh_FOUND )
     include( UseOpenMesh )
       create_single_source_cgal_program( "all_roi_assign_example_with_OpenMesh.cpp" )
-      target_link_libraries( all_roi_assign_example_with_OpenMesh ${OPENMESH_LIBRARIES} )
+      target_link_libraries( all_roi_assign_example_with_OpenMesh PRIVATE ${OPENMESH_LIBRARIES} )
     else()
       message(STATUS "Example that use OpenMesh will not be compiled.")
     endif()

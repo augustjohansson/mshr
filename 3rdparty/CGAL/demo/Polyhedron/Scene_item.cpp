@@ -8,7 +8,7 @@
 const QColor CGAL::Three::Scene_item::defaultColor = QColor(100, 100, 255);
 
 CGAL::Three::Scene_item::Scene_item(int buffers_size, int vaos_size)
-  : name_("unamed"),
+  : name_("unnamed"),
     color_(defaultColor),
     visible_(true),
     are_buffers_filled(false),
@@ -18,6 +18,8 @@ CGAL::Three::Scene_item::Scene_item(int buffers_size, int vaos_size)
     vaosSize(vaos_size),
     vaos(vaos_size)
 {
+
+  QGLViewer::QGLViewerPool().first()->makeCurrent();
   is_bbox_computed = false;
   is_diag_bbox_computed = false;
   for(int i=0; i<vaosSize; i++)
@@ -65,6 +67,8 @@ QString modeName(RenderingMode mode) {
     {
     case Points:
         return QObject::tr("points");
+    case ShadedPoints:
+        return QObject::tr("shaded points");
     case Wireframe:
         return QObject::tr("wire");
     case Flat:
@@ -75,8 +79,6 @@ QString modeName(RenderingMode mode) {
         return QObject::tr("Gouraud");
     case PointsPlusNormals:
         return QObject::tr("pts+normals");
-    case Splatting:
-        return QObject::tr("splats");
     default:
         Q_ASSERT(false);
         return QObject::tr("unknown");
@@ -88,6 +90,8 @@ const char* slotName(RenderingMode mode) {
     {
     case Points:
         return SLOT(setPointsMode());
+    case ShadedPoints:
+      return SLOT(setShadedPointsMode());
     case Wireframe:
         return SLOT(setWireframeMode());
     case Flat:
@@ -98,8 +102,6 @@ const char* slotName(RenderingMode mode) {
         return SLOT(setGouraudMode());
     case PointsPlusNormals:
         return SLOT(setPointsPlusNormalsMode());
-    case Splatting:
-        return SLOT(setSplattingMode());
     default:
         Q_ASSERT(false);
         return "";
@@ -119,10 +121,6 @@ QMenu* CGAL::Three::Scene_item::contextMenu()
     }
 
     defaultContextMenu = new QMenu(name());
-    // defaultContextMenu->addAction(name());
-    // defaultContextMenu->addSeparator();
-    // QMenu* modeMenu = new QMenu(QObject::tr("Rendering mode"),
-    //                             defaultContextMenu);
     for(unsigned int mode = 0; mode < NumberOfRenderingMode;
         ++mode)
     {
@@ -132,8 +130,8 @@ QMenu* CGAL::Three::Scene_item::contextMenu()
                                       .arg(mName),
                                       this,
                                       slotName(RenderingMode(mode)));
+        defaultContextMenu->actions().last()->setProperty("is_groupable", true);
     }
-    // defaultContextMenu->addAction(modeMenu->menuAction());
     return defaultContextMenu;
 }
 
@@ -156,6 +154,8 @@ void CGAL::Three::Scene_item::selection_changed(bool) {}
 void CGAL::Three::Scene_item::setVisible(bool b)
 {
   visible_ = b;
+  if(b)
+    itemVisibilityChanged();
 }
 
 
@@ -217,17 +217,7 @@ QString CGAL::Three::Scene_item::computeStats(int )
   return QString();
 }
 
-void CGAL::Three::Scene_item::printPrimitiveId(QPoint, CGAL::Three::Viewer_interface*)
-{
-}
-
-void CGAL::Three::Scene_item::printPrimitiveIds(CGAL::Three::Viewer_interface*)const
-{
-}
-bool CGAL::Three::Scene_item::testDisplayId(double, double, double, CGAL::Three::Viewer_interface*)
-{
-    return false;
-}
+#include <CGAL/double.h>
 
 void CGAL::Three::Scene_item::compute_diag_bbox()const
 {
