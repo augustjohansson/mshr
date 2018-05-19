@@ -219,7 +219,7 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
   // The position property map can be omitted here as we use iterators over Point_3 elements.
   log(dolfin::TRACE, "Construct implicit function");
   Poisson_reconstruction_function function(points.begin(), points.end(),
-                                           CGAL::make_normal_of_point_with_normal_pmap(PointList::value_type()) );
+                                           CGAL::make_normal_of_point_with_normal_map(PointList::value_type()) );
   log(dolfin::TRACE, "Compute Poisson indicator function");
   // Computes the Poisson indicator function f()
   // at each vertex of the triangulation.
