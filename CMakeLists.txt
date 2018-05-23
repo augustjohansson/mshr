@@ -61,6 +61,12 @@ include_directories("${MPFR_INCLUDE_DIR}")
 find_package(Eigen3 REQUIRED)
 include_directories("${EIGEN3_INCLUDE_DIR}")
 
+# use CGAL in header-only mode
+option (CGAL_HEADER_ONLY "Use CGAL in header-only mode" ON)
+if (CGAL_HEADER_ONLY)
+  add_definitions( -DCGAL_HEADER_ONLY )
+endif()
+
 add_subdirectory(3rdparty)
 #include_directories(BEFORE ${CGAL_INCLUDE_DIR})
 include_directories(BEFORE ${EXTERNAL_INCLUDE_DIRS})
