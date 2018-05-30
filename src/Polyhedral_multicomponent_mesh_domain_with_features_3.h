@@ -107,7 +107,14 @@ Construct_initial_points::operator()(OutputIterator pts, const int n) const
   typedef typename Polyhedron::Point_3 Point_3;
   typedef typename Polyhedron::Vertex_const_handle Vertex_const_handle;
 
-  const Polyhedron& P  = r_domain_.polyhedron();
+  const std::vector<Polyhedron>& poly_ = r_domain_.polyhedra();
+  if (poly_.size() != 1)
+  {
+    dolfin::dolfin_error("Polyhedral_multicomponent_mesh_domain_with_features_3.h",
+			 "Accessing polyhedra for domain",
+			 "Unexpected number of polyhedrons! (%f)", poly_.size());
+  }
+  const Polyhedron& P  = poly_[0];
   std::list<Vertex_const_handle> components;
   mshr::PolyhedronUtils::get_disconnected_components(P, std::back_inserter(components));
 

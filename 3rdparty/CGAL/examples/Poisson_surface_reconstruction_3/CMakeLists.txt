@@ -1,6 +1,6 @@
 # This is the CMake script for compiling this folder.
 
-project( Poisson_surface_reconstruction_3_example )
+project( Poisson_surface_reconstruction_3_Examples )
 
 cmake_minimum_required(VERSION 2.8.11)
 
@@ -35,6 +35,7 @@ if ( CGAL_FOUND )
     # Executables that require Eigen 3
     create_single_source_cgal_program( "poisson_reconstruction_example.cpp" )
     create_single_source_cgal_program( "poisson_reconstruction.cpp" )
+    create_single_source_cgal_program( "poisson_reconstruction_function.cpp" )
   else()
     message(STATUS "NOTICE: The examples need Eigen 3.1 (or greater) will not be compiled.")
   endif()

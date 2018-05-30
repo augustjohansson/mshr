@@ -15,7 +15,6 @@
 // You should have received a copy of the GNU General Public License
 // along with mshr.  If not, see <http://www.gnu.org/licenses/>.
 
-#define CGAL_HEADER_ONLY 1
 #include <mshr/CSGCGALDomain3D.h>
 #include <mshr/CSGGeometry.h>
 #include <mshr/CSGOperators.h>
