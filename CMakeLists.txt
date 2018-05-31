@@ -27,6 +27,14 @@ else()
   set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
 endif()
 
+# Add cmake directory to module path
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+
+option(USE_SYSTEM_TETGEN "Do not build tetgen, but use an existing build instead." OFF)
+if (USE_SYSTEM_TETGEN)
+  find_package(TetGen)
+endif()
+
 # Helper macro for testing if particular value is contained in list
 # Taken from http://www.cmake.org/Wiki/CMakeMacroListOperations#LIST_CONTAINS
 MACRO(LIST_CONTAINS var value)

@@ -69,7 +69,9 @@ if (NOT USE_SYSTEM_CGAL)
   #     IMPORTED_LOCATION ${CGAL_INSTALL_DIR}/lib/libCGAL_Core.a)
 endif()
 
-add_subdirectory( tetgen1.5.0 )
+if (NOT USE_SYSTEM_TETGEN)
+  add_subdirectory( tetgen1.5.0 )
+endif()
 
 set(EXTERNAL_INCLUDE_DIRS "${CGAL_INSTALL_DIR}/include;${TETGEN_INCLUDE_DIR}" PARENT_SCOPE)
 set(EXTERNAL_LIBS "tet" PARENT_SCOPE)
