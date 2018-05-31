@@ -14,10 +14,7 @@ endif()
 # CGAL setup
 option(USE_SYSTEM_CGAL "Do not build CGAL, but use an existing build instead." OFF)
 if (USE_SYSTEM_CGAL)
-  find_package(CGAL CONFIG REQUIRED)
-  if ("${CGAL_VERSION}" VERSION_LESS "4.12")
-    message(FATAL_ERROR "CGAL version 4.12 required - found version ${CGAL_VERSION}")
-  endif()
+  find_package(CGAL 4.12 CONFIG REQUIRED)
 endif()
 
 # Borrow some cmake modules from cgal
