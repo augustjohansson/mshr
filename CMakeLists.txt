@@ -11,8 +11,21 @@ if (NOT MSHR_VERSION_RELEASE)
   set(MSHR_VERSION "${MSHR_VERSION}.dev0")
 endif()
 
+# CGAL setup
+option(USE_SYSTEM_CGAL "Do not build CGAL, but use an existing build instead." OFF)
+if (USE_SYSTEM_CGAL)
+  find_package(CGAL CONFIG REQUIRED)
+  if ("${CGAL_VERSION}" VERSION_LESS "4.12")
+    message(FATAL_ERROR "CGAL version 4.12 required - found version ${CGAL_VERSION}")
+  endif()
+endif()
+
 # Borrow some cmake modules from cgal
-set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
+if (USE_SYSTEM_CGAL)
+  set(CMAKE_MODULE_PATH "${CGAL_MODULES_DIR}")
+else()
+  set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/3rdparty/CGAL/cmake/modules")
+endif()
 
 # Helper macro for testing if particular value is contained in list
 # Taken from http://www.cmake.org/Wiki/CMakeMacroListOperations#LIST_CONTAINS
@@ -97,7 +110,9 @@ include_directories( BEFORE include )
 file( GLOB_RECURSE SOURCES src/*.cpp )
 
 add_library(mshr SHARED ${SOURCES})
-add_dependencies( mshr CGAL )
+if (NOT USE_SYSTEM_CGAL)
+  add_dependencies( mshr CGAL )
+endif()
 
 # Append the library version information to the library target properties
 option(MSHR_WITH_LIBRARY_VERSION "Build with library version information." ON)
