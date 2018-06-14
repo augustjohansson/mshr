@@ -31,7 +31,6 @@
 #include <thread>
 #include <memory>
 
-#define CGAL_HEADER_ONLY 1
 #define CGAL_NO_DEPRECATED_CODE
 #define CGAL_MESH_3_NO_DEPRECATED_SURFACE_INDEX
 #define CGAL_MESH_3_NO_DEPRECATED_C3T3_ITERATORS

@@ -21,8 +21,9 @@
 #include <limits>
 #include <fstream>
 
-#define CGAL_HEADER_ONLY 1
+#ifndef CGAL_HEADER_ONLY
 #include <CGAL/compiler_config.h>
+#endif
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
 #include <CGAL/Triangulation_vertex_base_with_info_2.h>
 #include <CGAL/Constrained_Delaunay_triangulation_2.h>

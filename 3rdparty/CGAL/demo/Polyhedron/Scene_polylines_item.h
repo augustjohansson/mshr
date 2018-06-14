@@ -25,6 +25,16 @@ public:
 
     Scene_polylines_item();
     virtual ~Scene_polylines_item();
+    enum STATS {
+      NB_VERTICES = 0,
+      NB_EDGES,
+      MIN_LENGTH,
+      MAX_LENGTH,
+      MEAN_LENGTH
+    };
+    bool has_stats()const {return true;}
+    QString computeStats(int type);
+    CGAL::Three::Scene_item::Header_data header() const;
 
     bool isFinite() const { return true; }
     bool isEmpty() const;
@@ -53,6 +63,8 @@ public:
 
 
     void smooth(std::vector<Point_3>& polyline);
+    //When selecting a polylineitem, we don't want to select its children, so we can still apply Operations to it
+    QList<Scene_item*> getChildrenForSelection() const { return QList<Scene_item*>(); }
 
 public Q_SLOTS:
     virtual void invalidateOpenGLBuffers();

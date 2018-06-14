@@ -1,35 +1,15 @@
-diff --git a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h b/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
-index 3731b02..53e3edf 100644
---- a/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
-+++ b/3rdparty/CGAL/include/CGAL/Polyhedral_mesh_domain_with_features_3.h
-@@ -74,10 +74,10 @@ class Polyhedral_mesh_domain_with_features_3
-     Polyhedral_mesh_domain_3<
-            Polyhedron_, IGT_, TriangleAccessor,
-	           Use_patch_id_tag, Use_exact_intersection_construction_tag > > Base;
-		   -
-		   -  typedef Polyhedron_ Polyhedron;
-		   -
-		   +
-		    public:
-		    +  typedef Polyhedron_ Polyhedron;
-		    +
-		       // Index types
-		          typedef typename Base::Index                Index;
-			     typedef typename Base::Corner_index         Corner_index;
-			     @@ -170,6 +170,16 @@ private:
-			        std::vector<Polyhedron> poly_;
-				   bool borders_detected_;
-
-+public:
-+  const Polyhedron& polyhedron() const
-+  {
-+    if (poly_.size() != 1)
-+    {
-+      std::err << "Unexpected number of polyhedrons! " << poly_.size() << std::endl;
-+      return poly_[0];
-+    }
-+  }
-+
- private:
-    // Disabled copy constructor & assignment operator
-       typedef Polyhedral_mesh_domain_with_features_3 Self;
+diff --git a/3rdparty/CGAL/CMakeLists.txt b/3rdparty/CGAL/CMakeLists.txt
+index d5173fd..0ae9026 100644
+--- a/3rdparty/CGAL/CMakeLists.txt
++++ b/3rdparty/CGAL/CMakeLists.txt
+@@ -890,7 +890,9 @@ foreach (dir ${CGAL_CONFIGURED_PACKAGES})
+     install(DIRECTORY ${dir}/include/CGAL              DESTINATION ${CGAL_INSTALL_INC_DIR} PATTERN ".svn" EXCLUDE)
+   endif()
+ endforeach()
+-install(DIRECTORY ${CMAKE_BINARY_DIR}/include/CGAL     DESTINATION ${CGAL_INSTALL_INC_DIR} PATTERN ".svn" EXCLUDE)
++if(EXISTS ${CMAKE_BINARY_DIR}/include/CGAL)
++  install(DIRECTORY ${CMAKE_BINARY_DIR}/include/CGAL     DESTINATION ${CGAL_INSTALL_INC_DIR} PATTERN ".svn" EXCLUDE)
++endif()
+ 
+ file(GLOB scripts "scripts/*")
+ list(SORT scripts)

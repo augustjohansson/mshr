@@ -20,7 +20,6 @@
 #include <dolfin/log/log.h>
 #include <dolfin/common/constants.h>
 
-#define CGAL_HEADER_ONLY 1
 #define CGAL_EIGEN3_ENABLED true
 #include <CGAL/trace.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
@@ -219,7 +218,7 @@ void mshr::SurfaceReconstruction::reconstruct(const std::vector<double>& vertice
   // The position property map can be omitted here as we use iterators over Point_3 elements.
   log(dolfin::TRACE, "Construct implicit function");
   Poisson_reconstruction_function function(points.begin(), points.end(),
-                                           CGAL::make_normal_of_point_with_normal_pmap(PointList::value_type()) );
+                                           CGAL::make_normal_of_point_with_normal_map(PointList::value_type()) );
   log(dolfin::TRACE, "Compute Poisson indicator function");
   // Computes the Poisson indicator function f()
   // at each vertex of the triangulation.

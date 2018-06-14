@@ -1,28 +1,36 @@
-# Created by the script cgal_create_cmake_script
-# This is the CMake script for compiling a CGAL application.
+project( BGL_surface_mesh_Examples )
 
+cmake_minimum_required( VERSION 2.8.10 )
 
-project( BGL_surface_mesh_example )
+find_package( CGAL QUIET )
 
-cmake_minimum_required(VERSION 2.8.10)
+if ( NOT CGAL_FOUND )
+  message( STATUS "This project requires the CGAL library, and will not be compiled." )
+  return()
+endif()
 
-find_package(CGAL QUIET COMPONENTS Core )
+include( ${CGAL_USE_FILE} )
 
-if ( CGAL_FOUND )
+# include for local package
+include_directories( BEFORE "../../include" )
 
-  include( ${CGAL_USE_FILE} )
+include( CGAL_CreateSingleSourceCGALProgram )
 
-  include( CGAL_CreateSingleSourceCGALProgram )
+create_single_source_cgal_program( "prim.cpp" )
+create_single_source_cgal_program( "gwdwg.cpp" )
+create_single_source_cgal_program( "seam_mesh.cpp" )
+create_single_source_cgal_program( "write_inp.cpp" )
+create_single_source_cgal_program( "surface_mesh_dual.cpp" )
+create_single_source_cgal_program( "connected_components.cpp" )
 
-  include_directories (BEFORE "../../include")
+find_package( METIS )
 
-  create_single_source_cgal_program( "connected_components.cpp" )
-  create_single_source_cgal_program( "prim.cpp" )
-  create_single_source_cgal_program( "surface_mesh_dual.cpp" )
+if( METIS_FOUND )
+  include_directories(${METIS_INCLUDE_DIRS} )
 
+  create_single_source_cgal_program( "surface_mesh_partition.cpp" )
+  target_link_libraries( surface_mesh_partition PRIVATE ${METIS_LIBRARIES} )
 else()
-  
-    message(STATUS "This program requires the CGAL library, and will not be compiled.")
-  
+  message( STATUS "Examples that use the METIS library will not be compiled." )
 endif()
 
