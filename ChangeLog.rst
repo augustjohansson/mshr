@@ -1,10 +1,16 @@
 Changelog
 =========
 
-2018.1.0.dev0
+2018.2.0.dev0
+-------------
+
+- No changes yet.
+
+2018.1.0 (2018-06-14)
 --------------
 
-- No changes.
+- Drop python2 support.
+- Switch to pybind11 bindings from SWIG.
 
 2017.2.0 (2017-12-05)
 ---------------------
