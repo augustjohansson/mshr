@@ -27,4 +27,4 @@ g3d = mshr.Extrude2D(g2d,
                      .2) # The z "thickness"
 
 m = mshr.generate_mesh(g3d, 15)
-plot(m, interactive=True)
+plot(m)
