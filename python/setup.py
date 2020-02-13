@@ -9,7 +9,10 @@ from setuptools import setup, Extension
 if not os.path.isfile(os.path.join("build", "config.json")) :
     if not os.path.exists("build") :
         os.mkdir("build")
-    subprocess.check_call(["cmake", os.getcwd()], cwd=os.path.abspath("build"))
+    cmake_command=["cmake", os.getcwd()]
+    if os.environ.get('CMAKE_PREFIX_PATH'):
+        cmake_command.extend(['-DCMAKE_PREFIX_PATH={}'.format(os.environ['CMAKE_PREFIX_PATH'])])
+    subprocess.check_call(cmake_command, cwd=os.path.abspath("build"))
 
 with open(os.path.join("build", "config.json"), 'r') as infile :
     config = json.load(infile)

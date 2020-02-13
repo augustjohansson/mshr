@@ -33,7 +33,12 @@
 #include <CGAL/Triangulation_vertex_base_with_info_2.h>
 #include <CGAL/Polyhedron_incremental_builder_3.h>
 #include <CGAL/convex_hull_3.h>
+#include <CGAL/version.h>
+#if CGAL_VERSION_NR >= 1041401000
+#include <CGAL/Polygon_mesh_processing/corefinement.h>
+#else
 #include <CGAL/corefinement_operations.h>
+#endif
 #include <CGAL/Aff_transformation_3.h>
 #include <CGAL/Delaunay_mesher_no_edge_refinement_2.h>
 #include <CGAL/Delaunay_mesh_face_base_2.h>

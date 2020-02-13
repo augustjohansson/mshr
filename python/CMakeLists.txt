@@ -7,6 +7,8 @@ cmake_minimum_required(VERSION 3.5.0)
 
 PROJECT(mshr_pybind11_config)
 
+# Add cmake directory to mshr module path
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
 #   pybind11_FOUND - true if pybind11 and all required components found on the system
 #   pybind11_VERSION - pybind11 version in format Major.Minor.Release
@@ -23,7 +25,7 @@ find_package(pybind11 CONFIG HINTS ${PYBIND11_DIR} ${PYBIND11_ROOT}
 
 find_package(DOLFIN)
 
-find_package(mshr)
+find_package(mshr MODULE)
 
 configure_file("config.json.in" "config.json")
 
