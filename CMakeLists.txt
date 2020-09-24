@@ -132,11 +132,9 @@ endif()
 set_target_properties(mshr PROPERTIES ${MSHR_LIBRARY_PROPERTIES})
 
 # Link the executable to (static) CGAL libraries
-target_link_libraries( mshr ${Boost_MSHR_LIBRARIES}
-                            ${GMP_LIBRARIES}
+target_link_libraries( mshr ${GMP_LIBRARIES}
                             ${MPFR_LIBRARIES}
-			    tet
-                            ${DOLFIN_LIBRARIES}
+                            tet
                      )
 
 # Fix CGAL's random generator (usefull to reproduce bugs)
@@ -156,7 +154,7 @@ endif()
 export(PACKAGE mshr)
 
 target_link_libraries( mshr
-  ${DOLFIN_LIBRARIES}
+  dolfin
   ${Boost_MSHR_LIBRARIES}
   )
 
@@ -173,7 +171,7 @@ if (ENABLE_MSHRABLE)
 
   target_link_libraries( mshrable
     mshr
-    ${DOLFIN_LIBRARIES}
+    dolfin
     ${Boost_MSHR_LIBRARIES}
     )
 
