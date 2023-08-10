@@ -27,8 +27,8 @@ mshr_ext = Extension('mshr.cpp',
                      include_dirs=include_dirs,
                      library_dirs=config['mshr']['lib_dirs'].split(";"),
                      libraries=config['mshr']['libs'].split(";"),
-                     extra_compile_args=['-std=c++11'],
-                     language='c++11')
+                     extra_compile_args=['-std=c++14'],
+                     language='c++14')
 
 
 setup(name             = 'mshr',
