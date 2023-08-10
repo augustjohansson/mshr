@@ -14,7 +14,7 @@ endif()
 # CGAL setup
 option(USE_SYSTEM_CGAL "Do not build CGAL, but use an existing build instead." OFF)
 if (USE_SYSTEM_CGAL)
-  find_package(CGAL 4.12 CONFIG REQUIRED)
+  find_package(CGAL 4.13 CONFIG REQUIRED)
 endif()
 
 # Borrow some cmake modules from cgal
