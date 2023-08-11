@@ -109,12 +109,12 @@ Point_2 point_in_polygon(const Polygon_2& p)
     auto ii = CGAL::intersection(r, *eit);
     if (ii)
     {
-      if (const Point_2* p = boost::get<Point_2>(&*ii))
+      if (const Point_2* pt = boost::get<Point_2>(&*ii))
       {
-        const FT squared_distance = CGAL::squared_distance(source, *p);
+        const FT squared_distance = CGAL::squared_distance(source, *pt);
         if (squared_distance < min_squared_distance)
         {
-          closest = *p;
+          closest = *pt;
           min_squared_distance = squared_distance;
         }
       }
@@ -128,7 +128,7 @@ Point_2 point_in_polygon(const Polygon_2& p)
           const FT squared_distance = CGAL::squared_distance(source, s->source());
           if (squared_distance < min_squared_distance)
           {
-            closest = *p;
+            closest = s->source();
             min_squared_distance = squared_distance;
           }
         }
@@ -137,7 +137,7 @@ Point_2 point_in_polygon(const Polygon_2& p)
           const FT squared_distance = CGAL::squared_distance(source, s->target());
           if (squared_distance < min_squared_distance)
           {
-            closest = *p;
+            closest = s->target();
             min_squared_distance = squared_distance;
           }
         }
