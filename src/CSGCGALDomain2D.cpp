@@ -128,7 +128,7 @@ Point_2 point_in_polygon(const Polygon_2& p)
           const FT squared_distance = CGAL::squared_distance(source, s->source());
           if (squared_distance < min_squared_distance)
           {
-            closest = *p;
+            closest = s->source();
             min_squared_distance = squared_distance;
           }
         }
@@ -137,7 +137,7 @@ Point_2 point_in_polygon(const Polygon_2& p)
           const FT squared_distance = CGAL::squared_distance(source, s->target());
           if (squared_distance < min_squared_distance)
           {
-            closest = *p;
+            closest = s->target();
             min_squared_distance = squared_distance;
           }
         }
