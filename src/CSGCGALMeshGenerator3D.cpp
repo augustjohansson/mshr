@@ -333,11 +333,7 @@ void CSGCGALMeshGenerator3D::generate(std::shared_ptr<const CSGCGALDomain3D> csg
       make_multicomponent_mesh_3_impl<C3t3>(c3t3,
                                             domain,
                                             *criteria,
-                                            CGAL::parameters::no_exude(),
-                                            CGAL::parameters::no_perturb(),
-                                            CGAL::parameters::no_odt(),
-                                            CGAL::parameters::no_lloyd(),
-                                            true);
+					    true);
       mutex.unlock();
       output_thread.join();
       dolfin::end();
