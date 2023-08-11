@@ -98,10 +98,8 @@ void handle_commandline(int argc, char** argv, po::variables_map &vm)
 //-----------------------------------------------------------------------------
 int main(int argc, char** argv)
 {
-  // Ensure Dolfin initializes MPI correctly.
-  #ifdef HAS_MPI
+  // Ensure Dolfin initializes MPI correctly. (may be a noop, dependent on dolfin compile options)
   dolfin::SubSystemsManager::init_mpi();
-  #endif
 
   po::variables_map vm;
   handle_commandline(argc, argv, vm);
